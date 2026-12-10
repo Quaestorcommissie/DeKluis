@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Afspraken · De Kluis</title>
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#f3eadd">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="kluis.css">
@@ -36,7 +36,7 @@ main{padding-block:22px 60px;display:grid;gap:16px}
 .frm label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
 .r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:480px){.r2{grid-template-columns:minmax(0,1fr)}}
-.hint{font-size:13px;padding:8px 12px;border-radius:8px;background:#2a1719;color:var(--acc2)}
+.hint{font-size:13px;padding:8px 12px;border-radius:8px;background:rgba(138,16,2,.08);color:var(--acc2)}
 .ft{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line)}
 </style>
 </head>
@@ -53,7 +53,7 @@ main{padding-block:22px 60px;display:grid;gap:16px}
  <form class="frm" id="f">
   <div class="r2"><label>Naam lid<input id="fLid" required placeholder="Joris de Vries" autocomplete="off"></label><label>Voornaam (voor de aanhef)<input id="fVn" placeholder="Joris" autocomplete="off"></label></div>
   <div class="r2"><label>Debiteurennummer<input id="fNr" required inputmode="numeric" placeholder="250413" autocomplete="off"></label>
-   <label>Soort<select id="fSoort"><option>Betaalbelofte</option><option>Termijn regeling</option><option>Laatste waarschuwing</option><option>Uitzondering</option></select></label></div>
+   <label>Soort<select id="fSoort"><option>Betaalbelofte</option><option>Afbetalingsregeling</option><option>Laatste waarschuwing</option><option>Uitzondering</option></select></label></div>
   <div class="hint" id="fHint" hidden>Laatste waarschuwing: wordt deze afspraak niet nagekomen, dan zet De Kluis de mail over de deurwaarder voor je klaar. Stuur eerst een sommatie met minstens 14 dagen betaaltermijn.</div>
   <div class="r2"><label>Te betalen bedrag (€)<input id="fBedrag" type="number" min="0" step="0.01" required></label><label>Uiterlijk betalen op<input id="fDatum" type="date" required></label></div>
   <div class="r2"><label>Totaal openstaand saldo (€, optioneel)<input id="fOpen" type="number" min="0" step="0.01"></label><label id="fSomL">Datum sommatie<input id="fSom" type="date"></label></div>
@@ -92,7 +92,7 @@ function render(){
   <div class="ac">${a.status==='open'?`<button class="btn sm" data-ok="${esc(a.id)}">Betaald</button><button class="btn sm" data-no="${esc(a.id)}">Niet betaald</button>`:`<button class="btn sm" data-re="${esc(a.id)}">Heropenen</button>`}<button class="btn sm" data-ed="${esc(a.id)}">Wijzig</button></div></div>`;}).join('')||`<div class="empty">${filter==='due'?'Niets te controleren.':'Geen afspraken gevonden.'}</div>`;
  if(hl&&document.getElementById(hl)){document.getElementById(hl).scrollIntoView({block:'center'});}}
 function open(id){edit=id||null;const a=id?store.get('afspraak/'+id):{};$('#dT').textContent=id?'Afspraak wijzigen':'Nieuwe afspraak';
- $('#fLid').value=a.lid||'';$('#fVn').value=a.voornaam||'';$('#fNr').value=a.nr||'';$('#fSoort').value=a.soort||'Betaalbelofte';$('#fBedrag').value=a.bedrag||'';$('#fDatum').value=a.datum||plus(7);$('#fOpen').value=a.openstaand||'';$('#fSom').value=a.sommatie||'';$('#fNot').value=a.notitie||'';
+ $('#fLid').value=a.lid||'';$('#fVn').value=a.voornaam||'';$('#fNr').value=a.nr||'';if(a.soort&&![...$('#fSoort').options].some(o=>o.value===a.soort))$('#fSoort').add(new Option(a.soort));$('#fSoort').value=a.soort||'Betaalbelofte';$('#fBedrag').value=a.bedrag||'';$('#fDatum').value=a.datum||plus(7);$('#fOpen').value=a.openstaand||'';$('#fSom').value=a.sommatie||'';$('#fNot').value=a.notitie||'';
  $('#fDel').hidden=!id;$('#fErr').textContent='';soortUI();$('#dlg').hidden=false;$('#fLid').focus();}
 function soortUI(){const lw=$('#fSoort').value==='Laatste waarschuwing';$('#fHint').hidden=!lw;$('#fSomL').hidden=!lw;}
 $('#fSoort').addEventListener('change',soortUI);

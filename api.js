@@ -33,13 +33,15 @@
   api.vraagLogin = function (tekst) {
     if (document.getElementById('klogin')) return;
     const d = document.createElement('div'); d.id = 'klogin';
-    d.innerHTML = `<style>#klogin{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 30%,#5e1621,#2a0a10);font:16px/1.5 'Inter Tight',system-ui,sans-serif}
-#klogin form{width:min(380px,100%);background:#fff;color:#1d1416;border-radius:18px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
-#klogin h1{font:650 30px/1.1 Fraunces,Georgia,serif;margin:0}#klogin p{margin:0;color:#6e6163;font-size:15px}
-#klogin input{min-height:48px;padding:10px 14px;border:1px solid #d9cfd0;border-radius:10px;font:inherit;font-size:16px}
-#klogin button{min-height:48px;border:0;border-radius:10px;background:#4a1019;color:#fff;font:inherit;font-weight:600;cursor:pointer}
-#klogin .e{color:#b3261e;font-size:14px;font-weight:600}#klogin .e:empty{display:none}</style>
-<form><h1>De Kluis</h1><p>${tekst || 'Quaestor Commissie · Sociëteit Minerva'}</p>
+    d.innerHTML = `<style>#klogin{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,#fdf8f0,#eadbc6 75%);font:16px/1.5 'Outfit',system-ui,sans-serif;color:#2a1411}
+#klogin form{width:min(380px,100%);background:rgba(255,252,247,.75);border:1px solid #fff;color:#2a1411;border-radius:24px;padding:30px 28px 28px;display:grid;gap:14px;box-shadow:0 40px 90px -30px rgba(60,20,12,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);text-align:center}
+#klogin img{width:84px;height:84px;margin:0 auto 4px}
+#klogin h1{font-weight:600;font-size:28px;letter-spacing:-.02em;line-height:1.1;margin:0}#klogin p{margin:0;color:#7a625c;font-size:14px}
+#klogin input{min-height:48px;padding:10px 14px;border:1px solid rgba(42,20,17,.15);border-radius:12px;font:inherit;font-size:16px;background:#fff;text-align:left}
+#klogin input:focus{outline:none;border-color:rgba(138,16,2,.45);box-shadow:0 0 0 3px rgba(138,16,2,.1)}
+#klogin button{min-height:48px;border:0;border-radius:12px;background:linear-gradient(180deg,#a8180a,#7a0e02);color:#fff6ea;font:inherit;font-weight:500;cursor:pointer}
+#klogin .e{color:#b3230f;font-size:14px;font-weight:500}#klogin .e:empty{display:none}</style>
+<form><img src="zegel.svg" alt=""><h1>De Kluis</h1><p>${tekst || 'Quaestor Commissie · Sociëteit Minerva'}</p>
 <input type="password" id="kpw" placeholder="Wachtwoord" autocomplete="current-password" aria-label="Wachtwoord" required>
 <span class="e" id="kerr"></span><button type="submit">Openen</button></form>`;
     document.body.appendChild(d);

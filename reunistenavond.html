@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <script src="api.js"></script>
 <style>
@@ -20,8 +20,8 @@
   --field:#FBEDEE; --field-line:#E9C6CB; --auto:#F1EEEE;
   --ok:#2E7D4F; --ok-wash:#E3F2E8; --err:#B3261E; --err-wash:#FCE6E5;
   --bar:#7B1E2B; --on-bar:#FFFFFF; --paper:#FFFFFF; --desk:#E9E0E1;
-  --serif:"EB Garamond",Garamond,Georgia,"Times New Roman",serif;
-  --sans:"Source Sans 3","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  --serif:"Outfit","Segoe UI",system-ui,sans-serif;
+  --sans:"Outfit","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root{
@@ -106,6 +106,18 @@ table.t .r{text-align:right}
 table.t tr.has td{background:var(--ok-wash)}
 table.t tfoot td{font-weight:700;border-top:2px solid var(--bx);background:var(--bx-wash)}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:var(--bx-wash);color:var(--bx);border:1px solid var(--bx-soft)}
+.pay{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:9px;border:1px solid;white-space:nowrap;cursor:pointer;background:var(--surface);line-height:1.5}
+.pay.yes{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);background:var(--ok-wash)}
+.pay.no{color:#9A5B00;border-color:#F0D29A;background:#FFF6E0}
+.gitem .tt{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.paybox{margin:12px 16px 0;padding:10px 12px;border-radius:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line)}
+.paybox.yes{background:var(--ok-wash)}.paybox.no{background:#FFF6E0;border-color:#F0D29A;color:#5a3b00}
+.paybox label{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.paybox input{width:20px;height:20px;accent-color:var(--ok)}
+.paybox .s{font-size:12px;opacity:.8}
+.filt{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.filt button{border:1px solid var(--bx-soft);background:var(--surface);color:var(--bx);border-radius:12px;padding:2px 10px;font-size:12px;cursor:pointer;min-height:28px}
+.filt button[aria-pressed=true]{background:var(--bx);color:var(--on-bx);border-color:var(--bx)}
 .settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .settings .form p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
 .logo-prev{height:96px;border:1px dashed var(--bx-soft);border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--paper)}
@@ -139,6 +151,8 @@ body.ro .edit-only,body.avond .beheer-only{display:none!important}
   <div class="stat"><span>Standaard dinerprijs</span><b id="stStd">–</b></div>
   <div class="stat"><span>Groepen</span><b id="stGroepen">0</b></div>
   <div class="stat"><span>Totaal omzet</span><b id="stTotaal">€ 0,00</b></div>
+  <div class="stat"><span>Betaald</span><b id="stBetaald" style="color:var(--ok)">–</b></div>
+  <div class="stat"><span>Nog open</span><b id="stOpen" style="color:#9A5B00">–</b></div>
   <div class="stat"><span>Meldingen</span><b id="stMeld">0</b></div>
   <div class="right"><span class="save" id="save">Verbinden…</span><button class="btn" id="pdfAll">Alle bonnen als PDF</button></div>
 </div></div>
@@ -176,7 +190,7 @@ body.ro .edit-only,body.avond .beheer-only{display:none!important}
     <div class="panel"><h3>Per product (voor de administratie)</h3><div class="tscroll"><table class="t"><thead><tr><th>Productnr.</th><th>Omschrijving</th><th>Soort</th><th class="r">Prijs</th><th class="r">Aantal</th><th class="r">Omzet</th></tr></thead><tbody id="ovProd"></tbody><tfoot id="ovProdF"></tfoot></table></div></div>
     <div class="stack">
       <div class="panel"><h3>Per bediende</h3><div class="tscroll"><table class="t"><thead><tr><th>Bediende</th><th class="r">Groepen</th><th class="r">Omzet</th></tr></thead><tbody id="ovBed"></tbody></table></div></div>
-      <div class="panel"><h3>Per groep</h3><div class="tscroll"><table class="t"><thead><tr><th>Nr</th><th>Clubnaam</th><th class="r">Pers.</th><th class="r">p.p.</th><th class="r">Totaal</th></tr></thead><tbody id="ovGroep"></tbody></table></div></div>
+      <div class="panel"><h3>Per groep</h3><div class="tscroll"><table class="t"><thead><tr><th>Nr</th><th>Clubnaam</th><th class="r">Pers.</th><th class="r">p.p.</th><th class="r">Totaal</th><th>Status</th></tr></thead><tbody id="ovGroep"></tbody><tfoot id="ovGroepF"></tfoot></table></div></div>
     </div>
   </div>
 </section>
@@ -231,8 +245,8 @@ function ask(text,yes){return new Promise(res=>{const m=$('#modal');$('#modalTex
 /* ---------- state ---------- */
 const emptyCfg=()=>({vast:{diner:{nr:'',naam:'Diner',prijs:0,eenheid:'per persoon (standaard)'},sr:{nr:'',naam:'Sourcy Rood',prijs:0,eenheid:'per fles'},sb:{nr:'',naam:'Sourcy Blauw',prijs:0,eenheid:'per fles'}},wijnen:[],locaties:[],bedienden:[],logoData:''});
 const S={cfg:emptyCfg(),datum:'',groups:[],sel:null};
-let store=null,rol='',canPrices=false;
-const newGroup=()=>({id:uid(),volg:Date.now(),club:'',locatie:'',pers:'',dinerprijs:'',pas:'',wijnen:Array.from({length:6},()=>({w:'',n:''})),sr:'',sb:'',extraOms:'',extraBedrag:'',contact:'',bediende:''});
+let store=null,rol='',canPrices=false,filt='alle';
+const newGroup=()=>({id:uid(),volg:Date.now(),betaald:false,club:'',locatie:'',pers:'',dinerprijs:'',pas:'',wijnen:Array.from({length:6},()=>({w:'',n:''})),sr:'',sb:'',extraOms:'',extraBedrag:'',contact:'',bediende:''});
 function normGroup(d,id){const g=Object.assign(newGroup(),d||{});delete g._pad;delete g._id;g.id=id||g.id;g.wijnen=Array.isArray(g.wijnen)?g.wijnen.slice():[];while(g.wijnen.length<6)g.wijnen.push({w:'',n:''});g.wijnen=g.wijnen.slice(0,6).map(r=>({w:r&&r.w||'',n:r&&r.n!=null?r.n:''}));return g;}
 function normCfg(d){const c=Object.assign(emptyCfg(),d||{});c.vast=Object.assign(emptyCfg().vast,c.vast||{});['diner','sr','sb'].forEach(k=>c.vast[k]=Object.assign(emptyCfg().vast[k],c.vast[k]||{}));
   const arr=v=>Array.isArray(v)?v.slice():[];c.wijnen=arr(c.wijnen).map(w=>Object.assign({id:uid(),nr:'',naam:'',prijs:'',soort:'Rood',oms:''},w));c.locaties=arr(c.locaties);c.bedienden=arr(c.bedienden);delete c.logoId;return c;}
@@ -356,9 +370,13 @@ async function savePdf(items,name,C){
 /* ---------- groepen ---------- */
 function renderList(){
   const el=$('#glist');
-  if(!S.groups.length)el.innerHTML='<div class="empty">Nog geen groepen voor deze avond.<br>Klik op “Groep toevoegen” om de eerste groep in te vullen.</div>';
-  else el.innerHTML=S.groups.map((g,i)=>{const ch=check(g),c=calc(g);const d=ch===null?'':(ch.length?'err':'ok');
-    return `<button class="gitem" data-id="${esc(g.id)}" aria-current="${g.id===S.sel}"><span class="nr">${i+1}</span><span class="nm">${esc(g.club)||'<span style="color:var(--muted)">Naamloos</span>'}<small><span class="dot ${d}"></span>${esc(g.locatie)||'&nbsp;'}</small></span><span class="tt">${c.total?eur(c.total):''}</span></button>`;}).join('');
+  if(!S.groups.length){el.innerHTML='<div class="empty">Nog geen groepen voor deze avond.<br>Klik op “Groep toevoegen” om de eerste groep in te vullen.</div>';}
+  else{const rows=S.groups.map((g,i)=>{
+    if(filt==='open'&&(g.betaald||isEmpty(g)))return '';if(filt==='betaald'&&!g.betaald)return '';
+    const ch=check(g),c=calc(g);const d=ch===null?'':(ch.length?'err':'ok');
+    const pay=isEmpty(g)?'':`<span class="pay ${g.betaald?'yes':'no'}" data-pay="${esc(g.id)}" role="button" tabindex="0" title="Klik om te wisselen">${g.betaald?'✓ Betaald':'Open'}</span>`;
+    return `<div class="gitem" data-id="${esc(g.id)}" aria-current="${g.id===S.sel}" role="button" tabindex="0"><span class="nr">${i+1}</span><span class="nm">${esc(g.club)||'<span style="color:var(--muted)">Naamloos</span>'}<small><span class="dot ${d}"></span>${esc(g.locatie)||'&nbsp;'}</small></span><span class="tt"><span>${c.total?eur(c.total):''}</span>${pay}</span></div>`;}).join('');
+    el.innerHTML=`<div class="filt">${[['alle','Alle'],['open','Nog open'],['betaald','Betaald']].map(([k,l])=>`<button data-filt="${k}" aria-pressed="${filt===k}">${l}</button>`).join('')}</div>`+(rows||'<div class="empty">Geen groepen in deze selectie.</div>');}
   $('#glCount').textContent=S.groups.length?`(${S.groups.length})`:'';
 }
 function wineOptions(val){
@@ -374,6 +392,7 @@ function renderForm(){
   const g=S.groups[i];
   const inp=(k,lab,type,extra,cls)=>`<div class="fl${cls?' '+cls:''}"><label for="g-${k}">${lab}</label><input id="g-${k}" class="f" data-k="${k}"${type?` type="${type}"`:''}${extra||''} value="${esc(g[k])}"></div>`;
   p.innerHTML=`<h3><span id="formTitle">Diner ${i+1}${g.club?' · '+esc(g.club):''}</span><button class="btn danger small" id="delGroup">Verwijderen</button></h3>
+  <div id="payBox"></div>
   <div class="form">
     <div class="sec"><h4>Gezelschap</h4><div class="grid">
       ${inp('club','Clubnaam','','','span2')}${inp('locatie','Locatie','',' list="dlLoc"')}
@@ -400,6 +419,7 @@ function updateLive(){
   if(i>=0){const g=S.groups[i];
     g.wijnen.forEach((r,k)=>{const w=wineById(r.w);const nr=document.querySelector(`[data-nr="${k}"]`),am=document.querySelector(`[data-amt="${k}"]`);
       if(nr)nr.textContent=w?w.nr:(r.w?'??':'');if(am)am.textContent=w&&num(r.n)?eur(num(r.n)*num(w.prijs)):'';});
+    const pb=$('#payBox');if(pb)pb.innerHTML=`<div class="paybox ${g.betaald?'yes':'no'}"><label><input type="checkbox" id="betaaldCb"${g.betaald?' checked':''}> ${g.betaald?'Betaald':'Nog niet betaald'}</label><span class="s">${g.betaald?'Deze bon is voldaan.':'Vink aan zodra de groep heeft afgerekend.'}</span></div>`;
     const cb=$('#checkBox');if(cb){const ch=check(g);
       cb.innerHTML=ch===null?'':(!ch.length?'<div class="check ok">✓ Alles ingevuld, de bon is klaar</div>':'<div class="check err"><b>Let op:</b><ul>'+ch.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul></div>');}}
   drawPreview();renderList();renderStats();
@@ -408,6 +428,9 @@ function renderStats(){
   $('#stStd').textContent=eur(S.cfg.vast.diner.prijs);
   $('#stGroepen').textContent=S.groups.filter(g=>!isEmpty(g)).length;
   $('#stTotaal').textContent=eur(S.groups.reduce((s,g)=>s+calc(g).total,0));
+  const vol=S.groups.filter(g=>!isEmpty(g)),paid=vol.filter(g=>g.betaald),open=vol.filter(g=>!g.betaald);
+  $('#stBetaald').textContent=eur(paid.reduce((s,g)=>s+calc(g).total,0))+` (${paid.length})`;
+  $('#stOpen').textContent=eur(open.reduce((s,g)=>s+calc(g).total,0))+` (${open.length})`;
   const m=S.groups.filter(g=>{const c=check(g);return c&&c.length;}).length;const el=$('#stMeld');el.textContent=m;el.style.color=m?'var(--err)':'var(--ok)';
   if(document.activeElement!==$('#datum'))$('#datum').value=S.datum||'';
 }
@@ -421,13 +444,19 @@ $('#formPanel').addEventListener('input',e=>{
   saveGroup(g);updateLive();
 });
 $('#formPanel').addEventListener('change',e=>{const g=S.groups[groupIdx(S.sel)];if(!g)return;const t=e.target;
+  if(t.id==='betaaldCb'){g.betaald=t.checked;saveGroup(g);updateLive();toast(g.betaald?'Gemarkeerd als betaald':'Gemarkeerd als nog open');return;}
   if(t.dataset.w!=null){g.wijnen[+t.dataset.w].w=t.value;saveGroup(g);updateLive();}});
 $('#formPanel').addEventListener('click',async e=>{
   if(e.target.id!=='delGroup')return;const i=groupIdx(S.sel);const g=S.groups[i];
   if(!isEmpty(g)&&!(await ask(`Groep ${i+1}${g.club?' ('+g.club+')':''} verwijderen? De nummers van de groepen daarna schuiven één op.`,'Verwijderen')))return;
   S.groups.splice(i,1);store.del('reu/groep/'+g.id);S.sel=(S.groups[Math.min(i,S.groups.length-1)]||{}).id||null;renderForm();updateLive();
 });
-$('#glist').addEventListener('click',e=>{const it=e.target.closest('.gitem');if(!it)return;S.sel=it.dataset.id;renderForm();});
+function glistAct(e){
+  const fb=e.target.closest('[data-filt]');if(fb){filt=fb.dataset.filt;renderList();return;}
+  const pb=e.target.closest('[data-pay]');if(pb){const g=S.groups.find(x=>x.id===pb.dataset.pay);if(g){g.betaald=!g.betaald;saveGroup(g);updateLive();toast((g.club||'Groep')+(g.betaald?' staat op betaald':' staat weer open'));}return;}
+  const it=e.target.closest('.gitem');if(!it)return;S.sel=it.dataset.id;renderForm();}
+$('#glist').addEventListener('click',glistAct);
+$('#glist').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();glistAct(e);}});
 $('#addGroup').addEventListener('click',()=>{const g=newGroup();S.groups.push(g);sortGroups();S.sel=g.id;saveGroup(g);renderForm();const f=$('#g-club');if(f)f.focus();});
 $('#datum').addEventListener('input',e=>{S.datum=e.target.value;saveDatum();updateLive();});
 $('#pdfOne').addEventListener('click',()=>{const i=groupIdx(S.sel);if(i<0){toast('Kies eerst een groep.');return;}const g=S.groups[i];
@@ -473,15 +502,17 @@ function renderOverzicht(){
   $('#ovProdF').innerHTML=`<tr><td colspan="5">Totaal ${Math.abs(bon-tot)<0.005?'<span style="color:var(--ok);font-weight:600">✓ klopt met alle bonnen</span>':'<span style="color:var(--err)">⚠ wijkt af van de bonnen</span>'}</td><td class="r">${eur(tot)}</td></tr>`;
   const bed={};S.groups.forEach(g=>{if(isEmpty(g))return;const k=String(g.bediende).trim()||'(geen bediende)';bed[k]=bed[k]||{n:0,a:0};bed[k].n++;bed[k].a+=calc(g).total;});
   $('#ovBed').innerHTML=Object.keys(bed).sort().map(k=>`<tr><td>${esc(k)}</td><td class="r">${bed[k].n}</td><td class="r">${eur(bed[k].a)}</td></tr>`).join('')||'<tr><td colspan="3" class="note">Nog geen groepen</td></tr>';
-  $('#ovGroep').innerHTML=S.groups.map((g,i)=>{if(isEmpty(g))return'';const c=calc(g);return `<tr><td>${i+1}</td><td>${esc(g.club)}</td><td class="r">${c.pers||''}</td><td class="r">${c.pers?eur(c.total/c.pers):''}</td><td class="r">${eur(c.total)}</td></tr>`;}).join('')||'<tr><td colspan="5" class="note">Nog geen groepen</td></tr>';
+  $('#ovGroep').innerHTML=S.groups.map((g,i)=>{if(isEmpty(g))return'';const c=calc(g);return `<tr><td>${i+1}</td><td>${esc(g.club)}</td><td class="r">${c.pers||''}</td><td class="r">${c.pers?eur(c.total/c.pers):''}</td><td class="r">${eur(c.total)}</td><td>${g.betaald?'<span class="pay yes">✓ Betaald</span>':'<span class="pay no">Open</span>'}</td></tr>`;}).join('')||'<tr><td colspan="6" class="note">Nog geen groepen</td></tr>';
+  const gs=S.groups.filter(g=>!isEmpty(g)),pt=gs.filter(g=>g.betaald).reduce((s,g)=>s+calc(g).total,0),ot=gs.filter(g=>!g.betaald).reduce((s,g)=>s+calc(g).total,0);
+  $('#ovGroepF').innerHTML=gs.length?`<tr><td colspan="4">Betaald</td><td class="r">${eur(pt)}</td><td></td></tr><tr><td colspan="4">Nog open</td><td class="r">${eur(ot)}</td><td></td></tr>`:'';
 }
 function csv(head,rows){const n=v=>typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):v;const q=v=>{v=String(n(v==null?'':v));return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   return '﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');}
 const stamp=d=>d||new Date().toISOString().slice(0,10);
 const csvProd=(groups,cfg,d)=>Kluis.download(`reunistenavond_${stamp(d)}_per_product.csv`,csv(['Productnr','Omschrijving','Soort','Prijs','Aantal','Omzet'],productRows(groups,cfg).filter(r=>r.q||r.a).map(r=>[r.nr,r.naam,r.soort,r.p,r.q,r.a])),'text/csv');
 $('#csvProd').addEventListener('click',()=>csvProd(S.groups,S.cfg,S.datum));
-$('#csvLines').addEventListener('click',()=>{const out=[];S.groups.forEach((g,i)=>{if(isEmpty(g))return;calc(g).lines.forEach(l=>out.push([fmtDate(S.datum),i+1,g.club,g.bediende,l.nr,l.naam,l.q,l.p,l.a]));});
-  Kluis.download(`reunistenavond_${stamp(S.datum)}_bonregels.csv`,csv(['Datum','Diner nr','Clubnaam','Bediende','Productnr','Omschrijving','Aantal','Prijs','Bedrag'],out),'text/csv');});
+$('#csvLines').addEventListener('click',()=>{const out=[];S.groups.forEach((g,i)=>{if(isEmpty(g))return;calc(g).lines.forEach(l=>out.push([fmtDate(S.datum),i+1,g.club,g.bediende,g.betaald?'Ja':'Nee',l.nr,l.naam,l.q,l.p,l.a]));});
+  Kluis.download(`reunistenavond_${stamp(S.datum)}_bonregels.csv`,csv(['Datum','Diner nr','Clubnaam','Bediende','Betaald','Productnr','Omschrijving','Aantal','Prijs','Bedrag'],out),'text/csv');});
 
 /* ---------- archief ---------- */
 function archieven(){return store?store.list('reu/archief/').sort((a,b)=>(b.gearchiveerd||0)-(a.gearchiveerd||0)):[];}
@@ -522,7 +553,9 @@ $('#newEvening').addEventListener('click',async()=>{
 $('#backupOut').addEventListener('click',()=>Kluis.download(`reunistenavond_backup_${stamp(S.datum)}.json`,JSON.stringify({cfg:S.cfg,datum:S.datum,groups:S.groups},null,1),'application/json'));
 $('#backupIn').addEventListener('click',()=>$('#backupFile').click());
 $('#backupFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
-  r.onload=async()=>{let d;try{d=JSON.parse(r.result);if(!d.cfg||!Array.isArray(d.groups))throw 0;}catch(x){toast('Dit is geen geldig back-upbestand.');return;}
+  r.onload=async()=>{let d;try{d=JSON.parse(r.result);
+      if(!d.cfg&&d.vast&&Array.isArray(d.wijnen)&&Array.isArray(d.groepen))d={cfg:{vast:d.vast,wijnen:d.wijnen,locaties:d.locaties||[],bedienden:d.bedienden||[],logoData:/^data:image\/(png|jpeg|webp)/.test(d.logo||'')?d.logo:''},datum:d.datum||'',groups:d.groepen};
+      if(!d.cfg||!Array.isArray(d.groups))throw 0;}catch(x){toast('Dit is geen geldig back-upbestand.');return;}
     if(!(await ask('De wijnkaart, prijzen en groepen worden vervangen door de back-up. De huidige avond wordt eerst gearchiveerd. Doorgaan?','Terugzetten')))return;
     if(!(await archiveer()))return;S.cfg=normCfg(d.cfg);store.set('reu/config',JSON.parse(JSON.stringify(S.cfg)),0);
     await vervangGroepen(d.groups.map(g=>normGroup(g,g.id)),d.datum||'');toast('Back-up teruggezet');};r.readAsText(f);});

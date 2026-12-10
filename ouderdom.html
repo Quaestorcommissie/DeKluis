@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ouderdomsanalyse · De Kluis</title>
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#f3eadd">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="kluis.css">
@@ -16,14 +16,10 @@
    PICTURE grote uitlezingen (aantal, bedrag, verschil met vorige week) boven een doorzoekbare lijst
    COLOUR+TYPE  bedieningspaneel van De Kluis; bordeauxrood voor nieuw geschorst, groen voor eruit
    LAYOUT  balk · invoerzone · uitlezingen · downloads · lijst | verschillen */
-:root{color-scheme:dark;--bg:#111214;--pnl:#17191c;--pnl2:#1d1f23;--line:#2a2d31;--ink:#e9eaec;--mut:#8b8f96;--acc:#d14a5a;--acc2:#ff8a7a;--ok:#4cc38a;--amb:#e0a84a;--focus:#8ab4ff}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter Tight',system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .wrap{max-width:1280px;margin:0 auto;padding-inline:max(3vw,16px)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:500;font-size:15px;cursor:pointer;white-space:nowrap;color:var(--ink)}
-.btn:hover{border-color:var(--mut)}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn:disabled{opacity:.4;cursor:not-allowed}
 .lbl{font-size:13px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -31,8 +27,6 @@ button,input,select{font:inherit;color:inherit}
 <body>
 
 <style>
-.demo{background:#2a2118;color:var(--amb);font-size:13px;padding:7px 0}
-.bar{border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;gap:12px 16px;min-height:64px;flex-wrap:wrap;padding-block:10px}
 .bar a{color:var(--mut);text-decoration:none;font-size:14px}
 .bar h1{font-size:20px;font-weight:600;margin:0}
@@ -92,7 +86,6 @@ main{padding-block:24px 60px;display:grid;gap:24px}
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
-.pn{background:var(--pnl);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .ph h2{font-size:16px;font-weight:600;margin:0}
 .ph input{background:var(--pnl2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:40px;font-size:16px;width:min(240px,100%)}
@@ -102,13 +95,11 @@ th{position:sticky;top:0;background:var(--pnl);text-align:left;font-weight:500;c
 td{padding:9px 16px;border-bottom:1px solid var(--line)}
 td.n,th.n{text-align:right;white-space:nowrap}
 tr.new td:first-child{box-shadow:inset 2px 0 var(--acc)}
-.tag{font-size:11px;font-weight:600;color:var(--acc2);background:#2a1719;padding:1px 6px;border-radius:4px;margin-left:6px}
+.tag{font-size:11px;font-weight:600;color:var(--acc2);background:rgba(138,16,2,.08);padding:1px 6px;border-radius:4px;margin-left:6px}
 .dif{padding:6px 16px 14px}
 .dif h3{font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 4px}
 .dif div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
 .empty{padding:20px 16px;color:var(--mut);font-size:15px}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:calc(100% - 32px);font-size:15px}
-.toast.on{opacity:1}
 </style>
  <div class="two" id="lists" hidden>
   <section class="pn" aria-labelledby="lH">
