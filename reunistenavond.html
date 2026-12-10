@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reünistenavond · De Kluis</title>
+<meta name="theme-color" content="#7B1E2B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<style>
+/* Werkbank: groepenlijst links, invulformulier midden, papieren bon rechts. Eigen huisstijl van de reünistenavond. */
+:root{
+  --bx:#7B1E2B; --bx-strong:#5E1520; --bx-soft:#E9C6CB; --bx-wash:#FBEDEE; --on-bx:#FFFFFF;
+  --bg:#F8F4F4; --surface:#FFFFFF; --ink:#2A1B1D; --muted:#7A6769; --line:#E7DADC;
+  --field:#FBEDEE; --field-line:#E9C6CB; --auto:#F1EEEE;
+  --ok:#2E7D4F; --ok-wash:#E3F2E8; --err:#B3261E; --err-wash:#FCE6E5;
+  --bar:#7B1E2B; --on-bar:#FFFFFF; --paper:#FFFFFF; --desk:#E9E0E1;
+  --serif:"EB Garamond",Garamond,Georgia,"Times New Roman",serif;
+  --sans:"Source Sans 3","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bx:#C9606E; --bx-strong:#E07A87; --bx-soft:#5A2A31; --bx-wash:#2C1B1E; --on-bx:#1A0F11;
+  --bg:#171113; --surface:#211819; --ink:#F1E6E7; --muted:#B39FA2; --line:#3A2C2E;
+  --field:#2C1B1E; --field-line:#5A2A31; --auto:#2A2324;
+  --ok:#6FCB94; --ok-wash:#173325; --err:#FF8A80; --err-wash:#3A1A19; --desk:#2A2022; color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px}
+button,input,select{font:inherit;color:inherit}
+.wrap{padding-left:16px;padding-right:16px}
+header.app{background:var(--bar);color:var(--on-bar);position:sticky;top:0;z-index:9}
+header.app .in{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{height:38px;width:auto;background:#fff;border-radius:4px;padding:2px}
+.brand h1{margin:0;font-family:var(--serif);font-weight:600;font-size:22px;letter-spacing:.2px;line-height:1.1}
+.brand small{display:block;font-size:12px;opacity:.8}
+.brand a{color:#fff;opacity:.8;text-decoration:none;font-size:13px;margin-right:4px}
+nav.tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:0;color:var(--on-bar);padding:7px 12px;border-radius:6px;cursor:pointer;opacity:.85;min-height:38px}
+nav.tabs button:hover{opacity:1}
+nav.tabs button[aria-selected="true"]{background:#FFFFFF;color:#7B1E2B;opacity:1;font-weight:600}
+.bar{background:var(--bx-wash);border-bottom:1px solid var(--bx-soft)}
+.bar .in{display:flex;align-items:flex-end;gap:22px;padding-block:12px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
+.stat{display:flex;flex-direction:column;gap:1px}
+.stat span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.stat b{font-size:19px;color:var(--bx);font-variant-numeric:tabular-nums}
+.bar .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.save{font-size:12px;color:var(--muted)}.save.err{color:var(--err);font-weight:600}
+.banner{max-width:1560px;margin:12px auto 0;padding:10px 14px;border-radius:8px;background:var(--err-wash);color:var(--err);font-size:13px}
+.banner.info{background:var(--bx-wash);color:var(--ink);border:1px solid var(--bx-soft)}
+main{max-width:1560px;margin:0 auto;padding-block:18px 40px}
+.btn{background:var(--bx);color:var(--on-bx);border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:38px}
+.btn:hover{background:var(--bx-strong)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:var(--surface);color:var(--bx);border:1px solid var(--bx-soft)}.btn.ghost:hover{background:var(--bx-wash)}
+.btn.small{padding:4px 10px;font-size:12px;min-height:30px}
+.btn.danger{background:var(--surface);color:var(--err);border:1px solid var(--err-wash)}
+:focus-visible{outline:2px solid var(--bx);outline-offset:2px}
+.f{width:100%;min-width:0;border:1px solid var(--field-line);background:var(--field);border-radius:5px;padding:6px 8px;min-height:34px}
+.f:focus{background:var(--surface);outline:2px solid var(--bx);outline-offset:-1px}
+input[type=number].f{text-align:right;font-variant-numeric:tabular-nums}
+.f:disabled{opacity:.7}
+.auto{background:var(--auto);border-radius:5px;padding:6px 4px;color:var(--muted);font-size:12px;text-align:center;min-height:32px;font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.panel>h3{margin:0;padding:10px 14px;background:var(--bx);color:var(--on-bx);font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.groups{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(320px,430px);gap:16px;align-items:start}
+.glist{max-height:calc(100vh - 250px);overflow:auto}
+.gitem{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:transparent;width:100%;text-align:left;cursor:pointer}
+.gitem:hover{background:var(--bx-wash)}.gitem[aria-current="true"]{background:var(--bx-soft)}
+.gitem .nr{font-weight:600;color:var(--bx);text-align:center;font-variant-numeric:tabular-nums}
+.gitem .nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.gitem .nm small{display:block;color:var(--muted);font-size:11px}
+.gitem .tt{font-size:12px;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;background:var(--line)}
+.dot.ok{background:var(--ok)}.dot.err{background:var(--err)}
+.gfoot{padding:10px}
+.form{padding:14px 16px;display:flex;flex-direction:column;gap:16px}
+.sec h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--bx)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.span2{grid-column:span 2}
+.fl label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.wrow{display:grid;grid-template-columns:18px minmax(0,1fr) 58px 72px 86px;gap:8px;align-items:center;margin-bottom:6px}
+.wrow .i{color:var(--muted);font-size:12px;text-align:center}
+.wrow .amt{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.whead{font-size:11px;color:var(--muted)}
+.check{margin:0 16px 16px;padding:10px 12px;border-radius:6px;font-size:13px}
+.check.ok{background:var(--ok-wash);color:var(--ok);font-weight:600}.check.err{background:var(--err-wash);color:var(--err)}
+.check ul{margin:4px 0 0 18px;padding:0}
+.empty{padding:36px 20px;text-align:center;color:var(--muted);line-height:1.5}
+.desk{background:var(--desk);padding:14px}
+.desk canvas{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:210/297;background:var(--paper);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.bonbar{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar h2{margin:0 auto 0 0;font-family:var(--serif);font-weight:600;font-size:26px;color:var(--bx)}
+.note{font-size:12px;color:var(--muted);margin:6px 0 12px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px}
+.tscroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse}
+table.t th{background:var(--bx-wash);color:var(--bx);font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:8px;text-align:left;border-bottom:1px solid var(--bx-soft)}
+table.t td{border-bottom:1px solid var(--line);padding:5px 8px;font-variant-numeric:tabular-nums;vertical-align:middle}
+table.t .r{text-align:right}
+table.t tr.has td{background:var(--ok-wash)}
+table.t tfoot td{font-weight:700;border-top:2px solid var(--bx);background:var(--bx-wash)}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:var(--bx-wash);color:var(--bx);border:1px solid var(--bx-soft)}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.settings .form p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.logo-prev{height:96px;border:1px dashed var(--bx-soft);border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--paper)}
+.logo-prev img{max-height:84px;max-width:90%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.listedit{display:flex;flex-direction:column;gap:6px}.listedit .it{display:flex;gap:6px}
+.modal{position:fixed;inset:0;background:rgba(20,10,12,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal .box{background:var(--surface);border-radius:12px;max-width:440px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal p{margin:0 0 16px;line-height:1.5}.modal .row{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+body.ro .edit-only,body.avond .beheer-only{display:none!important}
+@media (max-width:1180px){.groups{grid-template-columns:230px minmax(0,1fr)}.bonpanel{grid-column:1/-1}.desk canvas{max-width:520px;margin:0 auto}}
+@media (max-width:760px){.groups,.cols{grid-template-columns:1fr}.glist{max-height:240px}.grid{grid-template-columns:1fr 1fr}.span2{grid-column:1/-1}.wrow{grid-template-columns:16px minmax(0,1fr) 54px 64px}.wrow .amt{display:none}nav.tabs{margin-left:0;width:100%}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="app"><div class="in wrap">
+  <div class="brand"><img id="hdrLogo" alt="" hidden><div><h1>Reünistenavond</h1><small><a href="index.html" class="beheer-only">← De Kluis</a> Sociëteit Minerva · bonnen &amp; afrekening</small></div></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="groepen" aria-selected="true">Groepen &amp; bonnen</button>
+    <button role="tab" data-v="prijzen" aria-selected="false">Prijzen</button>
+    <button role="tab" data-v="overzicht" aria-selected="false">Overzicht</button>
+    <button role="tab" data-v="archief" aria-selected="false" class="beheer-only">Archief</button>
+    <button role="tab" data-v="instellingen" aria-selected="false">Instellingen</button>
+  </nav>
+</div></header>
+<div class="bar"><div class="in wrap">
+  <div class="fl"><label for="datum">Datum avond</label><input type="date" id="datum" class="f" style="width:170px"></div>
+  <div class="stat"><span>Standaard dinerprijs</span><b id="stStd">–</b></div>
+  <div class="stat"><span>Groepen</span><b id="stGroepen">0</b></div>
+  <div class="stat"><span>Totaal omzet</span><b id="stTotaal">€ 0,00</b></div>
+  <div class="stat"><span>Meldingen</span><b id="stMeld">0</b></div>
+  <div class="right"><span class="save" id="save">Verbinden…</span><button class="btn" id="pdfAll">Alle bonnen als PDF</button></div>
+</div></div>
+<div class="wrap"><div id="banner" class="banner" hidden></div></div>
+
+<main class="wrap">
+<section class="view" id="v-groepen">
+  <div class="groups">
+    <div class="panel"><h3>Groepen <span id="glCount" style="font-weight:400;opacity:.85"></span></h3><div class="glist" id="glist"></div><div class="gfoot"><button class="btn" id="addGroup">+ Groep toevoegen</button></div></div>
+    <div class="panel" id="formPanel"></div>
+    <div class="panel bonpanel"><h3>Bon <span id="bonTitle" style="font-weight:400;opacity:.85"></span></h3>
+      <div class="desk"><canvas id="bonCanvas" width="840" height="1188" aria-label="Voorbeeld van de bon"></canvas></div>
+      <div class="bonbar"><button class="btn" id="pdfOne">Bon als PDF</button><p class="note" style="margin:0">Open de PDF en print op A4.</p></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-prijzen" hidden>
+  <div class="toolbar"><h2>Prijzen &amp; lijsten</h2><button class="btn ghost edit-only beheer-only" id="addWine">+ Wijn toevoegen</button></div>
+  <p class="note">Elke prijs die je hier aanpast, geldt direct voor alle groepen, bonnen en het overzicht.<span class="beheer-only"></span></p>
+  <div class="cols">
+    <div class="stack">
+      <div class="panel"><h3>Vaste prijzen</h3><div class="tscroll"><table class="t"><thead><tr><th style="width:110px">Productnr.</th><th>Omschrijving</th><th class="r" style="width:120px">Prijs</th><th>Eenheid</th></tr></thead><tbody id="vastBody"></tbody></table></div></div>
+      <div class="panel"><h3>Wijnkaart</h3><div class="tscroll"><table class="t" style="min-width:720px"><thead><tr><th style="width:95px">Productnr.</th><th>Naam</th><th class="r" style="width:105px">Prijs/fles</th><th style="width:130px">Soort</th><th>Druif | herkomst</th><th style="width:44px"></th></tr></thead><tbody id="wineBody"></tbody></table></div></div>
+    </div>
+    <div class="stack">
+      <div class="panel"><h3>Locaties</h3><div class="form"><div class="listedit" id="locList"></div><div class="edit-only beheer-only"><button class="btn ghost small" data-add="locaties">+ Locatie</button></div></div></div>
+      <div class="panel"><h3>Bedienden</h3><div class="form"><div class="listedit" id="bedList"></div><div class="edit-only beheer-only"><button class="btn ghost small" data-add="bedienden">+ Bediende</button></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-overzicht" hidden>
+  <div class="toolbar"><h2>Overzicht van de avond</h2><button class="btn ghost" id="csvProd">Export per product (CSV)</button><button class="btn ghost" id="csvLines">Export alle bonregels (CSV)</button></div>
+  <div class="cols">
+    <div class="panel"><h3>Per product (voor de administratie)</h3><div class="tscroll"><table class="t"><thead><tr><th>Productnr.</th><th>Omschrijving</th><th>Soort</th><th class="r">Prijs</th><th class="r">Aantal</th><th class="r">Omzet</th></tr></thead><tbody id="ovProd"></tbody><tfoot id="ovProdF"></tfoot></table></div></div>
+    <div class="stack">
+      <div class="panel"><h3>Per bediende</h3><div class="tscroll"><table class="t"><thead><tr><th>Bediende</th><th class="r">Groepen</th><th class="r">Omzet</th></tr></thead><tbody id="ovBed"></tbody></table></div></div>
+      <div class="panel"><h3>Per groep</h3><div class="tscroll"><table class="t"><thead><tr><th>Nr</th><th>Clubnaam</th><th class="r">Pers.</th><th class="r">p.p.</th><th class="r">Totaal</th></tr></thead><tbody id="ovGroep"></tbody></table></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-archief" hidden>
+  <div class="toolbar"><h2>Archief van eerdere avonden</h2><button class="btn ghost" id="archNow">Huidige avond nu archiveren</button></div>
+  <p class="note">Bij “Nieuwe avond beginnen” wordt de avond automatisch hier bewaard, met de prijzen van dat moment.</p>
+  <div class="panel"><div class="tscroll"><table class="t"><thead><tr><th>Datum avond</th><th>Gearchiveerd</th><th class="r">Groepen</th><th class="r">Omzet</th><th></th></tr></thead><tbody id="archBody"></tbody></table></div></div>
+</section>
+
+<section class="view" id="v-instellingen" hidden>
+  <div class="toolbar"><h2>Instellingen</h2></div>
+  <div class="settings">
+    <div class="panel beheer-only"><h3>Logo</h3><div class="form">
+      <p>Het logo komt bovenaan elke bon en in de kopbalk. PNG, JPG of SVG.</p>
+      <div class="logo-prev" id="logoPrev"></div>
+      <input type="file" id="logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+      <div class="row"><button class="btn" id="logoBtn">Logo kiezen</button><button class="btn danger" id="logoDel">Verwijderen</button></div>
+    </div></div>
+    <div class="panel beheer-only"><h3>Nieuwe avond</h3><div class="form">
+      <p>Bewaart de huidige avond automatisch in het Archief en maakt daarna alle groepen en de datum leeg. Prijzen, wijnkaart, lijsten en logo blijven staan.</p>
+      <div><button class="btn danger" id="newEvening">Nieuwe avond beginnen</button></div>
+    </div></div>
+    <div class="panel beheer-only"><h3>Back-up</h3><div class="form">
+      <p>Alles wordt automatisch online opgeslagen. Met een back-upbestand bewaar je een avond ook op je eigen computer, of zet je een avond uit de oude Claude-versie over.</p>
+      <div class="row"><button class="btn" id="backupOut">Back-up downloaden</button><input type="file" id="backupFile" accept=".json,application/json" hidden><button class="btn ghost" id="backupIn">Back-up terugzetten</button></div>
+    </div></div>
+    <div class="panel"><h3>Account</h3><div class="form"><p id="rolTxt"></p><div><button class="btn ghost" id="logout">Uitloggen</button></div></div></div>
+  </div>
+</section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="modalText"><p id="modalText"></p><div class="row"><button class="btn ghost" id="modalNo">Annuleren</button><button class="btn" id="modalYes">Doorgaan</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+const SOORTEN=['Wit','Rosé','Rood','Mousserend','Port','Overig'];
+const $=s=>document.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'});
+const eur=v=>fmt.format(v||0);
+const num=v=>{if(v===''||v==null)return 0;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0;};
+const has=v=>v!==''&&v!=null&&num(v)!==0;
+const fmtDate=d=>{if(!d)return '';const p=String(d).split('-');return p.length===3?`${p[2]}-${p[1]}-${p[0]}`:d;};
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600);}
+function ask(text,yes){return new Promise(res=>{const m=$('#modal');$('#modalText').textContent=text;$('#modalYes').textContent=yes||'Doorgaan';m.hidden=false;$('#modalYes').focus();
+  const done=v=>{m.hidden=true;$('#modalYes').onclick=$('#modalNo').onclick=null;res(v);};$('#modalYes').onclick=()=>done(true);$('#modalNo').onclick=()=>done(false);});}
+
+/* ---------- state ---------- */
+const emptyCfg=()=>({vast:{diner:{nr:'',naam:'Diner',prijs:0,eenheid:'per persoon (standaard)'},sr:{nr:'',naam:'Sourcy Rood',prijs:0,eenheid:'per fles'},sb:{nr:'',naam:'Sourcy Blauw',prijs:0,eenheid:'per fles'}},wijnen:[],locaties:[],bedienden:[],logoData:''});
+const S={cfg:emptyCfg(),datum:'',groups:[],sel:null};
+let store=null,rol='',canPrices=false;
+const newGroup=()=>({id:uid(),volg:Date.now(),club:'',locatie:'',pers:'',dinerprijs:'',pas:'',wijnen:Array.from({length:6},()=>({w:'',n:''})),sr:'',sb:'',extraOms:'',extraBedrag:'',contact:'',bediende:''});
+function normGroup(d,id){const g=Object.assign(newGroup(),d||{});delete g._pad;delete g._id;g.id=id||g.id;g.wijnen=Array.isArray(g.wijnen)?g.wijnen.slice():[];while(g.wijnen.length<6)g.wijnen.push({w:'',n:''});g.wijnen=g.wijnen.slice(0,6).map(r=>({w:r&&r.w||'',n:r&&r.n!=null?r.n:''}));return g;}
+function normCfg(d){const c=Object.assign(emptyCfg(),d||{});c.vast=Object.assign(emptyCfg().vast,c.vast||{});['diner','sr','sb'].forEach(k=>c.vast[k]=Object.assign(emptyCfg().vast[k],c.vast[k]||{}));
+  const arr=v=>Array.isArray(v)?v.slice():[];c.wijnen=arr(c.wijnen).map(w=>Object.assign({id:uid(),nr:'',naam:'',prijs:'',soort:'Rood',oms:''},w));c.locaties=arr(c.locaties);c.bedienden=arr(c.bedienden);delete c.logoId;return c;}
+const sortGroups=()=>S.groups.sort((a,b)=>(a.volg||0)-(b.volg||0));
+const groupIdx=id=>S.groups.findIndex(g=>g.id===id);
+const cur=()=>({cfg:S.cfg,datum:S.datum});
+
+/* ---------- opslaan ---------- */
+const saveCfg=()=>{if(canPrices)store.set('reu/config',JSON.parse(JSON.stringify(S.cfg)));};
+const saveGroup=g=>{const o=Object.assign({},g);delete o.id;store.set('reu/groep/'+g.id,JSON.parse(JSON.stringify(o)));};
+const saveDatum=()=>store.set('reu/avond',{datum:S.datum});
+
+/* ---------- rekenen (C = {cfg, datum}, zodat ook archief-avonden kloppen) ---------- */
+const wineById=(id,cfg)=>(cfg||S.cfg).wijnen.find(w=>w.id===id);
+function calc(g,C){
+  C=C||cur();const V=C.cfg.vast,lines=[];const pers=num(g.pers);
+  const dp=g.dinerprijs!==''&&g.dinerprijs!=null?num(g.dinerprijs):num(V.diner.prijs);
+  if(pers)lines.push({sec:'Diner',nr:V.diner.nr,naam:V.diner.naam,q:pers,p:dp,a:pers*dp});
+  g.wijnen.forEach(r=>{if(!r.w)return;const w=wineById(r.w,C.cfg);if(!w)return;const q=num(r.n);lines.push({sec:'Wijnen',nr:w.nr,naam:w.naam,q,p:num(w.prijs),a:q*num(w.prijs)});});
+  if(has(g.sr))lines.push({sec:'Fris',nr:V.sr.nr,naam:V.sr.naam,q:num(g.sr),p:num(V.sr.prijs),a:num(g.sr)*num(V.sr.prijs)});
+  if(has(g.sb))lines.push({sec:'Fris',nr:V.sb.nr,naam:V.sb.naam,q:num(g.sb),p:num(V.sb.prijs),a:num(g.sb)*num(V.sb.prijs)});
+  if(has(g.pas))lines.push({sec:'Borrel',nr:'',naam:'Groepspas (drankkrediet)',q:'',p:'',a:num(g.pas)});
+  if(has(g.extraBedrag))lines.push({sec:'Overig',nr:'',naam:g.extraOms||'Extra kosten',q:'',p:'',a:num(g.extraBedrag)});
+  return {lines,total:lines.reduce((s,l)=>s+l.a,0),pers,dp};
+}
+const isEmpty=g=>!g.club&&!g.locatie&&!g.pers&&!g.dinerprijs&&!g.pas&&!g.sr&&!g.sb&&!g.extraOms&&!g.extraBedrag&&!g.contact&&!g.bediende&&g.wijnen.every(r=>!r.w&&!r.n);
+function check(g){
+  if(isEmpty(g))return null;const m=[];
+  if(!String(g.club).trim())m.push('Clubnaam ontbreekt');
+  if(!num(g.pers))m.push('Aantal personen ontbreekt');
+  g.wijnen.forEach((r,i)=>{
+    if(r.w&&!wineById(r.w))m.push(`Wijn ${i+1} staat niet meer op de wijnkaart`);
+    else if(r.w&&!num(r.n))m.push(`Aantal flessen bij wijn ${i+1} ontbreekt`);
+    if(!r.w&&num(r.n))m.push(`Bij wijn ${i+1} staat een aantal maar is geen wijn gekozen`);});
+  if(g.extraOms&&!has(g.extraBedrag))m.push('Bedrag bij extra kosten ontbreekt');
+  if(!g.extraOms&&has(g.extraBedrag))m.push('Omschrijving bij extra kosten ontbreekt');
+  return m;
+}
+
+/* ---------- logo ---------- */
+let logoImg=null,logoSrc='';
+function loadLogo(){
+  const src=S.cfg.logoData||'';if(src===logoSrc)return;logoSrc=src;logoImg=null;const h=$('#hdrLogo');
+  if(!src){h.hidden=true;h.removeAttribute('src');$('#logoPrev').innerHTML='<span class="note">Nog geen logo</span>';drawPreview();return;}
+  if(!/^data:image\//.test(src))return;
+  h.src=src;h.hidden=false;$('#logoPrev').innerHTML=`<img src="${esc(src)}" alt="Logo">`;
+  const im=new Image();im.onload=()=>{if(logoSrc===src){logoImg=im;drawPreview();}};im.src=src;
+}
+
+/* ---------- bon tekenen (canvas, A4 in mm) ---------- */
+const BX='#7B1E2B';
+function drawBon(ctx,g,idx,W,C,logo){
+  C=C||cur();const s=W/210,H=W*297/210;const mm=v=>v*s;
+  ctx.save();ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,W,H);ctx.textBaseline='alphabetic';
+  const F=(sz,st)=>`${st||''} ${mm(sz)}px "EB Garamond", Garamond, Georgia, "Times New Roman", serif`;
+  const txt=(t,x,y,o)=>{o=o||{};ctx.font=F(o.sz||4.6,o.st);ctx.fillStyle=o.c||'#141010';ctx.textAlign=o.al||'left';let str=String(t==null?'':t);
+    if(o.max){while(str.length>1&&ctx.measureText(str).width>mm(o.max))str=str.slice(0,-2)+'…';}ctx.fillText(str,mm(x),mm(y));};
+  const li=logo===undefined?logoImg:logo;
+  if(li){const mh=26,mw=90;const r=Math.min(mm(mw)/li.naturalWidth,mm(mh)/li.naturalHeight);const w=li.naturalWidth*r,h=li.naturalHeight*r;ctx.drawImage(li,(W-w)/2,mm(14)+(mm(mh)-h)/2,w,h);}
+  else txt('Sociëteit Minerva',105,32,{sz:8,al:'center',c:BX});
+  const c=calc(g,C);let y=56;const lh=6.4;
+  const meta=[['Gezelschap:',g.club],['Locatie:',g.locatie],['Aantal personen:',c.pers||''],['Contactpersoon:',g.contact],['Bediende:',g.bediende],['Diner nr:',idx+1]];
+  txt('Datum:',132,y,{st:'600'});txt(fmtDate(C.datum),150,y);
+  meta.forEach((m,i)=>{txt(m[0],20,y+i*lh,{st:'600'});txt(m[1],60,y+i*lh,{max:i===0?68:120});});
+  y+=meta.length*lh+8;const top=y-4.5;const VL=164;
+  ['Diner','Wijnen','Fris','Borrel','Overig'].forEach(sec=>{
+    const ls=c.lines.filter(l=>l.sec===sec);if(!ls.length)return;
+    txt(sec,20,y,{st:'italic',c:BX});y+=6;
+    ls.forEach(l=>{if(l.nr!=='')txt(l.nr,20,y,{sz:3.1,c:'#8A8A8A'});txt(l.naam,33,y,{max:l.q===''?126:88});
+      if(l.q!==''){txt(l.q+' x',131,y,{al:'right'});txt(eur(l.p),161,y,{al:'right'});}txt(eur(l.a),190,y,{al:'right'});y+=5.8;});
+    y+=3;});
+  y+=2;ctx.strokeStyle='#141010';ctx.lineWidth=Math.max(1,mm(.25));
+  ctx.beginPath();ctx.moveTo(mm(VL),mm(top));ctx.lineTo(mm(VL),mm(y+2));ctx.stroke();
+  ctx.beginPath();ctx.moveTo(mm(118),mm(y-3.6));ctx.lineTo(mm(190),mm(y-3.6));ctx.stroke();
+  y+=2;txt('Totaal',20,y,{st:'600',sz:5});txt('p.p.',139,y,{al:'right'});if(c.pers)txt(eur(c.total/c.pers),161,y,{al:'right'});
+  txt(eur(c.total),190,y,{al:'right',st:'600',sz:5});
+  txt('Reünistenavond'+(C.datum?' · '+fmtDate(C.datum):''),105,284,{sz:3.2,al:'center',c:'#8A8A8A'});
+  ctx.restore();
+}
+function drawPreview(){
+  const cv=$('#bonCanvas');const i=groupIdx(S.sel);const g=S.groups[i];
+  const cssW=cv.clientWidth||420;const dpr=Math.min(2,window.devicePixelRatio||1);const W=Math.round(cssW*dpr);
+  if(cv.width!==W){cv.width=W;cv.height=Math.round(W*297/210);}
+  const ctx=cv.getContext('2d');
+  if(!g){ctx.fillStyle='#FFFFFF';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#8A8A8A';ctx.font=`${W/30}px Georgia, serif`;ctx.textAlign='center';ctx.fillText('Kies een groep om de bon te zien',W/2,cv.height/2);$('#bonTitle').textContent='';return;}
+  drawBon(ctx,g,i,W);$('#bonTitle').textContent='· diner '+(i+1);
+}
+
+/* ---------- PDF (pagina's als afbeelding, A4) ---------- */
+function pdfFromJpegs(pages){
+  const enc=new TextEncoder();const parts=[];let len=0;const offs=[];
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length;};
+  const obj=(n,body)=>{offs[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n');};
+  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const n=pages.length;const kids=[];for(let i=0;i<n;i++)kids.push(`${3+i*3} 0 R`);
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>push(`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${n} >>`));
+  pages.forEach((p,i)=>{const pg=3+i*3,ct=pg+1,im=pg+2;const Wp=595.28,Hp=841.89;
+    obj(pg,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${Wp} ${Hp}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+    const cs=`q ${Wp} 0 0 ${Hp} 0 0 cm /Im0 Do Q`;
+    obj(ct,()=>{push(`<< /Length ${cs.length} >>\nstream\n`);push(cs);push('\nendstream');});
+    obj(im,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`);push(p.bytes);push('\nendstream');});
+  });
+  const total=3+n*3;const xref=len;let x=`xref\n0 ${total}\n0000000000 65535 f \n`;
+  for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(x+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function makePdf(items,C){
+  try{await document.fonts.load('20px "EB Garamond"');await document.fonts.load('600 20px "EB Garamond"');await document.fonts.load('italic 20px "EB Garamond"');}catch(e){}
+  const W=1820,H=Math.round(W*297/210);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');const pages=[];
+  for(const it of items){drawBon(ctx,it.g,it.i,W,C);const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9));pages.push({w:W,h:H,bytes:new Uint8Array(await blob.arrayBuffer())});}
+  return pdfFromJpegs(pages);
+}
+async function savePdf(items,name,C){
+  const list=items.filter(x=>!isEmpty(x.g));if(!list.length){toast('Er is nog geen ingevulde groep.');return;}
+  toast('PDF wordt gemaakt…');
+  try{Kluis.download(name,await makePdf(list,C),'application/pdf');toast('PDF gedownload. Open hem en print op A4.');}catch(e){console.error(e);toast('De PDF kon niet worden gemaakt.');}
+}
+
+/* ---------- groepen ---------- */
+function renderList(){
+  const el=$('#glist');
+  if(!S.groups.length)el.innerHTML='<div class="empty">Nog geen groepen voor deze avond.<br>Klik op “Groep toevoegen” om de eerste groep in te vullen.</div>';
+  else el.innerHTML=S.groups.map((g,i)=>{const ch=check(g),c=calc(g);const d=ch===null?'':(ch.length?'err':'ok');
+    return `<button class="gitem" data-id="${esc(g.id)}" aria-current="${g.id===S.sel}"><span class="nr">${i+1}</span><span class="nm">${esc(g.club)||'<span style="color:var(--muted)">Naamloos</span>'}<small><span class="dot ${d}"></span>${esc(g.locatie)||'&nbsp;'}</small></span><span class="tt">${c.total?eur(c.total):''}</span></button>`;}).join('');
+  $('#glCount').textContent=S.groups.length?`(${S.groups.length})`:'';
+}
+function wineOptions(val){
+  let h='<option value="">— kies wijn —</option>';
+  SOORTEN.forEach(s=>{const ws=S.cfg.wijnen.filter(w=>w.naam&&(SOORTEN.includes(w.soort)?w.soort:'Overig')===s);if(!ws.length)return;
+    h+=`<optgroup label="${s}">`+ws.map(w=>`<option value="${esc(w.id)}"${w.id===val?' selected':''}>${esc(w.naam)} — ${eur(w.prijs)}</option>`).join('')+'</optgroup>';});
+  if(val&&!wineById(val))h+=`<option value="${esc(val)}" selected>(niet meer op de wijnkaart)</option>`;
+  return h;
+}
+function renderForm(){
+  const p=$('#formPanel');const i=groupIdx(S.sel);
+  if(i<0){p.innerHTML=`<h3>Groep</h3><div class="empty">${S.groups.length?'Kies links een groep.':'Hier vul je de gegevens van een groep in: aantal personen, wijnen, Sourcy, groepspas en eventuele extra kosten.'}</div>`;return;}
+  const g=S.groups[i];
+  const inp=(k,lab,type,extra,cls)=>`<div class="fl${cls?' '+cls:''}"><label for="g-${k}">${lab}</label><input id="g-${k}" class="f" data-k="${k}"${type?` type="${type}"`:''}${extra||''} value="${esc(g[k])}"></div>`;
+  p.innerHTML=`<h3><span id="formTitle">Diner ${i+1}${g.club?' · '+esc(g.club):''}</span><button class="btn danger small" id="delGroup">Verwijderen</button></h3>
+  <div class="form">
+    <div class="sec"><h4>Gezelschap</h4><div class="grid">
+      ${inp('club','Clubnaam','','','span2')}${inp('locatie','Locatie','',' list="dlLoc"')}
+      ${inp('pers','Aantal personen','number',' min="0" step="1" inputmode="numeric"')}
+      ${inp('dinerprijs',`Afwijkende dinerprijs p.p. (leeg = ${eur(S.cfg.vast.diner.prijs)})`,'number',' min="0" step="0.01" inputmode="decimal"')}
+      ${inp('pas','Cons. op pas (€), bovenop totaal','number',' min="0" step="0.01" inputmode="decimal"')}
+      ${inp('contact','Contactpersoon')}${inp('bediende','Bediende','',' list="dlBed"')}
+    </div></div>
+    <div class="sec"><h4>Wijnen (per fles)</h4>
+      <div class="wrow whead"><span></span><span>Wijn</span><span style="text-align:center">Nr.</span><span>Aantal</span><span style="text-align:right">Bedrag</span></div>
+      ${g.wijnen.map((r,k)=>`<div class="wrow"><span class="i">${k+1}</span><select id="g-w${k}" class="f" data-w="${k}" aria-label="Wijn ${k+1}">${wineOptions(r.w)}</select><div class="auto" data-nr="${k}"></div><input id="g-n${k}" class="f" type="number" min="0" step="1" inputmode="numeric" data-n="${k}" aria-label="Aantal flessen wijn ${k+1}" value="${esc(r.n)}"><span class="amt" data-amt="${k}"></span></div>`).join('')}
+      ${S.cfg.wijnen.length?'':'<p class="note">De wijnkaart is nog leeg. Voeg wijnen toe bij Prijzen.</p>'}
+    </div>
+    <div class="sec"><h4>Fris &amp; extra kosten</h4><div class="grid">
+      ${inp('sr','Sourcy Rood (flessen)','number',' min="0" step="1" inputmode="numeric"')}${inp('sb','Sourcy Blauw (flessen)','number',' min="0" step="1" inputmode="numeric"')}<div></div>
+      ${inp('extraOms','Extra kosten: omschrijving','',' placeholder="bijv. extra fles bij de toost"','span2')}
+      ${inp('extraBedrag','Extra kosten: bedrag (€, min = korting)','number',' step="0.01" inputmode="decimal"')}
+    </div></div>
+  </div><div id="checkBox"></div>`;
+  updateLive();
+}
+function updateLive(){
+  const i=groupIdx(S.sel);
+  if(i>=0){const g=S.groups[i];
+    g.wijnen.forEach((r,k)=>{const w=wineById(r.w);const nr=document.querySelector(`[data-nr="${k}"]`),am=document.querySelector(`[data-amt="${k}"]`);
+      if(nr)nr.textContent=w?w.nr:(r.w?'??':'');if(am)am.textContent=w&&num(r.n)?eur(num(r.n)*num(w.prijs)):'';});
+    const cb=$('#checkBox');if(cb){const ch=check(g);
+      cb.innerHTML=ch===null?'':(!ch.length?'<div class="check ok">✓ Alles ingevuld, de bon is klaar</div>':'<div class="check err"><b>Let op:</b><ul>'+ch.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul></div>');}}
+  drawPreview();renderList();renderStats();
+}
+function renderStats(){
+  $('#stStd').textContent=eur(S.cfg.vast.diner.prijs);
+  $('#stGroepen').textContent=S.groups.filter(g=>!isEmpty(g)).length;
+  $('#stTotaal').textContent=eur(S.groups.reduce((s,g)=>s+calc(g).total,0));
+  const m=S.groups.filter(g=>{const c=check(g);return c&&c.length;}).length;const el=$('#stMeld');el.textContent=m;el.style.color=m?'var(--err)':'var(--ok)';
+  if(document.activeElement!==$('#datum'))$('#datum').value=S.datum||'';
+}
+function datalists(){let dl=document.getElementById('dls');if(!dl){dl=document.createElement('div');dl.id='dls';document.body.appendChild(dl);}
+  dl.innerHTML=`<datalist id="dlLoc">${S.cfg.locaties.filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="dlBed">${S.cfg.bedienden.filter(Boolean).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;}
+
+$('#formPanel').addEventListener('input',e=>{
+  const g=S.groups[groupIdx(S.sel)];if(!g)return;const t=e.target;
+  if(t.dataset.k){g[t.dataset.k]=t.value;if(t.dataset.k==='club')$('#formTitle').textContent=`Diner ${groupIdx(g.id)+1}${g.club?' · '+g.club:''}`;}
+  else if(t.dataset.n!=null)g.wijnen[+t.dataset.n].n=t.value;else return;
+  saveGroup(g);updateLive();
+});
+$('#formPanel').addEventListener('change',e=>{const g=S.groups[groupIdx(S.sel)];if(!g)return;const t=e.target;
+  if(t.dataset.w!=null){g.wijnen[+t.dataset.w].w=t.value;saveGroup(g);updateLive();}});
+$('#formPanel').addEventListener('click',async e=>{
+  if(e.target.id!=='delGroup')return;const i=groupIdx(S.sel);const g=S.groups[i];
+  if(!isEmpty(g)&&!(await ask(`Groep ${i+1}${g.club?' ('+g.club+')':''} verwijderen? De nummers van de groepen daarna schuiven één op.`,'Verwijderen')))return;
+  S.groups.splice(i,1);store.del('reu/groep/'+g.id);S.sel=(S.groups[Math.min(i,S.groups.length-1)]||{}).id||null;renderForm();updateLive();
+});
+$('#glist').addEventListener('click',e=>{const it=e.target.closest('.gitem');if(!it)return;S.sel=it.dataset.id;renderForm();});
+$('#addGroup').addEventListener('click',()=>{const g=newGroup();S.groups.push(g);sortGroups();S.sel=g.id;saveGroup(g);renderForm();const f=$('#g-club');if(f)f.focus();});
+$('#datum').addEventListener('input',e=>{S.datum=e.target.value;saveDatum();updateLive();});
+$('#pdfOne').addEventListener('click',()=>{const i=groupIdx(S.sel);if(i<0){toast('Kies eerst een groep.');return;}const g=S.groups[i];
+  savePdf([{g,i}],`Bon ${i+1}${g.club?' - '+g.club.replace(/[^\p{L}\p{N} ._-]/gu,''):''}.pdf`);});
+$('#pdfAll').addEventListener('click',async()=>{const bad=S.groups.filter(g=>{const c=check(g);return c&&c.length;}).length;
+  if(bad&&!(await ask(`${bad} groep(en) hebben nog een melding. Toch alle bonnen als PDF maken?`,'PDF maken')))return;
+  savePdf(S.groups.map((g,i)=>({g,i})),`Bonnen reunistenavond${S.datum?' '+fmtDate(S.datum):''}.pdf`);});
+
+/* ---------- prijzen ---------- */
+function prijzenFocused(){return $('#v-prijzen').contains(document.activeElement)&&document.activeElement.matches('input,select');}
+function renderPrijzen(){
+  const V=S.cfg.vast,dis=canPrices?'':' disabled';
+  $('#vastBody').innerHTML=[['diner'],['sr'],['sb']].map(([k])=>`<tr><td><input class="f" type="number" data-vk="${k}" data-f="nr" aria-label="Productnummer" value="${esc(V[k].nr)}"${dis}></td><td><input class="f" data-vk="${k}" data-f="naam" aria-label="Omschrijving" value="${esc(V[k].naam)}"${dis}></td><td><input class="f" type="number" step="0.01" min="0" data-vk="${k}" data-f="prijs" aria-label="Prijs" value="${esc(V[k].prijs)}"${dis}></td><td style="color:var(--muted)">${esc(V[k].eenheid)}</td></tr>`).join('');
+  $('#wineBody').innerHTML=S.cfg.wijnen.length?S.cfg.wijnen.map(w=>`<tr data-id="${esc(w.id)}"><td><input class="f" type="number" data-wf="nr" aria-label="Productnummer" value="${esc(w.nr)}"${dis}></td><td><input class="f" data-wf="naam" aria-label="Naam" value="${esc(w.naam)}"${dis}></td><td><input class="f" type="number" step="0.01" min="0" data-wf="prijs" aria-label="Prijs per fles" value="${esc(w.prijs)}"${dis}></td><td><select class="f" data-wf="soort" aria-label="Soort"${dis}>${SOORTEN.map(s=>`<option${s===w.soort?' selected':''}>${s}</option>`).join('')}</select></td><td><input class="f" data-wf="oms" aria-label="Druif en herkomst" value="${esc(w.oms)}"${dis}></td><td>${canPrices?`<button class="btn danger small" data-delw="${esc(w.id)}" aria-label="Wijn verwijderen">✕</button>`:''}</td></tr>`).join(''):`<tr><td colspan="6"><div class="empty">De wijnkaart is nog leeg.</div></td></tr>`;
+  [['locaties','#locList'],['bedienden','#bedList']].forEach(([k,sel])=>{$(sel).innerHTML=S.cfg[k].length?S.cfg[k].map((x,i)=>`<div class="it"><input class="f" data-lk="${k}" data-li="${i}" aria-label="${k}" value="${esc(x)}"${dis}>${canPrices?`<button class="btn danger small" data-dl="${k}" data-li="${i}" aria-label="Verwijderen">✕</button>`:''}</div>`).join(''):'<p class="note">Nog leeg.</p>';});
+}
+$('#v-prijzen').addEventListener('input',e=>{if(!canPrices)return;const t=e.target;
+  if(t.dataset.vk){const v=S.cfg.vast[t.dataset.vk];v[t.dataset.f]=t.dataset.f==='naam'?t.value:(t.value===''?'':num(t.value));}
+  else if(t.dataset.wf&&t.tagName==='INPUT'){const w=wineById(t.closest('tr').dataset.id);w[t.dataset.wf]=(t.dataset.wf==='prijs'||t.dataset.wf==='nr')?(t.value===''?'':num(t.value)):t.value;}
+  else if(t.dataset.lk){S.cfg[t.dataset.lk][+t.dataset.li]=t.value;datalists();}
+  else return;saveCfg();renderStats();});
+$('#v-prijzen').addEventListener('change',e=>{const t=e.target;if(canPrices&&t.dataset.wf==='soort'){wineById(t.closest('tr').dataset.id).soort=t.value;saveCfg();}});
+$('#v-prijzen').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!canPrices)return;
+  if(t.dataset.delw){const w=wineById(t.dataset.delw);const used=S.groups.filter(g=>g.wijnen.some(r=>r.w===w.id)).length;
+    if(!(await ask(`“${w.naam||'Deze wijn'}” van de wijnkaart verwijderen?`+(used?` Hij staat nu bij ${used} groep(en); daar verschijnt dan een melding.`:''),'Verwijderen')))return;
+    S.cfg.wijnen=S.cfg.wijnen.filter(x=>x.id!==w.id);saveCfg();renderPrijzen();}
+  else if(t.dataset.dl){S.cfg[t.dataset.dl].splice(+t.dataset.li,1);saveCfg();renderPrijzen();datalists();}
+  else if(t.dataset.add){S.cfg[t.dataset.add].push('');saveCfg();renderPrijzen();const ins=document.querySelectorAll(`[data-lk="${t.dataset.add}"]`);if(ins.length)ins[ins.length-1].focus();}
+  else if(t.id==='addWine'){S.cfg.wijnen.push({id:uid(),nr:'',naam:'',prijs:'',soort:'Rood',oms:''});saveCfg();renderPrijzen();const ins=document.querySelectorAll('[data-wf="nr"]');if(ins.length)ins[ins.length-1].focus();}
+});
+
+/* ---------- overzicht ---------- */
+function productRows(groups,cfg){const V=cfg.vast,rows=[];const C={cfg,datum:''};const sum=f=>groups.reduce((s,g)=>s+f(g),0);
+  rows.push({nr:V.diner.nr,naam:V.diner.naam,soort:'Diner',p:num(V.diner.prijs),q:sum(g=>num(g.pers)),a:sum(g=>num(g.pers)*calc(g,C).dp)});
+  cfg.wijnen.forEach(w=>{const q=sum(g=>g.wijnen.reduce((s,r)=>s+(r.w===w.id?num(r.n):0),0));rows.push({nr:w.nr,naam:w.naam,soort:w.soort,p:num(w.prijs),q,a:q*num(w.prijs)});});
+  ['sr','sb'].forEach(k=>{const q=sum(g=>num(g[k]));rows.push({nr:V[k].nr,naam:V[k].naam,soort:'Fris',p:num(V[k].prijs),q,a:q*num(V[k].prijs)});});
+  rows.push({nr:'',naam:'Groepspassen (drankkrediet)',soort:'Borrel',p:'',q:groups.filter(g=>has(g.pas)).length,a:sum(g=>num(g.pas))});
+  rows.push({nr:'',naam:'Extra kosten',soort:'Overig',p:'',q:groups.filter(g=>has(g.extraBedrag)).length,a:sum(g=>num(g.extraBedrag))});
+  return rows;}
+function renderOverzicht(){
+  const rows=productRows(S.groups,S.cfg),tot=rows.reduce((s,r)=>s+r.a,0),bon=S.groups.reduce((s,g)=>s+calc(g).total,0);
+  $('#ovProd').innerHTML=rows.map(r=>`<tr class="${r.q?'has':''}"><td>${esc(r.nr)}</td><td>${esc(r.naam)}</td><td><span class="tag">${esc(r.soort)}</span></td><td class="r">${r.p===''?'':eur(r.p)}</td><td class="r">${r.q||''}</td><td class="r">${r.a?eur(r.a):''}</td></tr>`).join('');
+  $('#ovProdF').innerHTML=`<tr><td colspan="5">Totaal ${Math.abs(bon-tot)<0.005?'<span style="color:var(--ok);font-weight:600">✓ klopt met alle bonnen</span>':'<span style="color:var(--err)">⚠ wijkt af van de bonnen</span>'}</td><td class="r">${eur(tot)}</td></tr>`;
+  const bed={};S.groups.forEach(g=>{if(isEmpty(g))return;const k=String(g.bediende).trim()||'(geen bediende)';bed[k]=bed[k]||{n:0,a:0};bed[k].n++;bed[k].a+=calc(g).total;});
+  $('#ovBed').innerHTML=Object.keys(bed).sort().map(k=>`<tr><td>${esc(k)}</td><td class="r">${bed[k].n}</td><td class="r">${eur(bed[k].a)}</td></tr>`).join('')||'<tr><td colspan="3" class="note">Nog geen groepen</td></tr>';
+  $('#ovGroep').innerHTML=S.groups.map((g,i)=>{if(isEmpty(g))return'';const c=calc(g);return `<tr><td>${i+1}</td><td>${esc(g.club)}</td><td class="r">${c.pers||''}</td><td class="r">${c.pers?eur(c.total/c.pers):''}</td><td class="r">${eur(c.total)}</td></tr>`;}).join('')||'<tr><td colspan="5" class="note">Nog geen groepen</td></tr>';
+}
+function csv(head,rows){const n=v=>typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):v;const q=v=>{v=String(n(v==null?'':v));return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  return '﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n');}
+const stamp=d=>d||new Date().toISOString().slice(0,10);
+const csvProd=(groups,cfg,d)=>Kluis.download(`reunistenavond_${stamp(d)}_per_product.csv`,csv(['Productnr','Omschrijving','Soort','Prijs','Aantal','Omzet'],productRows(groups,cfg).filter(r=>r.q||r.a).map(r=>[r.nr,r.naam,r.soort,r.p,r.q,r.a])),'text/csv');
+$('#csvProd').addEventListener('click',()=>csvProd(S.groups,S.cfg,S.datum));
+$('#csvLines').addEventListener('click',()=>{const out=[];S.groups.forEach((g,i)=>{if(isEmpty(g))return;calc(g).lines.forEach(l=>out.push([fmtDate(S.datum),i+1,g.club,g.bediende,l.nr,l.naam,l.q,l.p,l.a]));});
+  Kluis.download(`reunistenavond_${stamp(S.datum)}_bonregels.csv`,csv(['Datum','Diner nr','Clubnaam','Bediende','Productnr','Omschrijving','Aantal','Prijs','Bedrag'],out),'text/csv');});
+
+/* ---------- archief ---------- */
+function archieven(){return store?store.list('reu/archief/').sort((a,b)=>(b.gearchiveerd||0)-(a.gearchiveerd||0)):[];}
+async function archiveer(){
+  const filled=S.groups.filter(g=>!isEmpty(g));if(!filled.length)return true;
+  const cfg=JSON.parse(JSON.stringify(S.cfg));cfg.logoData='';
+  const doc={datum:S.datum,gearchiveerd:Date.now(),groepen:filled.length,totaal:Math.round(filled.reduce((s,g)=>s+calc(g).total,0)*100)/100,cfg,groups:filled.map(g=>{const o=Object.assign({},g);return o;})};
+  try{await store.batch([{op:'set',pad:'reu/archief/'+(S.datum||'zonder-datum')+'-'+uid().slice(-5),data:doc}]);return true;}
+  catch(e){toast('Archiveren lukte niet: '+e.message);return false;}
+}
+function renderArchief(){const l=archieven();
+  $('#archBody').innerHTML=l.map(a=>`<tr><td>${esc(fmtDate(a.datum)||'zonder datum')}</td><td>${new Date(a.gearchiveerd).toLocaleString('nl-NL',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="r">${a.groepen}</td><td class="r">${eur(a.totaal)}</td>
+   <td><div class="row" style="justify-content:flex-end"><button class="btn ghost small" data-apdf="${esc(a._id)}">Bonnen (PDF)</button><button class="btn ghost small" data-acsv="${esc(a._id)}">Per product (CSV)</button><button class="btn ghost small" data-ajson="${esc(a._id)}">Back-up</button><button class="btn ghost small" data-aback="${esc(a._id)}">Terugzetten</button></div></td></tr>`).join('')||'<tr><td colspan="5" class="note">Nog geen gearchiveerde avonden.</td></tr>';}
+$('#v-archief').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='archNow'){if(!S.groups.some(g=>!isEmpty(g))){toast('Er is nog niets om te archiveren.');return;}if(await archiveer()){toast('Avond gearchiveerd');renderArchief();}return;}
+  const id=t.dataset.apdf||t.dataset.acsv||t.dataset.ajson||t.dataset.aback;if(!id)return;const a=store.get('reu/archief/'+id);if(!a)return;
+  const cfg=normCfg(a.cfg),groups=a.groups.map(g=>normGroup(g,g.id)),C={cfg,datum:a.datum};
+  if(t.dataset.apdf)savePdf(groups.map((g,i)=>({g,i})),`Bonnen reunistenavond ${fmtDate(a.datum)}.pdf`,C);
+  else if(t.dataset.acsv)csvProd(groups,cfg,a.datum);
+  else if(t.dataset.ajson)Kluis.download(`reunistenavond_backup_${stamp(a.datum)}.json`,JSON.stringify({cfg:a.cfg,datum:a.datum,groups:a.groups},null,1),'application/json');
+  else if(t.dataset.aback){if(!(await ask(`De avond van ${fmtDate(a.datum)} terugzetten als huidige avond? De huidige avond wordt eerst gearchiveerd. De huidige prijzen blijven staan.`,'Terugzetten')))return;
+    if(!(await archiveer()))return;await vervangGroepen(groups,a.datum);toast('Avond teruggezet');}});
+async function vervangGroepen(groups,datum){
+  const ops=S.groups.map(g=>({op:'del',pad:'reu/groep/'+g.id})).concat(groups.map(g=>{const o=Object.assign({},g);delete o.id;return {op:'set',pad:'reu/groep/'+g.id,data:o};}),[{op:'set',pad:'reu/avond',data:{datum:datum||''}}]);
+  await store.batch(ops);sync();
+}
+
+/* ---------- instellingen ---------- */
+$('#logoBtn').addEventListener('click',()=>$('#logoFile').click());
+$('#logoFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f||!canPrices)return;
+  const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,360/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc)||360;c.height=Math.round(im.naturalHeight*sc)||150;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);S.cfg.logoData=c.toDataURL('image/jpeg',0.85);saveCfg();loadLogo();toast('Logo toegevoegd');};
+    im.onerror=()=>toast('Dit bestand kan niet als logo worden gebruikt.');im.src=fr.result;};fr.readAsDataURL(f);});
+$('#logoDel').addEventListener('click',()=>{S.cfg.logoData='';saveCfg();loadLogo();});
+$('#newEvening').addEventListener('click',async()=>{
+  if(!(await ask('Nieuwe avond beginnen? De huidige avond wordt eerst in het Archief bewaard; daarna worden alle groepen en de datum leeggemaakt.','Archiveren en leegmaken')))return;
+  if(!(await archiveer()))return;await vervangGroepen([],'');S.sel=null;renderForm();updateLive();toast('Avond gearchiveerd. Klaar voor een nieuwe avond');});
+$('#backupOut').addEventListener('click',()=>Kluis.download(`reunistenavond_backup_${stamp(S.datum)}.json`,JSON.stringify({cfg:S.cfg,datum:S.datum,groups:S.groups},null,1),'application/json'));
+$('#backupIn').addEventListener('click',()=>$('#backupFile').click());
+$('#backupFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
+  r.onload=async()=>{let d;try{d=JSON.parse(r.result);if(!d.cfg||!Array.isArray(d.groups))throw 0;}catch(x){toast('Dit is geen geldig back-upbestand.');return;}
+    if(!(await ask('De wijnkaart, prijzen en groepen worden vervangen door de back-up. De huidige avond wordt eerst gearchiveerd. Doorgaan?','Terugzetten')))return;
+    if(!(await archiveer()))return;S.cfg=normCfg(d.cfg);store.set('reu/config',JSON.parse(JSON.stringify(S.cfg)),0);
+    await vervangGroepen(d.groups.map(g=>normGroup(g,g.id)),d.datum||'');toast('Back-up teruggezet');};r.readAsText(f);});
+$('#logout').addEventListener('click',()=>Kluis.uitloggen());
+
+/* ---------- tabs ---------- */
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+b.dataset.v);
+  if(b.dataset.v==='prijzen')renderPrijzen();if(b.dataset.v==='overzicht')renderOverzicht();if(b.dataset.v==='archief')renderArchief();if(b.dataset.v==='groepen')renderForm();});
+window.addEventListener('resize',()=>{clearTimeout(drawPreview.t);drawPreview.t=setTimeout(drawPreview,120);});
+
+/* ---------- synchroniseren ---------- */
+function formFocused(){return $('#formPanel').contains(document.activeElement)&&document.activeElement.matches('input,select');}
+function sync(){
+  if(!store.isDirty('reu/config'))S.cfg=normCfg(store.get('reu/config'));
+  if(!store.isDirty('reu/avond'))S.datum=(store.get('reu/avond')||{}).datum||'';
+  const local=new Map(S.groups.map(g=>[g.id,g]));
+  const prevSel=JSON.stringify(S.groups.find(g=>g.id===S.sel)||null);
+  S.groups=store.list('reu/groep/').map(d=>store.isDirty(d._pad)&&local.has(d._id)?local.get(d._id):normGroup(d,d._id));sortGroups();
+  if(!S.sel||groupIdx(S.sel)<0)S.sel=(S.groups[0]||{}).id||null;
+  datalists();loadLogo();
+  if(!$('#v-prijzen').hidden&&!prijzenFocused())renderPrijzen();
+  if(!$('#v-overzicht').hidden)renderOverzicht();
+  if(!$('#v-archief').hidden)renderArchief();
+  const nowSel=JSON.stringify(S.groups.find(g=>g.id===S.sel)||null);
+  if(!formFocused()||(prevSel!==nowSel&&!store.isDirty('reu/groep/'+S.sel)))renderForm();updateLive();
+}
+function setSave(s){const e=$('#save');e.className='save'+(s==='fout'?' err':'');e.textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen: '+(store&&store.fout||''):'✓ Opgeslagen';}
+async function start(){
+  renderForm();drawPreview();renderStats();
+  rol=await Kluis.ingelogd();canPrices=rol==='beheer';
+  document.body.classList.toggle('avond',rol!=='beheer');document.body.classList.toggle('ro',!canPrices);
+  $('#rolTxt').textContent=rol==='beheer'?'Je bent ingelogd als beheer (Quaestor Commissie).':'Je bent ingelogd als bediende. Je kunt groepen invullen en bonnen maken; prijzen en archief beheert de Quaestor Commissie.';
+  store=Kluis.Store('reu/',{interval:4000,onStatus:setSave,onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+  store.on(p=>{if(p[0]==='!'){const b=$('#banner');b.hidden=false;b.textContent='Geen verbinding met de server. Wijzigingen worden opnieuw geprobeerd zodra de verbinding terug is.';return;}$('#banner').hidden=true;sync();});
+  await store.start();setSave('ok');
+}
+start();
+})();
+</script>
+</body>
+</html>

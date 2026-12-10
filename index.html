@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>De Kluis</title>
+<meta name="theme-color" content="#111214">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="kluis.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<style>
+/* VOICE   controlekamer van de Quaestor: kort, feitelijk, wat vraagt nu aandacht
+   IDEA    een bedieningspaneel: grote uitlezingen bovenaan, daaronder vandaag en de schrijftafel
+   PICTURE drie grote uitlezingen met bordeauxrode markeerstreep, live bijgewerkt
+   COLOUR+TYPE  bijna-zwart paneel, staalgrijs, één signaalkleur bordeauxrood; Inter Tight, cijfers tabulair
+   LAYOUT  balk · uitlezingen · vandaag | schrijftafel · gereedschap; onder 900px gestapeld */
+.srch{position:relative;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:0 10px;min-height:40px;width:min(340px,100%);color:var(--mut);background:var(--pnl)}
+.srch input{border:0;background:transparent;outline:0;flex:1;min-height:38px;font-size:15px;color:var(--ink)}
+.srch kbd{font:12px 'Inter Tight';border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+.hits{position:absolute;left:-1px;right:-1px;top:calc(100% + 6px);background:var(--pnl);border:1px solid var(--line);border-radius:10px;box-shadow:0 20px 50px -10px #000;z-index:15;max-height:60vh;overflow:auto}
+.hits a,.hits button{display:block;width:100%;text-align:left;padding:10px 14px;border:0;background:transparent;color:var(--ink);text-decoration:none;font-size:15px;cursor:pointer;border-bottom:1px solid var(--line)}
+.hits a:hover,.hits button:hover,.hits .on{background:var(--pnl2)}
+.hits small{display:block;color:var(--mut);font-size:13px}
+.clock{color:var(--mut);font-size:14px;margin-left:auto}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+ <h1>De Kluis <span>· Quaestor Commissie</span></h1>
+ <div class="srch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Zoek lid, afspraak of tool" aria-label="Zoeken" autocomplete="off"><kbd>Ctrl K</kbd><div class="hits" id="hits" hidden></div></div>
+ <span class="clock" id="clock"></span>
+ <button class="btn sm" id="settings">Instellingen</button>
+</div></header>
+<div class="note" id="note" hidden><div class="wrap" id="noteT"></div></div>
+
+<style>
+.rd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.ro{padding:26px 24px 22px;border-left:1px solid var(--line);position:relative}
+.ro:first-child{border-left:0;padding-left:0}
+.ro::before{content:"";position:absolute;left:0;top:26px;bottom:22px;width:2px;background:var(--acc)}
+.ro:first-child::before{left:-14px}.ro.calm::before{background:var(--line)}
+.ro .lbl{display:flex;justify-content:space-between;gap:8px}.ro .lbl a{color:var(--mut);font-size:13px}
+.big{font-size:clamp(44px,6vw,72px);font-weight:500;line-height:1;margin:10px 0 8px;letter-spacing:-.02em}
+.big.alarm{color:var(--acc2)}.big.dim{color:var(--mut)}
+.sub{font-size:14px;color:var(--mut)}.sub b{color:var(--ink);font-weight:500}
+@media(max-width:760px){.rd{grid-template-columns:minmax(0,1fr)}.ro{border-left:0;border-top:1px solid var(--line);padding-left:16px}.ro:first-child{border-top:0;padding-left:16px}.ro:first-child::before{left:0}}
+</style>
+<section class="wrap" aria-label="Uitlezingen"><div class="rd">
+ <div class="ro calm" id="rA"><div class="lbl"><span>Afspraken te controleren</span><a href="afspraken.html">alle</a></div><div class="big dim" id="aN">–</div><div class="sub" id="aS">laden…</div></div>
+ <div class="ro calm" id="rB"><div class="lbl"><span>Bus Minerva</span><a id="busLink" href="https://quaestorcommissie.github.io/Busminerva/#beheer" target="_blank" rel="noopener">beheer</a></div><div class="big dim" id="bN">–</div><div class="sub" id="bS">laden…</div></div>
+ <div class="ro calm" id="rR"><div class="lbl"><span id="rT">Reünistenavond</span><a href="reunistenavond.html">openen</a></div><div class="big dim" id="rN">–</div><div class="sub" id="rS">laden…</div></div>
+</div></section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;padding-block:28px;align-items:start}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.it{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.it .t{font-size:13px;color:var(--mut)}.it .t b{display:block;color:var(--ink);font-weight:500;font-size:14px}
+.it .w{font-size:15px}.it .w small{display:block;color:var(--mut);font-size:13px}
+.it .a{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.it.done{opacity:.5}
+@media(max-width:560px){.it{grid-template-columns:minmax(0,1fr)}.it .a{justify-content:flex-start}}
+.st{padding:16px 18px;display:grid;gap:12px}
+.st label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.st textarea{min-height:120px}
+.r2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:420px){.r2{grid-template-columns:minmax(0,1fr)}}
+.out{background:var(--pnl2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;white-space:pre-wrap;font-size:15px;line-height:1.55;min-height:60px}
+.out.empty{color:var(--mut)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+</style>
+<main class="wrap main">
+ <section class="pn" aria-labelledby="vH">
+  <div class="ph"><h2 id="vH">Vandaag en komende week</h2><span class="lbl" id="vSub"></span></div>
+  <div id="today"><div class="empty">Laden…</div></div>
+ </section>
+ <section class="pn" aria-labelledby="sH" id="schrijftafel">
+  <div class="ph"><h2 id="sH">Schrijftafel</h2><span class="lbl">Claude schrijft, jij verstuurt</span></div>
+  <form class="st" id="sForm">
+   <div class="r2">
+    <label>Onderwerp<select id="sSoort"><option value="sommatie">Sommatie (laatste waarschuwing)</option><option value="deurwaarder">Overdracht aan deurwaarder</option><option>Afbetalingsregeling</option><option>Gemiste termijn</option><option>Stornering</option><option>Bezwaar tegen rekening of boete</option><option>Schorsing</option><option>Bus Minerva</option><option>Algemeen</option></select></label>
+    <label>Toon<select id="sToon"><option>Vriendelijk en duidelijk</option><option>Zakelijk</option><option>Streng</option></select></label>
+   </div>
+   <div id="sDeb" class="st" style="padding:0">
+    <div class="r2"><label>Voornaam lid<input id="dNaam" placeholder="Joris" autocomplete="off"></label><label>Debiteurennummer<input id="dNr" inputmode="numeric" placeholder="250413" autocomplete="off"></label></div>
+    <div class="r2"><label>Openstaand bedrag (€)<input id="dBedrag" type="number" min="0" step="0.01" placeholder="1850"></label><label><span id="dDatumL">Uiterste betaaldatum</span><input id="dDatum" type="date"></label></div>
+   </div>
+   <label id="sMailL"><span>Binnengekomen mail</span><textarea id="sMail" placeholder="Plak hier de mail van het lid"></textarea></label>
+   <label>Wat wil je zeggen?<input id="sExtra" placeholder="Bezwaar afwijzen, boete blijft staan" autocomplete="off"></label>
+   <div class="row"><span class="lbl" id="sBusy"></span><button class="btn pri" type="submit" id="sGo">Concept schrijven</button></div>
+   <div class="out empty" id="sOut" aria-live="polite">Het concept verschijnt hier. Sommatie en deurwaarder zijn vaste brieven volgens de Wetten; de rest schrijft Claude in jouw stijl.</div>
+   <div class="row" id="sActs" hidden><button class="btn" type="button" id="sAfspr" hidden>Zet laatste waarschuwing in afspraken</button><button class="btn" type="button" id="sCopy">Kopiëren</button></div>
+  </form>
+ </section>
+</main>
+
+<style>
+.tools{padding-bottom:56px}
+.tools h2{font-size:16px;font-weight:600;margin:0 0 12px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;background:var(--pnl);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-decoration:none;color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.tl:hover{border-color:var(--mut)}
+.tl i{grid-row:span 2;width:8px;height:8px;border-radius:50%;background:var(--c,var(--mut))}
+.tl b{font-weight:500}.tl small{color:var(--mut);font-size:13px}
+.tl.add{border-style:dashed;color:var(--mut)}
+</style>
+<section class="wrap tools" aria-labelledby="tH"><h2 id="tH">Gereedschap</h2><div class="tg" id="tools"></div></section>
+
+<style>
+.md{width:min(460px,100%)}
+.md .top{padding:20px 22px 6px}.md .top .lbl{color:var(--acc2);font-weight:600}
+.md h2{font-size:22px;font-weight:500;margin:6px 0 4px;line-height:1.2}
+.md p{margin:0;color:var(--mut);font-size:15px}
+.md .amt{font-size:40px;font-weight:500;margin:14px 0 2px}
+.md .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:18px 22px 20px}
+.md .acts .later{grid-column:1/-1;border:0;color:var(--mut)}
+.md .ok{background:#14251d;border-color:#24543a;color:var(--ok)}.md .no{background:#2a1719;border-color:#5a2a31;color:var(--acc2)}
+.md .cnt{font-size:13px;color:var(--mut);padding:0 22px 14px}
+.frm{padding:18px 22px;display:grid;gap:12px}
+.frm label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.frm textarea{min-height:220px;font-size:14px}
+.ft{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--line)}
+</style>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="mdT"><div class="md" id="md"></div></div>
+<div class="ov" id="set" hidden role="dialog" aria-modal="true" aria-labelledby="setT"><div class="md" style="width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto">
+ <div class="ph"><h2 id="setT">Instellingen</h2><button class="btn sm" data-close>Sluiten</button></div>
+ <div class="frm">
+  <div class="r2"><label>Naam onder brieven<input id="mNaam" placeholder="Laurijn Los"></label><label>Functie onder brieven<input id="mFunctie" placeholder="Quaestor van de Commissie voor de Sociëteit 'Minerva'"></label></div>
+  <label>Schrijfregels voor Claude (stijl en Wetten) <span class="lbl">Staat alleen op de server, niet op GitHub</span><textarea id="mRegels" placeholder="Laden…"></textarea></label>
+  <div class="row" style="justify-content:space-between"><button class="btn sm" id="mStd">Standaardregels terugzetten</button><button class="btn sm" id="out">Uitloggen</button></div>
+ </div>
+ <div class="ft"><span class="lbl" id="mErr"></span><button class="btn pri" id="mSave">Opslaan</button></div>
+</div></div>
+<div class="ov" id="tool" hidden role="dialog" aria-modal="true" aria-labelledby="toolT"><div class="md">
+ <div class="ph"><h2 id="toolT">Tool toevoegen</h2><button class="btn sm" data-close>Sluiten</button></div>
+ <div class="frm"><label>Naam<input id="tNaam" placeholder="Wijnkaart 26-27"></label><label>Omschrijving<input id="tSub" placeholder="Prijzen en marges"></label><label>Link (https://…)<input id="tUrl" type="url" placeholder="https://"></label></div>
+ <div class="ft"><button class="btn" id="tDel" hidden>Verwijderen</button><span class="lbl" id="tErr"></span><button class="btn pri" id="tSave">Opslaan</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safe=u=>/^https:\/\//.test(String(u||''))?String(u):'';
+const eur0=v=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v||0);
+const eur=v=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(v||0);
+const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>iso(new Date());
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d);};
+const pd=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d);};
+const kort=s=>{const d=pd(s);return `${d.getDate()} ${MND[d.getMonth()]}`;};
+const lang=s=>s?pd(s).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}):'[datum]';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0;};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800);}
+function note(t){$('#note').hidden=!t;$('#noteT').textContent=t||'';}
+
+let store=null,bus=null,busErr='';
+const afspraken=()=>store?store.list('afspraak/').map(a=>({...a,id:a._id})):[];
+const isDue=a=>a.status==='open'&&a.datum<=today()&&(!a.later||a.later<=today());
+const meta=()=>store&&store.get('hub/meta')||{};
+
+/* ---------- uitlezingen ---------- */
+function reu(){
+ if(!store)return null;const cfg=store.get('reu/config'),av=store.get('reu/avond')||{},gs=store.list('reu/groep/');
+ if(!cfg)return{datum:av.datum,groepen:0,omzet:0,meld:0};
+ const V=cfg.vast||{},w=id=>(cfg.wijnen||[]).find(x=>x.id===id);let omzet=0,meld=0,n=0;
+ gs.forEach(g=>{const leeg=!g.club&&!g.pers;if(leeg)return;n++;const dp=g.dinerprijs!==''&&g.dinerprijs!=null?num(g.dinerprijs):num(V.diner&&V.diner.prijs);
+  omzet+=num(g.pers)*dp+(g.wijnen||[]).reduce((s,r)=>s+(w(r.w)?num(r.n)*num(w(r.w).prijs):0),0)+num(g.sr)*num(V.sr&&V.sr.prijs)+num(g.sb)*num(V.sb&&V.sb.prijs)+num(g.pas)+num(g.extraBedrag);
+  if(!String(g.club||'').trim()||!num(g.pers)||(g.wijnen||[]).some(r=>(r.w&&!num(r.n))||(!r.w&&num(r.n))))meld++;});
+ return{datum:av.datum,groepen:n,omzet,meld};}
+function renderRd(){
+ const all=afspraken(),d=all.filter(isDue);
+ $('#rA').className='ro'+(d.length?'':' calm');$('#aN').className='big'+(d.length?' alarm':'');$('#aN').textContent=d.length;
+ $('#aS').innerHTML=d.length?`samen <b>${eur0(d.reduce((s,a)=>s+num(a.bedrag),0))}</b> · ${all.filter(a=>a.status==='open').length} lopend`:(n=>`${n} ${n===1?'lopende afspraak':'lopende afspraken'}`)(all.filter(a=>a.status==='open').length);
+ if(bus){const v=bus.ritten.filter(r=>r.start.slice(0,10)<=today()).length,m=bus.ritten.length-v;$('#rB').className='ro'+(bus.open.length?'':' calm');$('#bN').className='big';$('#bN').textContent=bus.open.length;
+  $('#bS').innerHTML=`open ${bus.open.length===1?'aanvraag':'aanvragen'} · <b>${v}</b> rit vandaag, <b>${m}</b> morgen`;if(safe(bus.beheer))$('#busLink').href=bus.beheer;}
+ else{$('#bN').textContent='–';$('#bS').textContent=busErr||'laden…';}
+ const r=reu();if(r){$('#rT').textContent='Reünistenavond'+(r.datum?' '+kort(r.datum):'');$('#rN').className='big'+(r.groepen?'':' dim');$('#rN').textContent=r.groepen?eur0(r.omzet):'–';$('#rR').className='ro'+(r.groepen?'':' calm');
+  $('#rS').innerHTML=r.groepen?`<b>${r.groepen}</b> groepen · ${r.meld?`<span style="color:var(--acc2)">${r.meld} ${r.meld===1?'melding':'meldingen'}</span>`:'geen meldingen'}`:'nog geen groepen ingevuld';}}
+function renderToday(){
+ const rows=[],grens=plus(7);
+ afspraken().filter(a=>a.status==='open'&&a.datum<=grens||(a.status!=='open'&&a.afgerond>Date.now()-864e5)).forEach(a=>rows.push({d:a.datum,h:`<div class="it${a.status!=='open'?' done':''}"><div class="t"><b>${a.datum<today()?'verlopen':a.datum===today()?'vandaag':kort(a.datum)}</b>afspraak</div><div class="w"><span class="tag ${a.soort==='Laatste waarschuwing'||isDue(a)?'r':''}">${esc(a.soort)}</span>${esc(a.lid)} · ${eur(num(a.bedrag))}<small>debiteur ${esc(a.nr)}${a.keer?` · al ${a.keer}× gemist`:''}</small></div><div class="a">${a.status==='betaald'?'<span class="tag g">Betaald</span>':a.status==='niet'?'<span class="tag r">Niet betaald</span>':isDue(a)?`<button class="btn sm" data-ask="${esc(a.id)}">Controleren</button>`:''}</div></div>`}));
+ (bus?bus.ritten:[]).forEach(x=>rows.push({d:x.start.slice(0,10),h:`<div class="it"><div class="t"><b>${x.start.slice(0,10)<=today()?'vandaag':'morgen'}</b>${x.start.slice(11,16)}</div><div class="w"><span class="tag">Bus</span>${esc(x.commissie)}<small>${kort(x.start)} ${x.start.slice(11,16)} – ${kort(x.eind)} ${x.eind.slice(11,16)}</small></div><div class="a"></div></div>`}));
+ (bus?bus.open:[]).slice(0,5).forEach(x=>rows.push({d:today(),h:`<div class="it"><div class="t"><b>open</b>aanvraag</div><div class="w"><span class="tag r">Bus</span>${esc(x.commissie)}<small>${kort(x.start)} ${x.start.slice(11,16)} – ${kort(x.eind)} ${x.eind.slice(11,16)}</small></div><div class="a">${safe(bus.beheer)?`<a class="btn sm" href="${esc(bus.beheer)}" target="_blank" rel="noopener">Beoordelen</a>`:''}</div></div>`}));
+ const r=reu();if(r&&r.datum&&r.datum>=today()&&r.datum<=grens)rows.push({d:r.datum,h:`<div class="it"><div class="t"><b>${kort(r.datum)}</b>avond</div><div class="w"><span class="tag">Reünistenavond</span>${r.groepen} groepen ingevuld<small>${r.meld?`${r.meld} ${r.meld===1?'groep heeft':'groepen hebben'} nog een melding`:'alles ingevuld'}</small></div><div class="a"><a class="btn sm" href="reunistenavond.html">Bekijken</a></div></div>`});
+ $('#today').innerHTML=rows.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(r=>r.h).join('')||'<div class="empty">Niets op de planning voor de komende week.</div>';
+ $('#vSub').textContent=`${kort(today())} t/m ${kort(grens)}`;}
+
+/* ---------- gereedschap ---------- */
+const VAST=[['Bus Minerva','Live · reserveringen','https://quaestorcommissie.github.io/Busminerva/','#4cc38a'],['Reünistenavond','Live · bonnen en afrekening','reunistenavond.html','#4cc38a'],['Afspraken','Betaalbeloften, regelingen, waarschuwingen','afspraken.html','#d14a5a'],['Rekentool regeling','Startbedrag en termijnen','rekentool.html','#e0a84a'],['Ouderdomsanalyse','Financieel geschorsten · wekelijks','ouderdom.html','#d14a5a']];
+function tools(){const eigen=store?store.list('hub/tool/').sort((a,b)=>(a.volg||0)-(b.volg||0)):[];
+ return VAST.map(([n,s,u,c])=>({naam:n,sub:s,url:u,c})).concat(eigen.map(t=>({naam:t.naam,sub:t.sub,url:t.url,c:'#8b8f96',id:t._id})));}
+function renderTools(){$('#tools').innerHTML=tools().map(t=>{const ext=/^https:/.test(t.url),u=ext?safe(t.url):t.url;
+ return `<a class="tl" style="--c:${t.c}" href="${esc(u)}"${ext?' target="_blank" rel="noopener"':''}${t.id?` data-tool="${esc(t.id)}"`:''}><i></i><b>${esc(t.naam)}</b><small>${esc(t.sub||'')}</small></a>`;}).join('')+`<button class="tl add" id="addTool"><i></i><b>Tool toevoegen</b><small>link, app of sheet</small></button>`;}
+let editTool=null;
+function openTool(id){editTool=id||null;const t=id&&store.get('hub/tool/'+id)||{};$('#tNaam').value=t.naam||'';$('#tSub').value=t.sub||'';$('#tUrl').value=t.url||'';$('#tDel').hidden=!id;$('#tErr').textContent='';$('#toolT').textContent=id?'Tool wijzigen':'Tool toevoegen';$('#tool').hidden=false;$('#tNaam').focus();}
+$('#tSave').addEventListener('click',()=>{const n=$('#tNaam').value.trim(),u=$('#tUrl').value.trim();if(!n||!safe(u)){$('#tErr').textContent='Naam en een link die met https:// begint zijn nodig';return;}
+ store.set('hub/tool/'+(editTool||uid()),{naam:n,sub:$('#tSub').value.trim(),url:u,volg:Date.now()},0);$('#tool').hidden=true;renderTools();toast('Opgeslagen');});
+$('#tDel').addEventListener('click',()=>{store.del('hub/tool/'+editTool);$('#tool').hidden=true;renderTools();toast('Verwijderd');});
+
+/* ---------- zoeken ---------- */
+let hitIdx=-1;
+function zoek(){const q=$('#q').value.trim().toLowerCase(),h=$('#hits');if(!q){h.hidden=true;return;}
+ const a=afspraken().filter(x=>[x.lid,x.nr,x.soort,x.notitie].join(' ').toLowerCase().includes(q)).slice(0,8).map(x=>`<a href="afspraken.html#${esc(x.id)}">${esc(x.lid)} · ${eur(num(x.bedrag))}<small>${esc(x.soort)} · ${kort(x.datum)} · debiteur ${esc(x.nr)} · ${x.status==='open'?'open':x.status==='betaald'?'betaald':'niet betaald'}</small></a>`);
+ const t=tools().filter(x=>(x.naam+' '+(x.sub||'')).toLowerCase().includes(q)).map(x=>`<a href="${esc(/^https:/.test(x.url)?safe(x.url):x.url)}">${esc(x.naam)}<small>Tool · ${esc(x.sub||'')}</small></a>`);
+ h.innerHTML=a.concat(t).join('')||'<button disabled>Niets gevonden</button>';h.hidden=false;hitIdx=-1;}
+$('#q').addEventListener('input',zoek);
+$('#q').addEventListener('keydown',e=>{const l=[...document.querySelectorAll('#hits a')];if(!l.length)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hitIdx=(hitIdx+(e.key==='ArrowDown'?1:-1)+l.length)%l.length;l.forEach((x,i)=>x.classList.toggle('on',i===hitIdx));}
+ if(e.key==='Enter'&&l[Math.max(0,hitIdx)])l[Math.max(0,hitIdx)].click();});
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))$('#hits').hidden=true;});
+
+/* ---------- pop-up afspraken ---------- */
+let queue=[],shown=false;
+function nextAsk(){const a=queue.shift();if(!a){$('#ov').hidden=true;return;}
+ $('#md').innerHTML=`<div class="top"><div class="lbl">Afspraak ${a.datum<today()?'verlopen op':'vervalt'} ${kort(a.datum)}</div><h2 id="mdT">Heeft ${esc(a.lid)} betaald?</h2><p>${esc(a.soort)} · debiteur ${esc(a.nr)}${a.keer?` · eerder al ${a.keer}× gemist`:''}</p>${a.soort==='Laatste waarschuwing'?'<p style="color:var(--acc2);margin-top:6px">Niet betaald betekent: overdracht aan de deurwaarder</p>':''}${a.notitie?`<p style="margin-top:6px">${esc(a.notitie)}</p>`:''}<div class="amt">${eur(num(a.bedrag))}</div></div>
+ <div class="acts"><button class="btn ok" data-ans="ok" data-id="${esc(a.id)}">Betaald</button><button class="btn no" data-ans="no" data-id="${esc(a.id)}">Niet betaald</button><button class="btn later" data-ans="later" data-id="${esc(a.id)}">Morgen opnieuw vragen</button></div>
+ ${queue.length?`<div class="cnt">Nog ${queue.length} ${queue.length===1?'afspraak':'afspraken'} te controleren</div>`:''}`;
+ $('#ov').hidden=false;$('#md [data-ans=ok]').focus();}
+function antwoord(id,ans){const a=store.get('afspraak/'+id);if(!a)return;const n={...a};
+ if(ans==='ok'){n.status='betaald';n.afgerond=Date.now();store.set('afspraak/'+id,n,0);toast(`${a.lid}: betaald genoteerd`);}
+ else if(ans==='later'){n.later=plus(1);store.set('afspraak/'+id,n,0);toast('Je krijgt deze vraag morgen opnieuw');}
+ else{n.status='niet';n.afgerond=Date.now();n.keer=(a.keer||0)+1;store.set('afspraak/'+id,n,0);
+  const dw=a.soort==='Laatste waarschuwing';vulBrief({soort:dw?'deurwaarder':'sommatie',voornaam:a.voornaam||String(a.lid).split(' ')[0],nr:a.nr,bedrag:a.openstaand||a.bedrag,datum:dw?(a.sommatie||a.gemaakt||a.datum):plus(14),lid:a.lid});
+  toast(dw?`Mail over de deurwaarder klaargezet voor ${a.lid}`:`Sommatie klaargezet voor ${a.lid}`);}
+ renderRd();renderToday();}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-ans],[data-ask],[data-close],#addTool,[data-tool]');if(!t)return;
+ if(t.dataset.ans){antwoord(t.dataset.id,t.dataset.ans);nextAsk();return;}
+ if(t.dataset.ask){const a=afspraken().find(x=>x.id===t.dataset.ask);if(a){queue=[a];nextAsk();}return;}
+ if(t.hasAttribute('data-close')){t.closest('.ov').hidden=true;return;}
+ if(t.id==='addTool'){openTool();return;}
+ if(t.dataset.tool&&(e.altKey||e.metaKey)){e.preventDefault();openTool(t.dataset.tool);}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#q').focus();}
+ if(e.key==='Escape')document.querySelectorAll('.ov').forEach(o=>o.hidden=true);});
+
+/* ---------- schrijftafel ---------- */
+let laatste=null;
+function wik(h){const t=[[2500,.15],[2500,.10],[5000,.05],[190000,.01],[Infinity,.005]];let r=h,k=0;for(const [s,p] of t){const d=Math.min(r,s);k+=d*p;r-=d;if(r<=0)break;}return Math.min(6775,Math.max(40,Math.round(k*100)/100));}
+function soortUI(){const v=$('#sSoort').value,vast=v==='sommatie'||v==='deurwaarder';$('#sDeb').hidden=!vast;
+ $('#dDatumL').textContent=v==='deurwaarder'?'Datum van de sommatie':'Uiterste betaaldatum (minstens 14 dagen)';
+ $('#sMailL span').textContent=vast?'Binnengekomen mail (optioneel)':'Binnengekomen mail';$('#sToon').disabled=vast;
+ $('#sGo').textContent=vast?'Brief maken':'Concept schrijven';if(v==='sommatie'&&!$('#dDatum').value)$('#dDatum').value=plus(14);}
+$('#sSoort').addEventListener('change',()=>{$('#dDatum').value='';soortUI();});
+function vulBrief(x){$('#sSoort').value=x.soort;soortUI();$('#dNaam').value=x.voornaam||'';$('#dNr').value=x.nr||'';$('#dBedrag').value=x.bedrag||'';$('#dDatum').value=x.datum||'';$('#sExtra').value=x.extra||'';laatste={lid:x.lid};if(x.soort==='sommatie'||x.soort==='deurwaarder')schrijf();else $('#sOut').textContent='Controleer “Wat wil je zeggen?” en klik op Concept schrijven.';
+ setTimeout(()=>$('#schrijftafel').scrollIntoView({behavior:'smooth',block:'start'}),60);}
+function brief(){const v=$('#sSoort').value,m=meta(),n=$('#dNaam').value.trim()||'[voornaam]',nr=$('#dNr').value.trim()||'[debiteurennummer]',b=num($('#dBedrag').value),bt=b?eur(b):'€ [bedrag]',ik=b?eur(wik(b)):'€ [incassokosten]',d=lang($('#dDatum').value),x=$('#sExtra').value.trim();
+ const onder=`Met vriendelijke groet,\n\n${m.naam||'[naam]'}\n${m.functie||"Quaestor van de Commissie voor de Sociëteit 'Minerva'"}`;
+ if(v==='sommatie')return `Beste ${n},
+
+Op je persoonlijke rekening (debiteurennummer ${nr}) staat een bedrag van ${bt} open. Ondanks eerdere herinneringen is dit bedrag nog niet betaald. Je staat inmiddels langer dan drie maanden op contant. Volgens artikel 4.2.5 van de Wetten ontvang je daarom deze sommatie en wordt er een boete van € 30 in rekening gebracht.
+${x?'\n'+x+'\n':''}
+Ik sommeer je hierbij om het volledige openstaande bedrag van ${bt}, vermeerderd met de boete van € 30, uiterlijk ${d} te betalen.
+
+Betaal je niet op tijd, dan dragen we de vordering over aan de deurwaarder. Volgens artikel 4.2.5 lid 2 van de Wetten komen alle kosten die daarbij komen kijken dan volledig voor jouw eigen rekening. Het gaat in ieder geval om buitengerechtelijke incassokosten van ${ik}, bovenop het openstaande bedrag. Daar kunnen gerechtelijke kosten nog bij komen.
+
+Kun je het bedrag niet in één keer betalen? Neem dan vóór ${d} contact met me op. Bij een schuld vanaf € 750 is een afbetalingsregeling mogelijk (artikel 4.2.7 van de Wetten). Die regel je via ken@lsvminerva.nl.
+
+Ik ga ervan uit dat het zover niet hoeft te komen. Heb je nog vragen? Mail me gerust terug of spreek me aan op Sociëteit.
+
+${onder}`;
+ return `Beste ${n},
+
+Op ${d} heb je een sommatie ontvangen om het openstaande bedrag op je persoonlijke rekening (debiteurennummer ${nr}) te betalen. De termijn uit die sommatie is verstreken zonder dat je hebt betaald. Er staat nog steeds ${bt} open.
+${x?'\n'+x+'\n':''}
+Zoals in de sommatie aangekondigd, dragen we de vordering nu over aan de deurwaarder. Dat staat in artikel 4.2.5 lid 2 van de Wetten: na de gestelde termijn kan het verschuldigde bedrag gerechtelijk of buitengerechtelijk worden geïncasseerd, en de kosten daarvan komen volledig voor jouw eigen rekening.
+
+Wat betekent dit voor je?
+- De deurwaarder neemt contact met je op. Betalingen en afspraken lopen vanaf nu via de deurwaarder.
+- Bovenop het openstaande bedrag komen buitengerechtelijke incassokosten van ${ik}. Daar kunnen gerechtelijke kosten nog bij komen.
+- Je blijft op contant staan en de toegang tot Sociëteit en Verenigingsactiviteiten blijft je ontzegd totdat je rekening volledig is voldaan (artikel 4.2.4 van de Wetten).
+
+Ik vind het jammer dat het zover is gekomen.
+
+${onder}`;}
+async function schrijf(){const o=$('#sOut'),v=$('#sSoort').value;$('#sAfspr').hidden=true;
+ if(v==='sommatie'||v==='deurwaarder'){
+  if(v==='sommatie'&&$('#dDatum').value&&$('#dDatum').value<plus(14))toast('Let op: een betaaltermijn korter dan 14 dagen voldoet niet aan de wettelijke eis voor incassokosten');
+  o.className='out';o.textContent=brief();$('#sActs').hidden=false;$('#sAfspr').hidden=v!=='sommatie';return;}
+ if($('#sMail').value.trim().length<10&&$('#sExtra').value.trim().length<5){o.className='out empty';o.textContent='Plak de mail van het lid, of zeg wat je wilt schrijven.';return;}
+ $('#sGo').disabled=true;$('#sBusy').textContent='Claude schrijft…';
+ try{const j=await Kluis.call('claude',{mail:$('#sMail').value,soort:$('#sSoort').value,toon:$('#sToon').value,extra:$('#sExtra').value});o.className='out';o.textContent=j.tekst;$('#sActs').hidden=false;}
+ catch(x){o.className='out empty';o.textContent=x.message;}
+ $('#sGo').disabled=false;$('#sBusy').textContent='';}
+$('#sForm').addEventListener('submit',e=>{e.preventDefault();schrijf();});
+$('#sCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#sOut').textContent);toast('Gekopieerd. Plak het in Outlook');}catch(x){toast('Kopiëren lukte niet');}});
+$('#sAfspr').addEventListener('click',()=>{const nr=$('#dNr').value.trim(),b=num($('#dBedrag').value),d=$('#dDatum').value;if(!nr||!b||!d){toast('Vul debiteurennummer, bedrag en datum in');return;}
+ const vn=$('#dNaam').value.trim();store.set('afspraak/'+uid(),{lid:(laatste&&laatste.lid)||vn||('Debiteur '+nr),voornaam:vn,nr,bedrag:b+30,openstaand:b+30,datum:d,soort:'Laatste waarschuwing',notitie:'Sommatie verstuurd op '+lang(today()),status:'open',keer:0,sommatie:today(),gemaakt:today()},0);
+ $('#sAfspr').hidden=true;toast(`Afspraak gemaakt: op ${kort(d)} vraagt De Kluis of er betaald is`);renderRd();renderToday();});
+soortUI();
+
+/* ---------- instellingen ---------- */
+let stdRegels='';
+$('#settings').addEventListener('click',async()=>{const m=meta();$('#mNaam').value=m.naam||'';$('#mFunctie').value=m.functie||'';$('#mErr').textContent='';$('#mRegels').value='';$('#set').hidden=false;
+ try{const j=await Kluis.call('regels');$('#mRegels').value=j.tekst;stdRegels=j.standaard;}catch(e){$('#mErr').textContent=e.message;}});
+$('#mStd').addEventListener('click',()=>{if(stdRegels)$('#mRegels').value=stdRegels;});
+$('#mSave').addEventListener('click',()=>{store.set('hub/meta',{naam:$('#mNaam').value.trim(),functie:$('#mFunctie').value.trim()},0);
+ if($('#mRegels').value.trim().length>50)store.set('hub/schrijfregels',{tekst:$('#mRegels').value.trim()},0);$('#set').hidden=true;toast('Opgeslagen');});
+$('#out').addEventListener('click',()=>Kluis.uitloggen());
+
+/* ---------- start ---------- */
+function tick(){const d=new Date();$('#clock').textContent=`${['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'][d.getDay()]} ${d.getDate()} ${MND[d.getMonth()]} · ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+async function laadBus(){try{const j=await Kluis.call('bus');bus=j.bus;busErr='';}catch(e){if(e.code==='auth')return;bus=null;busErr=e.message;}renderRd();renderToday();}
+function prefill(){try{const p=JSON.parse(localStorage.getItem('kluis_prefill')||'null');if(p){localStorage.removeItem('kluis_prefill');vulBrief(p);}}catch(e){}}
+async function start(){
+ tick();setInterval(tick,15000);
+ const rol=await Kluis.ingelogd();if(rol==='avond'){location.href='reunistenavond.html';return;}
+ store=Kluis.Store(['afspraak/','hub/','reu/config','reu/avond','reu/groep/'],{interval:8000,onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+ store.on(p=>{if(p[0]==='!'){note('Geen verbinding met de server: '+store.fout);return;}note('');renderRd();renderToday();renderTools();
+  if(!shown&&store.geladen){shown=true;prefill();const d=afspraken().filter(isDue).sort((a,b)=>a.datum<b.datum?-1:1);if(d.length&&$('#ov').hidden){queue=d;setTimeout(nextAsk,400);}}});
+ renderTools();await store.start();laadBus();setInterval(laadBus,60000);
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}
+start();
+}
+</script>
+</body>
+</html>
