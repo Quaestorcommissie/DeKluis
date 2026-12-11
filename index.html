@@ -262,6 +262,7 @@ function renderToday(){
  (bus?bus.ritten:[]).forEach(x=>rows.push({d:x.start.slice(0,10),h:`<div class="it"><div class="t"><b>${x.start.slice(0,10)<=today()?'vandaag':'morgen'}</b>${x.start.slice(11,16)}</div><div class="w"><span class="tag">Bus</span>${esc(x.commissie)}<small>${kort(x.start)} ${x.start.slice(11,16)} – ${kort(x.eind)} ${x.eind.slice(11,16)}</small></div><div class="a"></div></div>`}));
  (bus?bus.open:[]).slice(0,5).forEach(x=>rows.push({d:today(),h:`<div class="it"><div class="t"><b>open</b>aanvraag</div><div class="w"><span class="tag r">Bus</span>${esc(x.commissie)}<small>${kort(x.start)} ${x.start.slice(11,16)} – ${kort(x.eind)} ${x.eind.slice(11,16)}</small></div><div class="a">${safe(bus.beheer)?`<a class="btn sm" href="${esc(bus.beheer)}" target="_blank" rel="noopener">Beoordelen</a>`:''}</div></div>`}));
  const r=reu();if(r&&r.datum&&r.datum>=today()&&r.datum<=grens)rows.push({d:r.datum,h:`<div class="it"><div class="t"><b>${kort(r.datum)}</b>avond</div><div class="w"><span class="tag">Reünistenavond</span>${r.groepen} groepen ingevuld<small>${r.meld?`${r.meld} ${r.meld===1?'groep heeft':'groepen hebben'} nog een melding`:'alles ingevuld'}</small></div><div class="a"><a class="btn sm" href="reunistenavond.html">Bekijken</a></div></div>`});
+ if(store&&store.geladen){const h=oudHist(),l=h[h.length-1];if(!l||l.datum<plus(-7))rows.push({d:today(),h:`<div class="it"><div class="t"><b>deze week</b>analyse</div><div class="w"><span class="tag a">Ouderdom</span>Nieuwe ouderdomsanalyse inladen<small>${l?`laatste peildatum ${kort(l.datum)} · ${l.gesch.n} geschorst`:'nog geen peildatum bewaard'}</small></div><div class="a"><a class="btn sm" href="ouderdom.html">Inladen</a></div></div>`});}
  $('#today').innerHTML=rows.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(r=>r.h).join('')||'<div class="empty">Niets op de planning voor de komende week.</div>';
  $('#vSub').textContent=`${kort(today())} t/m ${kort(grens)}`;}
 
@@ -275,12 +276,14 @@ const ICO={
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
  plus:'<path d="M12 5v14M5 12h14"/>'};
 const svgIco=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
-const VAST=[['Bus Minerva','Reserveringen','https://quaestorcommissie.github.io/Busminerva/','bus','bus'],['Reünistenavond','Bonnen en afrekening','reunistenavond.html','glas','reu'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],['Rekentool','Afbetalingsregeling','rekentool.html','reken',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','']];
+const VAST=[['Bus Minerva','Reserveringen','https://quaestorcommissie.github.io/Busminerva/','bus','bus'],['Reünistenavond','Bonnen en afrekening','reunistenavond.html','glas','reu'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],['Rekentool','Afbetalingsregeling','rekentool.html','reken',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','oud']];
 function tools(){const eigen=store?store.list('hub/tool/').sort((a,b)=>(a.volg||0)-(b.volg||0)):[];
  return VAST.map(([n,s,u,i,k])=>({naam:n,sub:s,url:u,ico:i,k})).concat(eigen.map(t=>({naam:t.naam,sub:t.sub,url:t.url,ico:'link',id:t._id})));}
+const oudHist=()=>store?store.list('ouderdom/historie/').filter(h=>h&&h.datum&&(h.cls||'1')==='1').sort((a,b)=>a.datum<b.datum?-1:1):[];
 function chip(k){
  if(k==='bus'){if(!bus)return '';return bus.open.length?`<span class="stip l"><i></i>${bus.open.length} open</span>`:'<span class="stip"><i></i>live</span>';}
  if(k==='reu'){const r=reu();if(!r||!r.groepen)return '';return r.open>0.005?`<span class="stip l"><i></i>${eur0(r.open)} open</span>`:'<span class="stip"><i></i>betaald</span>';}
+ if(k==='oud'){const h=oudHist();if(!h.length)return '';const l=h[h.length-1],v=h[h.length-2],d=v?l.gesch.n-v.gesch.n:0;return `<span class="stip${d>0?' r':''}"><i></i>${l.gesch.n} geschorst${d?` ${d>0?'▲':'▼'}${Math.abs(d)}`:''}</span>`;}
  if(k==='afs'){const n=afspraken().filter(isDue).length;return n?`<span class="stip r"><i></i>${n} te controleren</span>`:'';}
  return '';}
 function renderTools(){$('#tools').innerHTML=tools().map(t=>{const ext=/^https:/.test(t.url),u=ext?safe(t.url):t.url;
@@ -398,9 +401,9 @@ document.addEventListener('pointermove',e=>{const g=e.target.closest&&e.target.c
  if(!g||e.pointerType!=='mouse'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=g.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
  g.classList.add('kantel');g.style.transform=`perspective(700px) rotateY(${(x-.5)*12}deg) rotateX(${(.5-y)*12}deg) translateY(-2px)`;});
 function toon(){document.body.classList.add('toon');setTimeout(()=>document.body.classList.add('klaar'),2200);}
-function opening(forceer){const o=$('#opening'),dag=today();let gezien=null;try{gezien=localStorage.getItem('kluis_opening');}catch(e){}
- if(!forceer&&(gezien===dag||matchMedia('(prefers-reduced-motion: reduce)').matches)){toon();return;}
- try{localStorage.setItem('kluis_opening',dag);}catch(e){}
+function opening(forceer){const o=$('#opening');let gezien=null;try{gezien=sessionStorage.getItem('kluis_opening');}catch(e){}
+ if(!forceer&&(gezien||matchMedia('(prefers-reduced-motion: reduce)').matches)){toon();return;}
+ try{sessionStorage.setItem('kluis_opening','1');}catch(e){}
  document.body.classList.remove('toon','klaar');o.hidden=false;let klaar=false;
  const einde=()=>{if(klaar)return;klaar=true;toon();o.classList.add('dicht');setTimeout(()=>{o.hidden=true;o.classList.remove('speel','dicht');},700);};
  o.classList.remove('speel');void o.offsetWidth;o.classList.add('speel');o.onclick=einde;setTimeout(einde,2250);
@@ -410,7 +413,7 @@ async function start(){
  opening(false);tick();setInterval(tick,15000);
 
  const rol=await Kluis.ingelogd();if(rol==='avond'){location.href='reunistenavond.html';return;}
- store=Kluis.Store(['afspraak/','hub/','reu/config','reu/avond','reu/groep/'],{interval:8000,onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+ store=Kluis.Store(['afspraak/','hub/','reu/config','reu/avond','reu/groep/','ouderdom/historie/'],{interval:8000,onFout:e=>toast('Opslaan lukte niet: '+e.message)});
  store.on(p=>{if(p[0]==='!'){note('Geen verbinding met de server: '+store.fout);return;}note('');renderRd();renderToday();renderTools();
   if(!shown&&store.geladen){shown=true;prefill();const d=afspraken().filter(isDue).sort((a,b)=>a.datum<b.datum?-1:1);if(d.length&&$('#ov').hidden){queue=d;setTimeout(nextAsk,400);}}});
  renderTools();await store.start();laadBus();setInterval(laadBus,60000);

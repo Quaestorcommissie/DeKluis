@@ -11,11 +11,7 @@
 <script src="config.js"></script>
 <script src="api.js"></script>
 <style>
-/* VOICE   wekelijkse controle: wie is geschorst, wat is er veranderd, lijst eruit
-   IDEA    een sorteerbak: het exportbestand gaat erin, de lijst geschorsten komt eruit
-   PICTURE grote uitlezingen (aantal, bedrag, verschil met vorige week) boven een doorzoekbare lijst
-   COLOUR+TYPE  bedieningspaneel van De Kluis; bordeauxrood voor nieuw geschorst, groen voor eruit
-   LAYOUT  balk · invoerzone · uitlezingen · downloads · lijst | verschillen */
+/* Ouderdomsanalyse: wekelijkse export erin, geschorsten, automatische analyse en trends over de lange termijn eruit */
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -25,95 +21,152 @@ button,input,select{font:inherit;color:inherit}
 </style>
 </head>
 <body>
-
 <style>
-.bar .wrap{display:flex;align-items:center;gap:12px 16px;min-height:64px;flex-wrap:wrap;padding-block:10px}
-.bar a{color:var(--mut);text-decoration:none;font-size:14px}
-.bar h1{font-size:20px;font-weight:600;margin:0}
-.priv{margin-left:auto;font-size:13px;color:var(--mut)}
-</style>
-
-<header class="bar"><div class="wrap"><a href="index.html">← De Kluis</a><h1>Ouderdomsanalyse</h1><span class="priv">Het bestand wordt alleen in je browser gelezen, niet geüpload</span></div></header>
-
-<style>
-main{padding-block:24px 60px;display:grid;gap:24px}
-.drop{border:1.5px dashed var(--line);border-radius:12px;background:var(--pnl);padding:26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center;cursor:pointer;transition:border-color .15s}
-.drop:hover,.drop.over{border-color:var(--acc)}
-.drop h2{font-size:20px;font-weight:500;margin:0 0 4px}
+.bar .priv{margin-left:auto;font-size:13px;color:var(--mut)}
+main{padding-block:24px 60px}
+.drop{border:1.5px dashed rgba(138,16,2,.3);border-radius:20px;background:var(--glas);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:26px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center;cursor:pointer;transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--rood)}
+.drop h2{font-size:20px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
 .drop p{margin:0;color:var(--mut);font-size:15px}
-.set{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.set{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:16px}
 .f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
-.f input,.f select{background:var(--pnl2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;font-size:16px;width:150px}
+.f input{width:150px}
 @media(max-width:700px){.drop{grid-template-columns:minmax(0,1fr)}}
 .prog{font-size:15px;color:var(--amb)}
+.kop{font-weight:600;font-size:19px;letter-spacing:-.01em;margin:36px 2px 14px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.kop span{font-size:12px;font-weight:400;letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.rd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.rd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.rd{grid-template-columns:minmax(0,1fr)}}
+.ro{padding:18px 20px;border-radius:20px;background:var(--glas);border:1px solid var(--glas-rand);box-shadow:var(--schaduw);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.ro .lbl{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase}
+.big{font-weight:600;font-size:32px;line-height:1.1;margin:8px 0 4px;letter-spacing:-.02em;color:var(--rood)}
+.sub{font-size:13.5px;color:var(--mut)}.sub b{color:var(--ink);font-weight:500}
+.d-up{color:var(--rood-hel)}.d-down{color:var(--ok)}
+.dl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.inz{list-style:none;margin:0;padding:6px 0}
+.inz li{display:flex;gap:12px;padding:11px 20px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}
+.inz li:last-child{border-bottom:0}
+.inz i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--rood)}
+.inz i.g{background:var(--ok)}.inz i.a{background:#d1861a}.inz i.n{background:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)!important}}
+.ph input,.ph select{width:auto;min-height:38px;padding:6px 12px;font-size:15px}
+.sc{max-height:560px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{position:sticky;top:0;background:#fbf7f1;text-align:left;font-weight:500;color:var(--mut);font-size:12px;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+th[data-s]{cursor:pointer}
+td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.new td:first-child{box-shadow:inset 3px 0 var(--rood)}
+.tag{font-size:11px;font-weight:500;color:var(--rood);background:rgba(138,16,2,.08);padding:1px 7px;border-radius:10px;margin-left:6px}
+.prio{display:inline-block;font-size:11.5px;font-weight:500;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.p1{background:var(--rood);color:#fff4e8}.p2{background:rgba(138,16,2,.1);color:var(--rood)}.p3{background:rgba(183,112,15,.12);color:#8a5408}.p4{background:rgba(42,20,17,.07);color:var(--mut)}
+.sig{font-size:13px;color:var(--mut);line-height:1.45}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:rgba(255,255,255,.6);border-radius:20px;padding:4px 12px;font-size:13px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dif{padding:6px 18px 14px}
+.dif h3{font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+.dif div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.empty{padding:20px 18px;color:var(--mut);font-size:15px}
+.staaf{display:grid;grid-template-columns:120px minmax(0,1fr) 110px;gap:10px;align-items:center;padding:7px 18px;font-size:13.5px}
+.staaf .b{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--rood),#c4301a);min-width:2px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.staaf .b.a{background:linear-gradient(90deg,#c99a4b,#e0b86a)}
+.staaf span:last-child{text-align:right;color:var(--mut)}
+.grafiek{padding:10px 14px 6px}
+.grafiek svg{width:100%;height:260px;display:block}
+.lijstjes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1100px){.lijstjes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.lijstjes{grid-template-columns:minmax(0,1fr)}}
+.lijstjes .pn div.r{display:flex;justify-content:space-between;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:13.5px}
+.lijstjes .pn div.r small{display:block;color:var(--mut);font-size:12px}
+.lijstjes .pn div.r b{font-weight:500;white-space:nowrap}
+.kl input{min-height:34px;padding:4px 10px;font-size:14px;width:100%;max-width:340px}
+.uitleg{font-size:13px;color:var(--mut);padding:10px 18px 14px;line-height:1.5}
 </style>
+
+<header class="bar"><div class="wrap"><a class="back" href="index.html">← De Kluis</a><h1>Ouderdomsanalyse</h1><span class="priv">Het bestand wordt alleen in je browser gelezen</span></div></header>
+
 <main class="wrap">
  <label class="drop" id="drop">
-  <div><h2 id="dT">Sleep de ouderdomsanalyse hierheen</h2><p id="dP">Exportbestand uit Exact (.xlsx). Of klik om een bestand te kiezen.</p><p class="prog" id="prog" hidden></p></div>
+  <div><h2 id="dT">Sleep de ouderdomsanalyse hierheen</h2><p id="dP">Exportbestand uit Exact (.xlsx). Of klik om een bestand te kiezen. Je mag ook oudere exports inladen: elke peildatum wordt apart bewaard voor de trends.</p><p class="prog" id="prog" hidden></p></div>
   <span class="btn pri">Bestand kiezen</span>
   <input type="file" id="file" accept=".xlsx,.xls" hidden>
  </label>
  <div class="set">
-  <label class="f">Classificatie<input id="cls" value="1"></label>
+  <label class="f">Classificatie leden<input id="cls" value="1"></label>
   <label class="f">Schorsingsgrens (€)<input id="grens" type="number" value="1500" min="0" step="50"></label>
   <label class="f">Peildatum<input id="peil" type="date"></label>
-  <span class="lbl" style="padding-bottom:12px">Telt mee: saldo strikt boven de grens</span>
+  <span class="lbl" style="padding-bottom:12px" id="bewaard"></span>
  </div>
 
-<style>
-.rd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.r{padding:20px 0 18px 20px;border-left:1px solid var(--line)}.r:first-child{border-left:0;padding-left:0}
-.big{font-size:clamp(34px,4.6vw,56px);font-weight:500;line-height:1;margin:8px 0 6px;letter-spacing:-.02em}
-.sub{font-size:14px;color:var(--mut)}
-.up{color:var(--acc2)}.down{color:var(--ok)}
-@media(max-width:760px){.rd{grid-template-columns:repeat(2,minmax(0,1fr))}.r:nth-child(3){border-left:0;padding-left:0}.r:nth-child(n+3){border-top:1px solid var(--line)}}
-.dl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-</style>
+ <div id="leegHist" class="pn" style="margin-top:22px" hidden><div class="uitleg" id="histInfo"></div></div>
+
  <section id="res" hidden>
+  <h2 class="kop">Financieel geschorst <span id="resSub"></span></h2>
   <div class="rd">
-   <div class="r"><div class="lbl">Financieel geschorst</div><div class="big" id="kN"></div><div class="sub" id="kNs"></div></div>
-   <div class="r"><div class="lbl">Openstaand bij geschorsten</div><div class="big" id="kB"></div><div class="sub" id="kBs"></div></div>
-   <div class="r"><div class="lbl">Nieuw geschorst</div><div class="big" id="kIn"></div><div class="sub" id="kIns"></div></div>
-   <div class="r"><div class="lbl">Niet meer geschorst</div><div class="big" id="kOut"></div><div class="sub" id="kOuts"></div></div>
+   <div class="ro"><div class="lbl">Geschorst</div><div class="big" id="kN"></div><div class="sub" id="kNs"></div></div>
+   <div class="ro"><div class="lbl">Openstaand bij geschorsten</div><div class="big" id="kB"></div><div class="sub" id="kBs"></div></div>
+   <div class="ro"><div class="lbl">Nieuw geschorst</div><div class="big" id="kIn"></div><div class="sub" id="kIns"></div></div>
+   <div class="ro"><div class="lbl">Niet meer geschorst</div><div class="big" id="kOut"></div><div class="sub" id="kOuts"></div></div>
   </div>
-  <div class="dl" style="margin-top:18px">
+  <div class="dl">
    <button class="btn pri" id="dl1">Excel: naam en debiteurennummer</button>
    <button class="btn" id="dl2">Excel: met openstaand bedrag</button>
-   <button class="btn" id="save">Bewaar als vergelijking voor volgende week</button>
+   <button class="btn" id="dl3">Excel: volledige analyse</button>
+  </div>
+
+  <h2 class="kop">Wat opvalt <span id="inzSub"></span></h2>
+  <div class="rd">
+   <div class="ro"><div class="lbl">Openstaand leden</div><div class="big" id="cT"></div><div class="sub" id="cTs"></div></div>
+   <div class="ro"><div class="lbl">Ouder dan 90 dagen</div><div class="big" id="c90"></div><div class="sub" id="c90s"></div></div>
+   <div class="ro"><div class="lbl">Bij de geschorsten</div><div class="big" id="cG"></div><div class="sub" id="cGs"></div></div>
+   <div class="ro"><div class="lbl">Geschorst, toch consumpties</div><div class="big" id="cC"></div><div class="sub" id="cCs"></div></div>
+  </div>
+  <section class="pn" style="margin-top:14px"><ul class="inz" id="inz"></ul></section>
+
+  <h2 class="kop">Aandacht nodig <span id="aSub"></span></h2>
+  <section class="pn">
+   <div class="ph"><div class="chips" id="pf"></div><input id="aq" type="search" placeholder="Zoek naam of nummer" aria-label="Zoek in de aandachtslijst"></div>
+   <div class="sc"><table><thead><tr><th>Prioriteit</th><th>Debiteur</th><th class="n">Saldo</th><th class="n">&gt; 90 dagen</th><th>Signalen</th></tr></thead><tbody id="atb"></tbody></table></div>
+  </section>
+
+  <h2 class="kop">Lange termijn <span id="ltSub"></span></h2>
+  <div id="lt"></div>
+
+  <h2 class="kop">Opbouw</h2>
+  <div class="two">
+   <section class="pn"><div class="ph"><h2>Openstaand per factuurmaand</h2><span class="lbl">laatste 14 maanden</span></div><div id="mnd" style="padding:8px 0"></div></section>
+   <section class="pn"><div class="ph"><h2>Saldoverdeling</h2><span class="lbl">aantal leden · bedrag</span></div><div id="verd" style="padding:8px 0"></div></section>
+  </div>
+
+  <h2 class="kop">Groepen</h2>
+  <div class="two" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+   <section class="pn"><div class="ph"><h2>Per jaarlaag</h2><span class="lbl" id="jSub"></span></div><div class="sc"><table><thead><tr><th>Jaarlaag</th><th class="n">Leden</th><th class="n">Openstaand</th><th class="n">≥ € 750</th><th class="n">Geschorst</th><th class="n">&gt; 90</th><th class="n" id="jD">Verschil</th></tr></thead><tbody id="jtb"></tbody></table></div></section>
+   <section class="pn"><div class="ph"><h2>Incasso of op krediet</h2><span class="lbl">leden met een openstaand saldo</span></div><div class="sc"><table><thead><tr><th></th><th class="n">Leden</th><th class="n">Openstaand</th><th class="n">Middelste saldo</th><th class="n">Geschorst</th></tr></thead><tbody id="itb"></tbody></table></div><div class="uitleg">Incasso = meer dan de helft van de open regels van het lid heeft betalingswijze Incasso. Let op: leden kunnen na een stornering juist van incasso zijn afgehaald.</div></section>
+  </div>
+
+  <h2 class="kop">Alle classificaties <span>geef ze een naam, dan onthoudt De Kluis die</span></h2>
+  <section class="pn"><div class="sc"><table><thead><tr><th>Classificatie</th><th>Naam</th><th class="n">Relaties</th><th class="n">Openstaand</th><th class="n">&gt; 90 dagen</th><th class="n">Deel &gt; 90</th><th class="n">Verschil</th></tr></thead><tbody id="ktb" class="kl"></tbody></table></div></section>
+
+  <h2 class="kop">Niet toegewezen betalingen <span>afletteren in Exact</span></h2>
+  <section class="pn"><div class="sc"><table><thead><tr><th>Datum</th><th>Classificatie</th><th>Debiteur</th><th class="n">Bedrag</th><th>Soort</th></tr></thead><tbody id="ntb"></tbody></table></div></section>
+
+  <h2 class="kop">Lijst geschorsten</h2>
+  <div class="two">
+   <section class="pn" aria-labelledby="lH">
+    <div class="ph"><h2 id="lH">Geschorsten</h2><input id="q" type="search" placeholder="Zoek naam of nummer" aria-label="Zoeken"></div>
+    <div class="sc"><table><thead><tr><th data-s="nr">Debiteurennr.</th><th data-s="naam">Naam</th><th class="n" data-s="saldo">Openstaand</th></tr></thead><tbody id="tb"></tbody></table></div>
+   </section>
+   <section class="pn" aria-labelledby="vH">
+    <div class="ph"><h2 id="vH">Verschil met vorige keer</h2><span class="lbl" id="vSub"></span></div>
+    <div id="dif"></div>
+   </section>
   </div>
  </section>
-
-<style>
-.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}
-@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
-.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.ph h2{font-size:16px;font-weight:600;margin:0}
-.ph input{background:var(--pnl2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:40px;font-size:16px;width:min(240px,100%)}
-.sc{max-height:560px;overflow:auto}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th{position:sticky;top:0;background:var(--pnl);text-align:left;font-weight:500;color:var(--mut);font-size:12px;padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
-td{padding:9px 16px;border-bottom:1px solid var(--line)}
-td.n,th.n{text-align:right;white-space:nowrap}
-tr.new td:first-child{box-shadow:inset 2px 0 var(--acc)}
-.tag{font-size:11px;font-weight:600;color:var(--acc2);background:rgba(138,16,2,.08);padding:1px 6px;border-radius:4px;margin-left:6px}
-.dif{padding:6px 16px 14px}
-.dif h3{font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 4px}
-.dif div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
-.empty{padding:20px 16px;color:var(--mut);font-size:15px}
-</style>
- <div class="two" id="lists" hidden>
-  <section class="pn" aria-labelledby="lH">
-   <div class="ph"><h2 id="lH">Geschorsten</h2><input id="q" type="search" placeholder="Zoek naam of nummer" aria-label="Zoeken"></div>
-   <div class="sc"><table><thead><tr><th data-s="nr">Debiteurennr.</th><th data-s="naam">Naam</th><th class="n" data-s="saldo">Openstaand</th></tr></thead><tbody id="tb"></tbody></table></div>
-  </section>
-  <section class="pn" aria-labelledby="vH">
-   <div class="ph"><h2 id="vH">Verschil met vorige keer</h2><span class="lbl" id="vSub"></span></div>
-   <div id="dif"></div>
-  </section>
- </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
@@ -123,19 +176,28 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const E=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'});
 const E0=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:0});
 const DF=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'long',year:'numeric'});
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800);}
-let rows=null,saldi=null,list=[],sortK='saldo',sortD=-1,prev=null,store=null;
-
+const DK=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'});
+const PC=v=>Math.round(v*100)+'%';
+const r2=v=>Math.round(v*100)/100;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200);}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const peil=()=>{const v=$('#peil').value;if(!v)return null;const [y,m,d]=v.split('-').map(Number);return new Date(y,m-1,d);};
+const pd=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d);};
+const peil=()=>{const v=$('#peil').value;return v?pd(v):null;};
+const dagen=(a,b)=>Math.round((b-a)/864e5);
+const med=a=>{if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+const PRIO={1:'1 · Direct',2:'2 · Deze week',3:'3 · Voorkomen',4:'4 · Administratie'};
+const KLASSEN0={1:'Leden',8:'Kiosk (CashIn en CashOut)',9:'Groepspassen',11:'Huizen, verenigingen en stichtingen',17:'Sponsors en bedrijven',19:'Sponsors (geblokkeerd)'};
 
-/* lezen */
+let rows=null,A=null,list=[],sortK='saldo',sortD=-1,store=null,vers=false,pf='alle',metric='leden.tot';
+
+/* ---------- lezen ---------- */
 const drop=$('#drop');
 ['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove('over')));
 drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)lees(f);});
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)lees(f);});
 function prog(t){$('#prog').hidden=!t;$('#prog').textContent=t||'';}
+const num=v=>{const n=Number(v);return isFinite(n)?n:0;};
 async function lees(f){
  if(!window.XLSX){toast('De rekenbibliotheek is niet geladen. Controleer je internetverbinding.');return;}
  prog(`${f.name} lezen…`);await new Promise(r=>setTimeout(r,30));
@@ -144,47 +206,251 @@ async function lees(f){
   let found=null;
   for(const n of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false});
    for(let i=0;i<Math.min(a.length,15);i++){const h=Array.from(a[i]||[],x=>String(x==null?'':x).trim().toLowerCase());
-    const c={rel:h.indexOf('relatie'),naam:h.indexOf('naam'),cls:h.indexOf('classificatie'),bed:h.findIndex(x=>x.startsWith('bedrag')),dat:h.indexOf('datum')};
+    const c={rel:h.indexOf('relatie'),naam:h.indexOf('naam'),cls:h.indexOf('classificatie'),bed:h.findIndex(x=>x.startsWith('bedrag')),dat:h.indexOf('datum'),
+     a0:h.indexOf('0-30'),a1:h.indexOf('31-60'),a2:h.indexOf('61-90'),a3:h.indexOf('>90'),om:h.indexOf('omschrijving'),bw:h.indexOf('betalingswijze'),st:h.indexOf('status:transactie'),so:h.indexOf('soort transactie')};
     if(c.rel>=0&&c.naam>=0&&c.cls>=0&&c.bed>=0&&a.length-i>20){found={a,i,c};break;}}
    if(found)break;}
   if(!found){prog('');toast('Dit bestand heeft niet de kolommen Relatie, Naam, Classificatie en Bedrag.');return;}
-  const {a,i,c}=found;rows=[];let maxD=null;
+  const {a,i,c}=found;rows=[];let maxD=null;const ok=k=>c[k]>=0;
   for(let k=i+1;k<a.length;k++){const r=a[k];if(!r)continue;const rel=String(r[c.rel]==null?'':r[c.rel]).trim();if(!rel)continue;
-   rows.push({nr:rel,naam:String(r[c.naam]==null?'':r[c.naam]).trim(),cls:String(r[c.cls]==null?'':r[c.cls]).trim(),b:Number(r[c.bed])||0});
-   if(c.dat>=0&&r[c.dat] instanceof Date&&(!maxD||r[c.dat]>maxD))maxD=r[c.dat];}
+   const d=ok('dat')&&r[c.dat] instanceof Date?r[c.dat]:null,omr=ok('om')?r[c.om]:'';
+   const om=omr instanceof Date?iso(omr):String(omr==null?'':omr).trim();
+   const b=num(r[c.bed]);
+   rows.push({nr:rel,naam:String(r[c.naam]==null?'':r[c.naam]).trim(),cls:String(r[c.cls]==null?'':r[c.cls]).trim(),b,
+    a:ok('a0')?[num(r[c.a0]),num(r[c.a1]),num(r[c.a2]),num(r[c.a3])]:null,d,om,dag:omr instanceof Date||/^\d{4}-\d{2}-\d{2}/.test(om),
+    inc:ok('bw')&&String(r[c.bw]||'').trim().toLowerCase()==='incasso',nt:ok('st')&&String(r[c.st]||'').trim().toLowerCase()==='niet toegewezen',soort:ok('so')?String(r[c.so]||''):''});
+   if(d&&(!maxD||d>maxD))maxD=d;}
   const m=f.name.match(/(\d{1,2})[-_.](\d{1,2})[-_.](\d{2,4})/);
   if(m){const y=+m[3]<100?2000+ +m[3]:+m[3];$('#peil').value=iso(new Date(y,+m[2]-1,+m[1]));}else if(maxD)$('#peil').value=iso(maxD);
+  vers=true;
   $('#dT').textContent=f.name;$('#dP').textContent=`${rows.length.toLocaleString('nl-NL')} boekingsregels gelezen. Sleep een nieuw bestand hierheen om te vervangen.`;
   prog('');reken();
  }catch(e){console.error(e);prog('');toast('Het bestand kon niet worden gelezen.');}}
 
-/* rekenen */
+/* ---------- historie ---------- */
+const hist=()=>store?store.list('ouderdom/historie/').filter(h=>h&&h.datum).sort((x,y)=>x.datum<y.datum?-1:1):[];
+const lidDocs=()=>store?store.list('ouderdom/lid/').filter(h=>h&&h.datum&&h.s).sort((x,y)=>x.datum<y.datum?-1:1):[];
+const klassen=()=>Object.assign({},KLASSEN0,store&&store.get('ouderdom/klassen')||{});
+function get(o,p){return p.split('.').reduce((x,k)=>x==null?x:x[k],o);}
+
+/* ---------- analyse ---------- */
+function analyse(){
+ const cls=$('#cls').value.trim(),grens=Number($('#grens').value)||0,P=peil()||new Date(),van30=new Date(P.getTime()-30*864e5);
+ const leden=new Map(),kl=new Map(),mnd=new Map(),nt=[];let heeftOud=false;
+ for(const r of rows){
+  const k=kl.get(r.cls)||{rel:new Set(),tot:0,o90:0};k.rel.add(r.nr);k.tot+=r.b;if(r.a)k.o90+=r.a[3];kl.set(r.cls,k);
+  if(r.nt)nt.push(r);
+  if(r.cls!==cls)continue;
+  if(r.a)heeftOud=true;
+  let p=leden.get(r.nr);if(!p){p={nr:r.nr,naam:r.naam,saldo:0,a:[0,0,0,0],n:0,inc:0,boetes:0,oud:null,cons:new Set(),nt:0};leden.set(r.nr,p);}
+  p.saldo+=r.b;p.n++;if(!p.naam&&r.naam)p.naam=r.naam;if(r.a)for(let j=0;j<4;j++)p.a[j]+=r.a[j];
+  if(r.inc)p.inc++;if(/Boete/.test(r.om))p.boetes++;if(r.nt)p.nt+=r.b;
+  if(r.d){if(!p.oud||r.d<p.oud)p.oud=r.d;const mk=iso(r.d).slice(0,7);mnd.set(mk,(mnd.get(mk)||0)+r.b);
+   if(r.dag&&r.d>=van30&&r.b>0)p.cons.add(iso(r.d));}
+ }
+ const L=[...leden.values()];
+ L.forEach(p=>{p.saldo=r2(p.saldo);p.a=p.a.map(r2);p.jl=p.nr.length===6?p.nr.slice(0,2):'?';p.incasso=p.n?p.inc/p.n>.5:false;
+  p.consdagen=p.saldo>grens&&p.saldo-p.a[0]>grens?p.cons.size:0;});
+ const pos=L.filter(p=>p.saldo>0),tot=L.reduce((s,p)=>s+p.saldo,0),o90=L.reduce((s,p)=>s+p.a[3],0);
+ const gs=L.filter(p=>p.saldo>grens),gsB=gs.reduce((s,p)=>s+p.saldo,0);
+ const jls=new Map();pos.forEach(p=>{const j=jls.get(p.jl)||{n:0,som:0,b750:0,gesch:0,o90:0};j.n++;j.som+=p.saldo;if(p.saldo>=750)j.b750++;if(p.saldo>grens)j.gesch++;j.o90+=p.a[3];jls.set(p.jl,j);});
+ const inc={ja:{n:0,som:0,s:[],gesch:0},nee:{n:0,som:0,s:[],gesch:0}};pos.forEach(p=>{const x=inc[p.incasso?'ja':'nee'];x.n++;x.som+=p.saldo;x.s.push(p.saldo);if(p.saldo>grens)x.gesch++;});
+ const eerste=[...jls.entries()].filter(([j,v])=>j!=='?'&&v.n>=50).map(([j])=>j).sort().pop()||'';
+ return {cls,grens,P,datum:iso(P),L,pos,tot,o90,gs,gsB,jls,inc,eerste,kl,mnd,nt,heeftOud,
+  med:med(pos.map(p=>p.saldo)),cons:gs.filter(p=>p.consdagen>0),netOnder:pos.filter(p=>p.saldo>grens-250&&p.saldo<=grens)};}
+
+/* ---------- lange termijn per lid ---------- */
+function reeksen(A){
+ const docs=lidDocs().filter(d=>d.datum<A.datum&&(d.cls||'1')===A.cls);
+ const pts=docs.map(d=>({t:pd(d.datum),s:d.s,g:d.g||{}}));
+ pts.push({t:A.P,s:Object.fromEntries(A.L.map(p=>[p.nr,[p.saldo,p.a[3]]])),g:{}});
+ return pts;}
+function lidTrends(A){
+ const pts=reeksen(A),n=pts.length,res={stijgt:[],richting:[],lang:[],hersteld:[],n};
+ if(n<2)return res;
+ const nu=pts[n-1],grens=A.grens,naam=new Map(A.L.map(p=>[p.nr,p.naam]));
+ const ref=pts.slice(0,-1).filter(p=>dagen(p.t,nu.t)>=14&&dagen(p.t,nu.t)<=49).sort((x,y)=>Math.abs(dagen(x.t,nu.t)-28)-Math.abs(dagen(y.t,nu.t)-28))[0];
+ const val=(p,nr)=>p.s[nr]?p.s[nr][0]:0;
+ for(const p of A.L){
+  if(ref){const d=p.saldo-val(ref,p.nr);if(d>=250&&p.saldo>0)res.stijgt.push({nr:p.nr,naam:p.naam,saldo:p.saldo,d,dg:dagen(ref.t,nu.t)});}
+  if(p.saldo>0&&p.saldo<=grens){const recent=pts.slice(-8).filter(q=>dagen(q.t,nu.t)<=70);
+   if(recent.length>=3){const xs=recent.map(q=>dagen(recent[0].t,q.t)),ys=recent.map(q=>val(q,p.nr)),mx=xs.reduce((a,b)=>a+b)/xs.length,my=ys.reduce((a,b)=>a+b)/ys.length;
+    let sxy=0,sxx=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2;});const hw=sxx?sxy/sxx*7:0;
+    if(hw>=25){const w=(grens-p.saldo)/hw;if(w<=8)res.richting.push({nr:p.nr,naam:p.naam,saldo:p.saldo,hw,w});}}}
+  if(p.saldo>grens){let eerst=nu.t;for(let i=n-2;i>=0;i--){if(val(pts[i],p.nr)>grens)eerst=pts[i].t;else break;}
+   const wk=Math.floor(dagen(eerst,nu.t)/7);if(wk>=1)res.lang.push({nr:p.nr,naam:p.naam,saldo:p.saldo,wk,sinds:eerst});}
+ }
+ const nuS=new Set(A.gs.map(p=>p.nr)),gezien=new Map();
+ pts.slice(0,-1).filter(q=>dagen(q.t,nu.t)<=91).forEach(q=>Object.entries(q.s).forEach(([nr,v])=>{if(v[0]>grens&&!nuS.has(nr))gezien.set(nr,{nr,naam:naam.get(nr)||q.g[nr]||'',was:v[0],toen:q.t});}));
+ res.hersteld=[...gezien.values()].map(x=>({...x,saldo:A.L.find(p=>p.nr===x.nr)?.saldo||0}));
+ res.stijgt.sort((a,b)=>b.d-a.d);res.richting.sort((a,b)=>a.w-b.w);res.lang.sort((a,b)=>b.wk-a.wk);res.hersteld.sort((a,b)=>b.was-a.was);
+ return res;}
+
+/* ---------- signalen ---------- */
+function signalen(A,T){
+ const g=A.grens,st=new Map(T.stijgt.map(x=>[x.nr,x])),ri=new Map(T.richting.map(x=>[x.nr,x])),la=new Map(T.lang.map(x=>[x.nr,x]));
+ const out=[];
+ for(const p of A.L){const f=[];let pr=9;
+  if(p.saldo>g){f.push(`Financieel geschorst`);pr=2;
+   if(p.consdagen>0){f.push(`Consumeert nog terwijl al geschorst: ${p.consdagen} ${p.consdagen===1?'dag':'dagen'} in de laatste 30 dagen`);pr=1;}
+   if(p.saldo>=3000){f.push('Saldo ≥ € 3.000');pr=1;}
+   const l=la.get(p.nr);if(l&&l.wk>=4)f.push(`Al ${l.wk} weken geschorst`);}
+  else if(p.saldo>g-250){f.push(`Net onder de schorsingsgrens`);pr=Math.min(pr,3);}
+  if(p.saldo>=750&&p.saldo<=g&&p.a[3]>=.5*p.saldo){f.push('Meer dan de helft ouder dan 90 dagen: regeling aanbieden');pr=Math.min(pr,3);}
+  if(p.jl===A.eerste&&p.saldo>=500){f.push('Eerstejaars met saldo ≥ € 500');pr=Math.min(pr,3);}
+  const s=st.get(p.nr);if(s){f.push(`Stijgt snel: +${E0.format(s.d)} in ${Math.round(s.dg/7)} weken`);if(p.saldo<=g)pr=Math.min(pr,3);}
+  const r=ri.get(p.nr);if(r){f.push(`Bereikt de grens over ± ${Math.max(1,Math.round(r.w))} ${Math.round(r.w)<=1?'week':'weken'} (+${E0.format(r.hw)} per week)`);pr=Math.min(pr,3);}
+  if(p.boetes>=10){f.push(`${p.boetes} boetes over saldo`);if(p.saldo<=g)pr=Math.min(pr,3);}
+  if(p.oud&&dagen(p.oud,A.P)>365&&p.saldo>250){f.push('Oudste open factuur ouder dan 1 jaar');if(p.saldo<=g)pr=Math.min(pr,4);}
+  if(p.nt)f.push('Betaling niet toegewezen in Exact'),pr=Math.min(pr,4);
+  if(p.saldo<-50){f.push('Tegoed: verrekenen of terugbetalen');pr=Math.min(pr,4);}
+  if(f.length)out.push({...p,f,pr});}
+ return out.sort((a,b)=>a.pr-b.pr||b.saldo-a.saldo);}
+
+/* ---------- momentopname ---------- */
+function snapshot(A,sig){
+ const pr={1:0,2:0,3:0,4:0};sig.forEach(x=>pr[x.pr]++);
+ return {datum:A.datum,cls:A.cls,grens:A.grens,
+  leden:{tot:r2(A.tot),o90:r2(A.o90),deb:A.L.length,pos:A.pos.length,med:r2(A.med)},
+  gesch:{n:A.gs.length,bedrag:r2(A.gsB)},cons:A.cons.length,netOnder:A.netOnder.length,prio:pr,
+  inc:{ja:{n:A.inc.ja.n,som:r2(A.inc.ja.som),gesch:A.inc.ja.gesch},nee:{n:A.inc.nee.n,som:r2(A.inc.nee.som),gesch:A.inc.nee.gesch}},
+  jaar:Object.fromEntries([...A.jls.entries()].map(([j,v])=>[j,{n:v.n,som:r2(v.som),gesch:v.gesch,o90:r2(v.o90)}])),
+  klassen:Object.fromEntries([...A.kl.entries()].map(([k,v])=>[k,{rel:v.rel.size,tot:r2(v.tot),o90:r2(v.o90)}])),
+  nt:{n:A.nt.length,som:r2(A.nt.reduce((s,r)=>s+r.b,0))},gemaakt:Date.now()};}
+function bewaar(A,snap){
+ if(!store||A.cls!==($('#cls').defaultValue||'1'))return '';
+ const s={},g={};A.L.forEach(p=>{if(Math.abs(p.saldo)>=0.01)s[p.nr]=[p.saldo,r2(p.a[3])];if(p.saldo>A.grens)g[p.nr]=p.naam;});
+ store.set('ouderdom/historie/'+A.datum,snap,0);
+ store.set('ouderdom/lid/'+A.datum,{datum:A.datum,cls:A.cls,grens:A.grens,s,g},0);
+ return `Automatisch bewaard als momentopname van ${DF.format(A.P)}.`;}
+
+/* ---------- rekenen en tonen ---------- */
 function reken(){
- if(!rows)return;const cls=$('#cls').value.trim(),grens=Number($('#grens').value)||0;
- const per=new Map();for(const r of rows){if(r.cls!==cls)continue;const p=per.get(r.nr)||{nr:r.nr,naam:r.naam,saldo:0};p.saldo+=r.b;if(!p.naam&&r.naam)p.naam=r.naam;per.set(r.nr,p);}
- saldi=per;list=[...per.values()].filter(p=>p.saldo>grens+1e-9).map(p=>({...p,saldo:Math.round(p.saldo*100)/100}));
- const tot=[...per.values()].reduce((s,p)=>s+p.saldo,0),som=list.reduce((s,p)=>s+p.saldo,0);
- const pn=prev?new Set(prev.list.map(x=>x.nr)):null,cur=new Set(list.map(x=>x.nr));
- const nieuw=pn?list.filter(x=>!pn.has(x.nr)):[],weg=pn?prev.list.filter(x=>!cur.has(x.nr)):[];
- list.forEach(x=>x.nieuw=pn?!pn.has(x.nr):false);
- $('#kN').textContent=list.length;$('#kNs').textContent=`van ${per.size.toLocaleString('nl-NL')} debiteuren in classificatie ${cls}`;
- $('#kB').textContent=E0.format(som);$('#kBs').textContent=`${Math.round(som/tot*100)}% van ${E0.format(tot)} in classificatie ${cls}`;
- $('#kIn').textContent=pn?nieuw.length:'–';$('#kIn').className='big'+(pn&&nieuw.length?' up':'');$('#kOut').className='big'+(pn&&weg.length?' down':'');$('#kIns').textContent=pn?`sinds ${DF.format(new Date(prev.datum))}`:'nog geen vorige analyse bewaard';
- $('#kOut').textContent=pn?weg.length:'–';$('#kOuts').textContent=pn?(weg.length?'betaald of regeling getroffen':'niemand eruit'):'bewaar deze analyse om volgende week te vergelijken';
- $('#vSub').textContent=pn?`vorige: ${DF.format(new Date(prev.datum))}`:'';
- $('#dif').innerHTML=!pn?'<div class="empty">Klik op “Bewaar als vergelijking” en laad volgende week de nieuwe analyse. Je ziet dan wie erbij komt en wie eruit gaat.</div>'
+ if(!rows)return;
+ A=analyse();const T=lidTrends(A),sig=signalen(A,T),snap=snapshot(A,sig);A.T=T;A.sig=sig;A.snap=snap;
+ if(vers){vers=false;const m=bewaar(A,snap);$('#bewaard').textContent=m||'Niet bewaard: alleen de leden-classificatie wordt bewaard voor de trends.';}
+ const H=hist().filter(h=>(h.cls||'1')===A.cls),vorig=H.filter(h=>h.datum<A.datum).pop()||null;A.vorig=vorig;
+ toonGeschorst(A);toonInzicht(A,vorig);toonAandacht();toonLang(A,H);toonOpbouw(A);toonGroepen(A,vorig);toonKlassen(A,vorig);toonNt(A);
+ $('#res').hidden=false;$('#leegHist').hidden=true;}
+
+function delta(n,v,fmt,omgekeerd){if(v==null)return '';const d=n-v;if(Math.abs(d)<0.005)return '<span class="lbl">gelijk</span>';const up=d>0;
+ return `<span class="${(up!==!!omgekeerd)?'d-up':'d-down'}">${up?'▲':'▼'} ${fmt(Math.abs(d))}</span>`;}
+const hl=n=>n.toLocaleString('nl-NL');
+
+function toonGeschorst(A){
+ const grens=A.grens;
+ const ld=lidDocs().filter(d=>d.datum<A.datum&&(d.cls||'1')===A.cls).pop();
+ let prevG=null,prevD=null;
+ if(ld){prevG=new Map(Object.entries(ld.s).filter(([,v])=>v[0]>grens).map(([nr,v])=>[nr,{nr,naam:(ld.g||{})[nr]||'',saldo:v[0]}]));prevD=pd(ld.datum);}
+ else{const v=store&&store.get('ouderdom/vorige');if(v&&v.list&&v.datum<A.P.getTime()){prevG=new Map(v.list.map(x=>[x.nr,x]));prevD=new Date(v.datum);}}
+ list=A.gs.map(p=>({nr:p.nr,naam:p.naam,saldo:p.saldo,nieuw:prevG?!prevG.has(p.nr):false}));
+ const cur=new Set(list.map(x=>x.nr)),nieuw=prevG?list.filter(x=>x.nieuw):[],weg=prevG?[...prevG.values()].filter(x=>!cur.has(x.nr)):[];
+ const per=new Map(A.L.map(p=>[p.nr,p]));
+ $('#resSub').textContent=`per ${DF.format(A.P)}`;
+ $('#kN').textContent=list.length;$('#kNs').textContent=`van ${hl(A.L.length)} debiteuren in classificatie ${A.cls}`;
+ $('#kB').textContent=E0.format(A.gsB);$('#kBs').textContent=`${PC(A.gsB/(A.tot||1))} van ${E0.format(A.tot)}`;
+ $('#kIn').textContent=prevG?nieuw.length:'–';$('#kIns').textContent=prevG?`sinds ${DF.format(prevD)}`:'nog geen eerdere peildatum';
+ $('#kOut').textContent=prevG?weg.length:'–';$('#kOuts').textContent=prevG?(weg.length?'betaald of regeling getroffen':'niemand eruit'):'laad volgende week de nieuwe export';
+ $('#vSub').textContent=prevG?`vorige: ${DF.format(prevD)}`:'';
+ $('#dif').innerHTML=!prevG?'<div class="empty">Laad volgende week de nieuwe export. Je ziet dan wie erbij komt en wie eruit gaat.</div>'
   :`<div class="dif"><h3>Nieuw geschorst (${nieuw.length})</h3>${nieuw.map(x=>`<div><span>${esc(x.naam)} · ${esc(x.nr)}</span><span>${E.format(x.saldo)}</span></div>`).join('')||'<div><span class="lbl">Niemand</span></div>'}
-   <h3>Niet meer geschorst (${weg.length})</h3>${weg.map(x=>{const nu=per.get(x.nr);return `<div><span>${esc(x.naam)} · ${esc(x.nr)}</span><span class="lbl">nu ${E.format(nu?nu.saldo:0)}</span></div>`;}).join('')||'<div><span class="lbl">Niemand</span></div>'}</div>`;
- $('#res').hidden=$('#lists').hidden=false;tabel();}
+   <h3>Niet meer geschorst (${weg.length})</h3>${weg.map(x=>{const nu=per.get(x.nr);return `<div><span>${esc(x.naam||nu?.naam||'')} · ${esc(x.nr)}</span><span class="lbl">nu ${E.format(nu?nu.saldo:0)}</span></div>`;}).join('')||'<div><span class="lbl">Niemand</span></div>'}</div>`;
+ tabel();}
 function tabel(){
  const q=$('#q').value.trim().toLowerCase();
  const l=list.filter(x=>!q||x.naam.toLowerCase().includes(q)||x.nr.includes(q)).sort((a,b)=>sortK==='saldo'?(a.saldo-b.saldo)*sortD:String(a[sortK]).localeCompare(String(b[sortK]),'nl')*sortD);
  $('#tb').innerHTML=l.map(x=>`<tr class="${x.nieuw?'new':''}"><td>${esc(x.nr)}</td><td>${esc(x.naam)}${x.nieuw?'<span class="tag">nieuw</span>':''}</td><td class="n">${E.format(x.saldo)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Niemand gevonden</td></tr>';}
 document.querySelectorAll('th[data-s]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.s;sortD=sortK===k?-sortD:(k==='saldo'?-1:1);sortK=k;tabel();}));
 $('#q').addEventListener('input',tabel);
-['#cls','#grens'].forEach(s=>$(s).addEventListener('input',reken));
 
-/* excel */
+function toonInzicht(A,v){
+ const s=A.snap;
+ $('#inzSub').textContent=v?`vergeleken met ${DF.format(pd(v.datum))}`:'';
+ $('#cT').textContent=E0.format(A.tot);$('#cTs').innerHTML=`${hl(A.pos.length)} leden met een saldo · middelste ${E0.format(A.med)} ${v?'· '+delta(s.leden.tot,v.leden.tot,E0.format):''}`;
+ $('#c90').textContent=A.heeftOud?PC(A.o90/(A.tot||1)):'–';$('#c90s').innerHTML=A.heeftOud?`${E0.format(A.o90)} ${v?'· '+delta(s.leden.o90,v.leden.o90,E0.format):''}`:'geen ouderdomskolommen in dit bestand';
+ $('#cG').textContent=PC(A.gsB/(A.tot||1));$('#cGs').innerHTML=`${A.gs.length} leden (${PC(A.gs.length/(A.pos.length||1))} van de debiteuren) ${v?'· '+delta(s.gesch.n,v.gesch.n,hl):''}`;
+ $('#cC').textContent=A.cons.length;$('#cCs').innerHTML=`${A.cons.reduce((t,p)=>t+p.consdagen,0)} dagen in de laatste 30 dagen ${v?'· '+delta(s.cons,v.cons,hl):''}`;
+ const I=[],add=(k,t)=>I.push(`<li><i class="${k}"></i><span>${t}</span></li>`);
+ add('',`<b>${PC(A.gsB/(A.tot||1))}</b> van het openstaande ledensaldo zit bij de <b>${A.gs.length}</b> geschorsten, <b>${PC(A.gs.length/(A.pos.length||1))}</b> van de debiteuren. De helft van de leden met een rekening heeft minder dan ${E0.format(A.med)} open.`);
+ if(A.gs.length&&A.inc.nee.gesch/A.gs.length>=.6)add('a',`<b>${A.inc.nee.gesch} van de ${A.gs.length}</b> geschorsten betaalt niet via incasso. Leden zonder incasso hebben middelste saldo ${E0.format(med(A.inc.nee.s))}, met incasso ${E0.format(med(A.inc.ja.s))}.`);
+ const jl=[...A.jls.entries()].filter(([j])=>j!=='?').sort((a,b)=>b[1].som-a[1].som)[0];
+ if(jl)add('',`Jaarlaag <b>${jl[0]}</b> heeft het meeste open: ${E0.format(jl[1].som)}, met ${jl[1].gesch} geschorsten${A.heeftOud?` en ${PC(jl[1].o90/(jl[1].som||1))} ouder dan 90 dagen`:''}.`);
+ const e=A.jls.get(A.eerste);if(e)add('a',`Eerstejaars (${A.eerste}): ${E0.format(e.som)} open bij ${e.n} leden, waarvan <b>${e.b750}</b> al op ${E0.format(750)} of meer. Nu ingrijpen voorkomt schorsingen.`);
+ if(A.cons.length)add('',`<b>${A.cons.length}</b> leden die al geschorst waren, kregen de afgelopen 30 dagen toch consumpties op hun rekening (${A.cons.reduce((t,p)=>t+p.consdagen,0)} dagen). Controleer de handhaving aan de bar.`);
+ if(A.netOnder.length)add('a',`<b>${A.netOnder.length}</b> leden zitten net onder de grens (${E0.format(A.grens-250)} – ${E0.format(A.grens)}).`);
+ if(A.T.richting.length)add('a',`<b>${A.T.richting.length}</b> leden halen bij hun huidige tempo binnen 8 weken de schorsingsgrens.`);
+ if(A.nt.length)add('n',`<b>${A.nt.length}</b> betalingen zijn in Exact niet aan een factuur gekoppeld (${E.format(A.nt.reduce((t,r)=>t+r.b,0))}).`);
+ if(v){const dn=s.gesch.n-v.gesch.n,dt=s.leden.tot-v.leden.tot;add(dt>0?'':'g',`Sinds ${DF.format(pd(v.datum))}: openstaand leden ${dt>=0?'+':'−'}${E0.format(Math.abs(dt))}, geschorsten ${dn>=0?'+':'−'}${Math.abs(dn)}.`);}
+ $('#inz').innerHTML=I.join('');}
+
+function toonAandacht(){
+ const c={alle:A.sig.length,1:0,2:0,3:0,4:0};A.sig.forEach(x=>c[x.pr]++);
+ $('#pf').innerHTML=[['alle','Alle'],[1,'Direct'],[2,'Deze week'],[3,'Voorkomen'],[4,'Administratie']].map(([k,l])=>`<button data-pf="${k}" aria-pressed="${String(pf)===String(k)}">${l} · ${c[k]}</button>`).join('');
+ $('#aSub').textContent=`${A.sig.length} leden`;
+ const q=$('#aq').value.trim().toLowerCase();
+ const l=A.sig.filter(x=>(pf==='alle'||String(x.pr)===String(pf))&&(!q||x.naam.toLowerCase().includes(q)||x.nr.includes(q)));
+ $('#atb').innerHTML=l.slice(0,400).map(x=>`<tr><td><span class="prio p${x.pr}">${PRIO[x.pr]}</span></td><td>${esc(x.naam)}<br><span class="lbl">${esc(x.nr)} · jaarlaag ${esc(x.jl)}${x.incasso?' · incasso':''}</span></td><td class="n">${E.format(x.saldo)}</td><td class="n">${E0.format(x.a[3])}</td><td class="sig">${x.f.map(esc).join('<br>')}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Niemand in deze selectie</td></tr>';}
+$('#pf').addEventListener('click',e=>{const b=e.target.closest('[data-pf]');if(!b)return;pf=b.dataset.pf;toonAandacht();});
+$('#aq').addEventListener('input',()=>A&&toonAandacht());
+
+const METRICS=[['leden.tot','Openstaand leden','e'],['leden.o90','Ouder dan 90 dagen','e'],['gesch.n','Aantal geschorst','n'],['gesch.bedrag','Bedrag bij geschorsten','e'],['cons','Geschorst, toch consumpties','n'],['netOnder','Net onder de grens','n'],['leden.pos','Leden met een saldo','n'],['nt.n','Niet toegewezen betalingen','n']];
+function grafiek(pts,fmt){
+ const W=900,H=260,L=70,R=20,T=18,B=34;if(!pts.length)return '';
+ const ys=pts.map(p=>p.v),mn=Math.min(...ys),mx=Math.max(...ys),lo=mn-(mx-mn||Math.abs(mx)||1)*.15,hi=mx+(mx-mn||Math.abs(mx)||1)*.15;
+ const t0=pts[0].t,t1=pts[pts.length-1].t,x=t=>pts.length===1?(L+W-R)/2:L+(t-t0)/(t1-t0)*(W-L-R),y=v=>T+(1-(v-lo)/(hi-lo||1))*(H-T-B);
+ let h='';for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(42,20,17,.1)"/><text x="${L-8}" y="${y(v)+4}" fill="#7a625c" font-size="12" text-anchor="end">${fmt(v)}</text>`;}
+ const stap=Math.max(1,Math.ceil(pts.length/8));pts.forEach((p,i)=>{if(i%stap===0||i===pts.length-1)h+=`<text x="${x(p.t)}" y="${H-10}" fill="#7a625c" font-size="12" text-anchor="middle">${DK.format(p.t)}</text>`;});
+ const d=pts.map((p,i)=>`${i?'L':'M'}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+ h+=`<path d="${d} L${x(t1)},${H-B} L${x(t0)},${H-B} Z" fill="rgba(138,16,2,.07)"/><path d="${d}" fill="none" stroke="#8a1002" stroke-width="2.5" stroke-linejoin="round"/>`;
+ pts.forEach(p=>h+=`<circle cx="${x(p.t)}" cy="${y(p.v)}" r="4.5" fill="#fff" stroke="#8a1002" stroke-width="2"><title>${DF.format(p.t)}: ${fmt(p.v)}</title></circle>`);
+ return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Verloop door de tijd">${h}</svg>`;}
+function inUit(){const docs=lidDocs().filter(d=>(d.cls||'1')===A.cls),m=new Map();
+ for(let i=1;i<docs.length;i++){const g=x=>new Set(Object.entries(docs[x].s).filter(([,v])=>v[0]>(docs[x].grens||A.grens)).map(([n])=>n)),a=g(i-1),b=g(i);
+  m.set(docs[i].datum,{in:[...b].filter(n=>!a.has(n)).length,uit:[...a].filter(n=>!b.has(n)).length});}return m;}
+function toonLang(A,H){
+ const alle=H.filter(h=>h.datum!==A.datum).concat([A.snap]).sort((a,b)=>a.datum<b.datum?-1:1);
+ $('#ltSub').textContent=`${alle.length} ${alle.length===1?'peildatum':'peildatums'}${alle.length>1?` · ${DF.format(pd(alle[0].datum))} t/m ${DF.format(pd(alle[alle.length-1].datum))}`:''}`;
+ if(alle.length<2){$('#lt').innerHTML=`<section class="pn"><div class="uitleg"><b>Er is nog maar één peildatum.</b> Laad elke week de nieuwe export in; De Kluis bewaart automatisch per peildatum de totalen en het saldo per lid. Vanaf twee peildatums zie je hier het verloop, en vanaf drie à vier weken ook wie snel stijgt, wie richting de grens gaat, wie al lang geschorst is en wie zich herstelt.<br><br>Tip: kun je in Exact ook ouderdomsanalyses van eerdere datums draaien, bijvoorbeeld van elke maand dit verenigingsjaar? Laad die dan ook in. Dan heb je meteen een lange termijn.</div></section>`;return;}
+ const mt=METRICS.find(m=>m[0]===metric)||METRICS[0],fmt=mt[2]==='e'?E0.format:hl;
+ const pts=alle.map(h=>({t:pd(h.datum),v:get(h,mt[0])??0}));
+ const io=inUit();
+ const tabelRijen=alle.slice().reverse().slice(0,26).map((h,i,arr)=>{const v=arr[i+1];const x=io.get(h.datum);
+  return `<tr><td>${DF.format(pd(h.datum))}</td><td class="n">${E0.format(h.leden.tot)} ${v?delta(h.leden.tot,v.leden.tot,E0.format):''}</td><td class="n">${PC(h.leden.o90/(h.leden.tot||1))}</td><td class="n">${h.gesch.n} ${v?delta(h.gesch.n,v.gesch.n,hl):''}</td><td class="n">${E0.format(h.gesch.bedrag)}</td><td class="n">${x?`+${x.in} / −${x.uit}`:'–'}</td><td class="n">${h.cons}</td></tr>`;}).join('');
+ const T=A.T,blok=(t,uitleg,items,f)=>`<section class="pn"><div class="ph"><h2>${t}</h2><span class="lbl">${items.length}</span></div><div class="uitleg" style="padding-bottom:6px">${uitleg}</div><div class="sc" style="max-height:320px">${items.slice(0,25).map(f).join('')||'<div class="empty">Niemand</div>'}</div></section>`;
+ const r=x=>`<div class="r"><span>${esc(x.naam)}<small>${esc(x.nr)}</small></span>`;
+ $('#lt').innerHTML=`<section class="pn"><div class="ph"><h2>Verloop</h2><select id="mSel" aria-label="Kengetal">${METRICS.map(m=>`<option value="${m[0]}"${m[0]===metric?' selected':''}>${m[1]}</option>`).join('')}</select></div><div class="grafiek">${grafiek(pts,fmt)}</div></section>
+ <section class="pn" style="margin-top:14px"><div class="ph"><h2>Per peildatum</h2><span class="lbl">nieuwste eerst</span></div><div class="sc" style="max-height:380px"><table><thead><tr><th>Peildatum</th><th class="n">Openstaand leden</th><th class="n">&gt; 90</th><th class="n">Geschorst</th><th class="n">Bedrag geschorst</th><th class="n">Erbij / eruit</th><th class="n">Toch consumpties</th></tr></thead><tbody>${tabelRijen}</tbody></table></div></section>
+ <div class="lijstjes" style="margin-top:14px">
+ ${blok('Stijgt snel','Saldo ruim € 250 hoger dan ongeveer 4 weken geleden.',T.stijgt,x=>`${r(x)}<b class="d-up">+${E0.format(x.d)}<small style="text-align:right">nu ${E0.format(x.saldo)}</small></b></div>`)}
+ ${blok('Richting de grens',`Onder de grens, maar bij het huidige tempo binnen 8 weken erboven. Nodig: minstens 3 peildatums.`,T.richting,x=>`${r(x)}<b>± ${Math.max(1,Math.round(x.w))} wk<small style="text-align:right">${E0.format(x.saldo)} · +${E0.format(x.hw)}/wk</small></b></div>`)}
+ ${blok('Langdurig geschorst','Al sinds de eerste peildatum waarop ze boven de grens stonden, zonder onderbreking.',T.lang,x=>`${r(x)}<b>${x.wk} wk<small style="text-align:right">${E0.format(x.saldo)}</small></b></div>`)}
+ ${blok('Hersteld','In de afgelopen 13 weken geschorst geweest, nu niet meer.',T.hersteld,x=>`${r(x)}<b class="d-down">${E0.format(x.saldo)}<small style="text-align:right">was ${E0.format(x.was)}</small></b></div>`)}
+ </div>`;
+ $('#mSel').addEventListener('change',e=>{metric=e.target.value;toonLang(A,H);});}
+
+function staven(el,items,fmtR,kl){const mx=Math.max(...items.map(i=>Math.abs(i.v)),1);
+ el.innerHTML=items.map(i=>`<div class="staaf"><span>${esc(i.l)}</span><div><div class="b ${kl||''}" style="width:${Math.max(0,i.v)/mx*100}%"></div></div><span>${fmtR(i)}</span></div>`).join('');}
+function toonOpbouw(A){
+ const ms=[...A.mnd.entries()].sort((a,b)=>a[0]<b[0]?-1:1),recent=ms.slice(-14),ouder=ms.slice(0,-14).reduce((s,[,v])=>s+v,0);
+ const MN=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+ staven($('#mnd'),[...(ouder?[{l:'Eerder',v:ouder}]:[]),...recent.map(([k,v])=>({l:`${MN[+k.slice(5)-1]} ${k.slice(0,4)}`,v}))],i=>E0.format(i.v));
+ const bnd=[[-Infinity,0,'Tegoed'],[0,250,'€ 0 – 250'],[250,750,'€ 250 – 750'],[750,A.grens,`€ 750 – ${hl(A.grens)}`],[A.grens,3000,`€ ${hl(A.grens)} – 3.000`],[3000,5000,'€ 3.000 – 5.000'],[5000,Infinity,'> € 5.000']];
+ staven($('#verd'),bnd.map(([a,b,l])=>{const x=A.L.filter(p=>p.saldo>a&&p.saldo<=b);return {l,v:x.length,s:x.reduce((t,p)=>t+p.saldo,0)};}),i=>`${hl(i.v)} · ${E0.format(i.s)}`,'a');}
+function toonGroepen(A,v){
+ const alle=[...A.jls.entries()].filter(([k])=>k!=='?'),j=alle.filter(([,x])=>x.n>=5).sort((a,b)=>b[0].localeCompare(a[0])),kl=alle.filter(([,x])=>x.n<5);
+ if(kl.length)j.push(['Overig',kl.reduce((t,[,x])=>({n:t.n+x.n,som:t.som+x.som,b750:t.b750+x.b750,gesch:t.gesch+x.gesch,o90:t.o90+x.o90}),{n:0,som:0,b750:0,gesch:0,o90:0})]);
+ $('#jSub').textContent=v?`verschil t.o.v. ${DK.format(pd(v.datum))}`:'';$('#jD').hidden=!v;
+ $('#jtb').innerHTML=j.map(([k,x])=>`<tr><td>${esc(k)}${k===A.eerste?' <span class="tag">eerstejaars</span>':''}</td><td class="n">${hl(x.n)}</td><td class="n">${E0.format(x.som)}</td><td class="n">${x.b750}</td><td class="n">${x.gesch}</td><td class="n">${A.heeftOud?PC(x.o90/(x.som||1)):'–'}</td>${v?`<td class="n">${v.jaar&&v.jaar[k]?delta(x.som,v.jaar[k].som,E0.format):'–'}</td>`:''}</tr>`).join('');
+ const I=A.inc,rij=(l,x)=>`<tr><td>${l}</td><td class="n">${hl(x.n)}</td><td class="n">${E0.format(x.som)}</td><td class="n">${E0.format(med(x.s))}</td><td class="n">${x.gesch}</td></tr>`;
+ $('#itb').innerHTML=rij('Incasso',I.ja)+rij('Op krediet',I.nee);}
+function toonKlassen(A,v){
+ const K=klassen(),ks=[...A.kl.entries()].sort((a,b)=>(+a[0]||0)-(+b[0]||0));
+ $('#ktb').innerHTML=ks.map(([k,x])=>`<tr><td>${esc(k)}</td><td><input data-kl="${esc(k)}" value="${esc(K[k]||'')}" placeholder="Wat is dit?" aria-label="Naam classificatie ${esc(k)}"></td><td class="n">${hl(x.rel.size)}</td><td class="n">${E0.format(x.tot)}</td><td class="n">${E0.format(x.o90)}</td><td class="n">${PC(x.o90/(x.tot||1))}</td><td class="n">${v&&v.klassen&&v.klassen[k]?delta(x.tot,v.klassen[k].tot,E0.format):'–'}</td></tr>`).join('');}
+$('#ktb').addEventListener('change',e=>{const i=e.target.closest('[data-kl]');if(!i||!store)return;const cur=Object.assign({},store.get('ouderdom/klassen')||{});cur[i.dataset.kl]=i.value.trim();store.set('ouderdom/klassen',cur,0);toast('Naam bewaard');});
+function toonNt(A){$('#ntb').innerHTML=A.nt.slice().sort((a,b)=>(b.d||0)-(a.d||0)).map(r=>`<tr><td>${r.d?DF.format(r.d):'–'}</td><td>${esc(r.cls)}</td><td>${esc(r.naam)} · ${esc(r.nr)}</td><td class="n">${E.format(r.b)}</td><td>${esc(r.soort)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Alles is toegewezen</td></tr>';}
+['#cls','#grens','#peil'].forEach(s=>$(s).addEventListener('change',reken));
+
+/* ---------- excel: geschorsten ---------- */
 async function maakExcel(metBedrag){
  if(!window.ExcelJS){toast('De Excel-bibliotheek is niet geladen.');return;}
  const d=peil()||new Date(),cls=$('#cls').value.trim(),grens=Number($('#grens').value)||0;
@@ -196,22 +462,44 @@ async function maakExcel(metBedrag){
  ws.mergeCells(1,1,1,cols);ws.getCell(1,1).value=`Financieel geschorst per ${DF.format(d)}`;ws.getCell(1,1).font={bold:true,size:14};
  ws.mergeCells(2,1,2,cols);ws.getCell(2,1).value=`Classificatie ${cls} · openstaand saldo boven ${E0.format(grens)} · ${l.length} leden`;ws.getCell(2,1).font={color:{argb:'FF666666'},size:10};
  const hr=ws.getRow(4);hr.values=metBedrag?['Debiteurennummer','Naam','Openstaand saldo']:['Debiteurennummer','Naam'];
- hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF7B1E2B'}};c.alignment={vertical:'middle'};});hr.height=20;
+ hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF8A1002'}};c.alignment={vertical:'middle'};});hr.height=20;
  if(metBedrag)hr.getCell(3).alignment={horizontal:'right',vertical:'middle'};
  l.forEach((x,i)=>{const r=ws.addRow(metBedrag?[Number(x.nr)||x.nr,x.naam,x.saldo]:[Number(x.nr)||x.nr,x.naam]);r.getCell(1).alignment={horizontal:'left'};
-  if(metBedrag)r.getCell(3).numFmt='€ #,##0.00';if(i%2)r.eachCell({includeEmpty:true},c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF6F2F2'}});});
+  if(metBedrag)r.getCell(3).numFmt='€ #,##0.00';if(i%2)r.eachCell({includeEmpty:true},c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF8F3EC'}});});
  ws.autoFilter={from:{row:4,column:1},to:{row:4+l.length,column:cols}};
- if(metBedrag){const t=ws.addRow(['','Totaal',{formula:`SUM(C5:C${4+l.length})`,result:Math.round(l.reduce((s,x)=>s+x.saldo,0)*100)/100}]);t.font={bold:true};t.getCell(3).numFmt='€ #,##0.00';t.eachCell(c=>c.border={top:{style:'thin'}});}
- const buf=await wb.xlsx.writeBuffer();
- const naam=`Financieel geschorst ${iso(d)} - ${metBedrag?'met bedrag':'namen'}.xlsx`;
+ if(metBedrag){const t=ws.addRow(['','Totaal',{formula:`SUM(C5:C${4+l.length})`,result:r2(l.reduce((s,x)=>s+x.saldo,0))}]);t.font={bold:true};t.getCell(3).numFmt='€ #,##0.00';t.eachCell(c=>c.border={top:{style:'thin'}});}
+ download(wb,`Financieel geschorst ${iso(d)} - ${metBedrag?'met bedrag':'namen'}.xlsx`);}
+async function download(wb,naam){const buf=await wb.xlsx.writeBuffer();
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=naam;document.body.appendChild(a);a.click();
  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast(`${naam} gedownload`);}
+/* ---------- excel: volledige analyse ---------- */
+async function analyseExcel(){
+ if(!window.ExcelJS||!A){toast('De Excel-bibliotheek is niet geladen.');return;}
+ const wb=new ExcelJS.Workbook();wb.creator='De Kluis · Quaestor Commissie';
+ const kop=(ws,t,sub,cols)=>{ws.getCell(1,1).value=t;ws.getCell(1,1).font={bold:true,size:14,color:{argb:'FF8A1002'}};ws.getCell(2,1).value=sub;ws.getCell(2,1).font={italic:true,size:10,color:{argb:'FF7A625C'}};
+  const r=ws.getRow(4);r.values=cols;r.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF8A1002'}};c.alignment={wrapText:true,vertical:'middle'};});r.height=30;ws.views=[{state:'frozen',ySplit:4}];};
+ const EUR='€ #,##0.00;[Red]-€ #,##0.00';
+ const a=wb.addWorksheet('Aandacht leden');kop(a,`Aandachtslijst leden per ${DF.format(A.P)}`,'Gesorteerd op prioriteit en saldo. Signalen zijn voorstellen van De Kluis, geen regels uit de Wetten.',['Prioriteit','Debiteurnr','Naam','Jaarlaag','Saldo','0-30','31-60','61-90','> 90','Boetes','Incasso','Signalen']);
+ a.columns=[{width:17},{width:12},{width:30},{width:9},{width:13},{width:12},{width:12},{width:12},{width:13},{width:8},{width:9},{width:90}];
+ A.sig.forEach(x=>{const r=a.addRow([PRIO[x.pr],Number(x.nr)||x.nr,x.naam,x.jl,x.saldo,...x.a,x.boetes,x.incasso?'Ja':'Nee',x.f.join('; ')]);[5,6,7,8,9].forEach(c=>r.getCell(c).numFmt=EUR);});
+ a.autoFilter={from:{row:4,column:1},to:{row:4+A.sig.length,column:12}};
+ const j=wb.addWorksheet('Per jaarlaag');kop(j,'Leden per jaarlaag','Alleen leden met een openstaand saldo.',['Jaarlaag','Leden','Openstaand','≥ € 750','Geschorst','> 90 dagen']);j.columns=[{width:12},{width:10},{width:15},{width:10},{width:11},{width:15}];
+ [...A.jls.entries()].sort((x,y)=>y[0].localeCompare(x[0])).forEach(([k,x])=>{const r=j.addRow([k,x.n,r2(x.som),x.b750,x.gesch,r2(x.o90)]);r.getCell(3).numFmt=EUR;r.getCell(6).numFmt=EUR;});
+ const K=klassen(),c=wb.addWorksheet('Per classificatie');kop(c,'Openstaand per classificatie','Alle classificaties uit de export.',['Classificatie','Naam','Relaties','Openstaand','> 90 dagen']);c.columns=[{width:13},{width:40},{width:10},{width:15},{width:15}];
+ [...A.kl.entries()].sort((x,y)=>(+x[0]||0)-(+y[0]||0)).forEach(([k,x])=>{const r=c.addRow([k,K[k]||'',x.rel.size,r2(x.tot),r2(x.o90)]);r.getCell(4).numFmt=EUR;r.getCell(5).numFmt=EUR;});
+ const H=hist().filter(h=>(h.cls||'1')===A.cls&&h.datum!==A.datum).concat([A.snap]).sort((x,y)=>x.datum<y.datum?-1:1);
+ const h=wb.addWorksheet('Historie');kop(h,'Verloop per peildatum','Totalen per keer dat je een export hebt ingeladen.',['Peildatum','Openstaand leden','> 90 dagen','Leden met saldo','Geschorst','Bedrag geschorst','Toch consumpties','Net onder grens','Niet toegewezen']);h.columns=[{width:13},{width:16},{width:15},{width:14},{width:11},{width:16},{width:15},{width:14},{width:15}];
+ H.forEach(x=>{const [yy,mm,dd]=x.datum.split('-').map(Number);const r=h.addRow([new Date(Date.UTC(yy,mm-1,dd)),x.leden.tot,x.leden.o90,x.leden.pos,x.gesch.n,x.gesch.bedrag,x.cons,x.netOnder,x.nt?x.nt.n:0]);r.getCell(1).numFmt='dd-mm-yyyy';[2,3,6].forEach(k=>r.getCell(k).numFmt=EUR);});
+ download(wb,`Analyse ouderdomsanalyse ${A.datum}.xlsx`);}
 $('#dl1').addEventListener('click',()=>maakExcel(false));
 $('#dl2').addEventListener('click',()=>maakExcel(true));
-$('#save').addEventListener('click',()=>{if(!store)return;const d=peil()||new Date();prev={datum:d.getTime(),grens:Number($('#grens').value)||0,list:list.map(x=>({nr:x.nr,naam:x.naam,saldo:x.saldo}))};
- store.set('ouderdom/vorige',prev,0);toast('Bewaard. Volgende week zie je de verschillen');reken();});
+$('#dl3').addEventListener('click',analyseExcel);
+
+/* ---------- start ---------- */
+function toonInfo(){if(rows)return;const H=hist();if(!H.length)return;const l=H[H.length-1];
+ $('#leegHist').hidden=false;$('#histInfo').innerHTML=`<b>${H.length} ${H.length===1?'peildatum':'peildatums'} bewaard</b>, de laatste van ${DF.format(pd(l.datum))}: ${l.gesch.n} geschorst (${E0.format(l.gesch.bedrag)}), ${E0.format(l.leden.tot)} openstaand bij de leden. Sleep de nieuwe export hierboven in voor de volledige analyse en de trends.`;}
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
- store=Kluis.Store('ouderdom/');store.on(()=>{const v=store.get('ouderdom/vorige');if(v&&!store.isDirty('ouderdom/vorige')){prev=v;if(rows)reken();}});await store.start();})();
+ store=Kluis.Store('ouderdom/');store.on(()=>{if(rows&&store.geladen&&!A)reken();toonInfo();});await store.start();toonInfo();})();
 }
 </script>
 </body>
