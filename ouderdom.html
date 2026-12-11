@@ -222,7 +222,7 @@ async function lees(f){
    if(d&&(!maxD||d>maxD))maxD=d;}
   const m=f.name.match(/(\d{1,2})[-_.](\d{1,2})[-_.](\d{2,4})/);
   if(m){const y=+m[3]<100?2000+ +m[3]:+m[3];$('#peil').value=iso(new Date(y,+m[2]-1,+m[1]));}else if(maxD)$('#peil').value=iso(maxD);
-  vers=true;
+  vers=true;bestand=f.name;$('#cls').disabled=$('#peil').disabled=false;
   $('#dT').textContent=f.name;$('#dP').textContent=`${rows.length.toLocaleString('nl-NL')} boekingsregels gelezen. Sleep een nieuw bestand hierheen om te vervangen.`;
   prog('');reken();
  }catch(e){console.error(e);prog('');toast('Het bestand kon niet worden gelezen.');}}
@@ -234,12 +234,11 @@ const klassen=()=>Object.assign({},KLASSEN0,store&&store.get('ouderdom/klassen')
 function get(o,p){return p.split('.').reduce((x,k)=>x==null?x:x[k],o);}
 
 /* ---------- analyse ---------- */
-function analyse(){
- const cls=$('#cls').value.trim(),grens=Number($('#grens').value)||0,P=peil()||new Date(),van30=new Date(P.getTime()-30*864e5);
- const leden=new Map(),kl=new Map(),mnd=new Map(),nt=[];let heeftOud=false;
+function basisUitRows(cls,P){
+ const van30=new Date(P.getTime()-30*864e5),leden=new Map(),kl=new Map(),mnd=new Map(),nt=[];let heeftOud=false;
  for(const r of rows){
   const k=kl.get(r.cls)||{rel:new Set(),tot:0,o90:0};k.rel.add(r.nr);k.tot+=r.b;if(r.a)k.o90+=r.a[3];kl.set(r.cls,k);
-  if(r.nt)nt.push(r);
+  if(r.nt)nt.push({d:r.d,cls:r.cls,nr:r.nr,naam:r.naam,b:r.b,soort:r.soort});
   if(r.cls!==cls)continue;
   if(r.a)heeftOud=true;
   let p=leden.get(r.nr);if(!p){p={nr:r.nr,naam:r.naam,saldo:0,a:[0,0,0,0],n:0,inc:0,boetes:0,oud:null,cons:new Set(),nt:0};leden.set(r.nr,p);}
@@ -248,16 +247,26 @@ function analyse(){
   if(r.d){if(!p.oud||r.d<p.oud)p.oud=r.d;const mk=iso(r.d).slice(0,7);mnd.set(mk,(mnd.get(mk)||0)+r.b);
    if(r.dag&&r.d>=van30&&r.b>0)p.cons.add(iso(r.d));}
  }
- const L=[...leden.values()];
- L.forEach(p=>{p.saldo=r2(p.saldo);p.a=p.a.map(r2);p.jl=p.nr.length===6?p.nr.slice(0,2):'?';p.incasso=p.n?p.inc/p.n>.5:false;
-  p.consdagen=p.saldo>grens&&p.saldo-p.a[0]>grens?p.cons.size:0;});
+ const L=[...leden.values()].map(p=>({nr:p.nr,naam:p.naam,saldo:r2(p.saldo),a:p.a.map(r2),boetes:p.boetes,oud:p.oud,incasso:p.n?p.inc/p.n>.5:false,consN:p.cons.size,nt:r2(p.nt)}));
+ return {cls,datum:iso(P),L,heeftOud,mnd,nt,kl:new Map([...kl.entries()].map(([k,v])=>[k,{rel:v.rel.size,tot:r2(v.tot),o90:r2(v.o90)}]))};}
+function basisNaarDoc(B,extra){return {...extra,datum:B.datum,cls:B.cls,heeftOud:B.heeftOud,
+ L:B.L.map(p=>[p.nr,p.naam,p.saldo,...p.a,p.boetes,p.oud?iso(p.oud):'',p.incasso?1:0,p.consN,p.nt]),
+ kl:Object.fromEntries([...B.kl.entries()].map(([k,v])=>[k,[v.rel,v.tot,v.o90]])),
+ mnd:Object.fromEntries([...B.mnd.entries()].map(([k,v])=>[k,r2(v)])),
+ nt:B.nt.map(r=>[r.d?iso(r.d):'',r.cls,r.nr,r.naam,r2(r.b),r.soort])};}
+function basisUitDoc(D){return {cls:D.cls,datum:D.datum,heeftOud:D.heeftOud,
+ L:D.L.map(x=>({nr:x[0],naam:x[1],saldo:x[2],a:[x[3],x[4],x[5],x[6]],boetes:x[7],oud:x[8]?pd(x[8]):null,incasso:!!x[9],consN:x[10],nt:x[11]})),
+ kl:new Map(Object.entries(D.kl).map(([k,v])=>[k,{rel:v[0],tot:v[1],o90:v[2]}])),mnd:new Map(Object.entries(D.mnd)),
+ nt:D.nt.map(x=>({d:x[0]?pd(x[0]):null,cls:x[1],nr:x[2],naam:x[3],b:x[4],soort:x[5]}))};}
+function afleiden(B,grens){
+ const P=pd(B.datum),L=B.L;
+ L.forEach(p=>{p.jl=p.nr.length===6?p.nr.slice(0,2):'?';p.consdagen=p.saldo>grens&&p.saldo-p.a[0]>grens?p.consN:0;});
  const pos=L.filter(p=>p.saldo>0),tot=L.reduce((s,p)=>s+p.saldo,0),o90=L.reduce((s,p)=>s+p.a[3],0);
  const gs=L.filter(p=>p.saldo>grens),gsB=gs.reduce((s,p)=>s+p.saldo,0);
  const jls=new Map();pos.forEach(p=>{const j=jls.get(p.jl)||{n:0,som:0,b750:0,gesch:0,o90:0};j.n++;j.som+=p.saldo;if(p.saldo>=750)j.b750++;if(p.saldo>grens)j.gesch++;j.o90+=p.a[3];jls.set(p.jl,j);});
  const inc={ja:{n:0,som:0,s:[],gesch:0},nee:{n:0,som:0,s:[],gesch:0}};pos.forEach(p=>{const x=inc[p.incasso?'ja':'nee'];x.n++;x.som+=p.saldo;x.s.push(p.saldo);if(p.saldo>grens)x.gesch++;});
  const eerste=[...jls.entries()].filter(([j,v])=>j!=='?'&&v.n>=50).map(([j])=>j).sort().pop()||'';
- return {cls,grens,P,datum:iso(P),L,pos,tot,o90,gs,gsB,jls,inc,eerste,kl,mnd,nt,heeftOud,
-  med:med(pos.map(p=>p.saldo)),cons:gs.filter(p=>p.consdagen>0),netOnder:pos.filter(p=>p.saldo>grens-250&&p.saldo<=grens)};}
+ return {...B,grens,P,pos,tot,o90,gs,gsB,jls,inc,eerste,med:med(pos.map(p=>p.saldo)),cons:gs.filter(p=>p.consdagen>0),netOnder:pos.filter(p=>p.saldo>grens-250&&p.saldo<=grens)};}
 
 /* ---------- lange termijn per lid ---------- */
 function reeksen(A){
@@ -315,20 +324,28 @@ function snapshot(A,sig){
   gesch:{n:A.gs.length,bedrag:r2(A.gsB)},cons:A.cons.length,netOnder:A.netOnder.length,prio:pr,
   inc:{ja:{n:A.inc.ja.n,som:r2(A.inc.ja.som),gesch:A.inc.ja.gesch},nee:{n:A.inc.nee.n,som:r2(A.inc.nee.som),gesch:A.inc.nee.gesch}},
   jaar:Object.fromEntries([...A.jls.entries()].map(([j,v])=>[j,{n:v.n,som:r2(v.som),gesch:v.gesch,o90:r2(v.o90)}])),
-  klassen:Object.fromEntries([...A.kl.entries()].map(([k,v])=>[k,{rel:v.rel.size,tot:r2(v.tot),o90:r2(v.o90)}])),
+  klassen:Object.fromEntries([...A.kl.entries()].map(([k,v])=>[k,{rel:v.rel,tot:r2(v.tot),o90:r2(v.o90)}])),
   nt:{n:A.nt.length,som:r2(A.nt.reduce((s,r)=>s+r.b,0))},gemaakt:Date.now()};}
-function bewaar(A,snap){
+function bewaar(A,snap,bestand){
  if(!store||A.cls!==($('#cls').defaultValue||'1'))return '';
+ const oud=store.get('ouderdom/laatste');
+ if(!oud||oud.datum<=A.datum)store.set('ouderdom/laatste',basisNaarDoc(A,{bestand,regels:rows.length,grens:A.grens,opgeslagen:Date.now()}),0);
  const s={},g={};A.L.forEach(p=>{if(Math.abs(p.saldo)>=0.01)s[p.nr]=[p.saldo,r2(p.a[3])];if(p.saldo>A.grens)g[p.nr]=p.naam;});
  store.set('ouderdom/historie/'+A.datum,snap,0);
  store.set('ouderdom/lid/'+A.datum,{datum:A.datum,cls:A.cls,grens:A.grens,s,g},0);
  return `Automatisch bewaard als momentopname van ${DF.format(A.P)}.`;}
 
 /* ---------- rekenen en tonen ---------- */
+let bron=null,bestand='';
 function reken(){
- if(!rows)return;
- A=analyse();const T=lidTrends(A),sig=signalen(A,T),snap=snapshot(A,sig);A.T=T;A.sig=sig;A.snap=snap;
- if(vers){vers=false;const m=bewaar(A,snap);$('#bewaard').textContent=m||'Niet bewaard: alleen de leden-classificatie wordt bewaard voor de trends.';}
+ const grens=Number($('#grens').value)||0;let B=null;
+ if(rows){const P=peil()||new Date();B=basisUitRows($('#cls').value.trim(),P);bron='bestand';}
+ else{const D=store&&store.get('ouderdom/laatste');if(!D||!D.L)return;B=basisUitDoc(D);bron='opgeslagen';
+  $('#peil').value=D.datum;$('#cls').value=D.cls;$('#cls').disabled=$('#peil').disabled=true;
+  $('#dT').textContent=`Analyse van ${DF.format(pd(D.datum))}`;$('#dP').textContent=`Opgeslagen${D.bestand?` uit ${D.bestand}`:''}. Sleep de nieuwe export hierheen om bij te werken.`;
+  $('#bewaard').textContent='';}
+ A=afleiden(B,grens);const T=lidTrends(A),sig=signalen(A,T),snap=snapshot(A,sig);A.T=T;A.sig=sig;A.snap=snap;
+ if(vers){vers=false;const m=bewaar(A,snap,bestand);$('#bewaard').textContent=m||'Niet bewaard: alleen de leden-classificatie wordt bewaard voor de trends.';}
  const H=hist().filter(h=>(h.cls||'1')===A.cls),vorig=H.filter(h=>h.datum<A.datum).pop()||null;A.vorig=vorig;
  toonGeschorst(A);toonInzicht(A,vorig);toonAandacht();toonLang(A,H);toonOpbouw(A);toonGroepen(A,vorig);toonKlassen(A,vorig);toonNt(A);
  $('#res').hidden=false;$('#leegHist').hidden=true;}
@@ -445,7 +462,7 @@ function toonGroepen(A,v){
  $('#itb').innerHTML=rij('Incasso',I.ja)+rij('Op krediet',I.nee);}
 function toonKlassen(A,v){
  const K=klassen(),ks=[...A.kl.entries()].sort((a,b)=>(+a[0]||0)-(+b[0]||0));
- $('#ktb').innerHTML=ks.map(([k,x])=>`<tr><td>${esc(k)}</td><td><input data-kl="${esc(k)}" value="${esc(K[k]||'')}" placeholder="Wat is dit?" aria-label="Naam classificatie ${esc(k)}"></td><td class="n">${hl(x.rel.size)}</td><td class="n">${E0.format(x.tot)}</td><td class="n">${E0.format(x.o90)}</td><td class="n">${PC(x.o90/(x.tot||1))}</td><td class="n">${v&&v.klassen&&v.klassen[k]?delta(x.tot,v.klassen[k].tot,E0.format):'–'}</td></tr>`).join('');}
+ $('#ktb').innerHTML=ks.map(([k,x])=>`<tr><td>${esc(k)}</td><td><input data-kl="${esc(k)}" value="${esc(K[k]||'')}" placeholder="Wat is dit?" aria-label="Naam classificatie ${esc(k)}"></td><td class="n">${hl(x.rel)}</td><td class="n">${E0.format(x.tot)}</td><td class="n">${E0.format(x.o90)}</td><td class="n">${PC(x.o90/(x.tot||1))}</td><td class="n">${v&&v.klassen&&v.klassen[k]?delta(x.tot,v.klassen[k].tot,E0.format):'–'}</td></tr>`).join('');}
 $('#ktb').addEventListener('change',e=>{const i=e.target.closest('[data-kl]');if(!i||!store)return;const cur=Object.assign({},store.get('ouderdom/klassen')||{});cur[i.dataset.kl]=i.value.trim();store.set('ouderdom/klassen',cur,0);toast('Naam bewaard');});
 function toonNt(A){$('#ntb').innerHTML=A.nt.slice().sort((a,b)=>(b.d||0)-(a.d||0)).map(r=>`<tr><td>${r.d?DF.format(r.d):'–'}</td><td>${esc(r.cls)}</td><td>${esc(r.naam)} · ${esc(r.nr)}</td><td class="n">${E.format(r.b)}</td><td>${esc(r.soort)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Alles is toegewezen</td></tr>';}
 ['#cls','#grens','#peil'].forEach(s=>$(s).addEventListener('change',reken));
@@ -486,7 +503,7 @@ async function analyseExcel(){
  const j=wb.addWorksheet('Per jaarlaag');kop(j,'Leden per jaarlaag','Alleen leden met een openstaand saldo.',['Jaarlaag','Leden','Openstaand','≥ € 750','Geschorst','> 90 dagen']);j.columns=[{width:12},{width:10},{width:15},{width:10},{width:11},{width:15}];
  [...A.jls.entries()].sort((x,y)=>y[0].localeCompare(x[0])).forEach(([k,x])=>{const r=j.addRow([k,x.n,r2(x.som),x.b750,x.gesch,r2(x.o90)]);r.getCell(3).numFmt=EUR;r.getCell(6).numFmt=EUR;});
  const K=klassen(),c=wb.addWorksheet('Per classificatie');kop(c,'Openstaand per classificatie','Alle classificaties uit de export.',['Classificatie','Naam','Relaties','Openstaand','> 90 dagen']);c.columns=[{width:13},{width:40},{width:10},{width:15},{width:15}];
- [...A.kl.entries()].sort((x,y)=>(+x[0]||0)-(+y[0]||0)).forEach(([k,x])=>{const r=c.addRow([k,K[k]||'',x.rel.size,r2(x.tot),r2(x.o90)]);r.getCell(4).numFmt=EUR;r.getCell(5).numFmt=EUR;});
+ [...A.kl.entries()].sort((x,y)=>(+x[0]||0)-(+y[0]||0)).forEach(([k,x])=>{const r=c.addRow([k,K[k]||'',x.rel,r2(x.tot),r2(x.o90)]);r.getCell(4).numFmt=EUR;r.getCell(5).numFmt=EUR;});
  const H=hist().filter(h=>(h.cls||'1')===A.cls&&h.datum!==A.datum).concat([A.snap]).sort((x,y)=>x.datum<y.datum?-1:1);
  const h=wb.addWorksheet('Historie');kop(h,'Verloop per peildatum','Totalen per keer dat je een export hebt ingeladen.',['Peildatum','Openstaand leden','> 90 dagen','Leden met saldo','Geschorst','Bedrag geschorst','Toch consumpties','Net onder grens','Niet toegewezen']);h.columns=[{width:13},{width:16},{width:15},{width:14},{width:11},{width:16},{width:15},{width:14},{width:15}];
  H.forEach(x=>{const [yy,mm,dd]=x.datum.split('-').map(Number);const r=h.addRow([new Date(Date.UTC(yy,mm-1,dd)),x.leden.tot,x.leden.o90,x.leden.pos,x.gesch.n,x.gesch.bedrag,x.cons,x.netOnder,x.nt?x.nt.n:0]);r.getCell(1).numFmt='dd-mm-yyyy';[2,3,6].forEach(k=>r.getCell(k).numFmt=EUR);});
@@ -499,7 +516,7 @@ $('#dl3').addEventListener('click',analyseExcel);
 function toonInfo(){if(rows)return;const H=hist();if(!H.length)return;const l=H[H.length-1];
  $('#leegHist').hidden=false;$('#histInfo').innerHTML=`<b>${H.length} ${H.length===1?'peildatum':'peildatums'} bewaard</b>, de laatste van ${DF.format(pd(l.datum))}: ${l.gesch.n} geschorst (${E0.format(l.gesch.bedrag)}), ${E0.format(l.leden.tot)} openstaand bij de leden. Sleep de nieuwe export hierboven in voor de volledige analyse en de trends.`;}
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
- store=Kluis.Store('ouderdom/');store.on(()=>{if(rows&&store.geladen&&!A)reken();toonInfo();});await store.start();toonInfo();})();
+ store=Kluis.Store('ouderdom/');store.on(()=>{if(!A||(bron==='opgeslagen'&&store.get('ouderdom/laatste')&&store.get('ouderdom/laatste').datum!==A.datum))reken();else if(rows&&!A)reken();});await store.start();if(!A)reken();if(!A)toonInfo();})();
 }
 </script>
 </body>
