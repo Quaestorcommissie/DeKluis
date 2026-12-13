@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bon indienen · Bonnenbak</title>
+<meta name="theme-color" content="#f3eadd">
+<link rel="manifest" href="bon.webmanifest">
+<link rel="icon" href="bon-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="bon-icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Bon indienen">
+<link rel="stylesheet" href="kluis.css">
+<script src="bonnen-config.js"></script>
+<script src="bonnen-api.js"></script>
+<style>
+/* Bon indienen: voor bestuursleden. Eén scherm, zo min mogelijk tikken. */
+:root{--goud1:#f8e2a6;--goud2:#c99a4b;--goud3:#8c6223;--mono:ui-monospace,'SF Mono','Cascadia Mono',Menlo,Consolas,monospace}
+body{padding-bottom:env(safe-area-inset-bottom)}
+.top{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px) 6px;max-width:620px;margin:0 auto}
+.top .logo{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,var(--goud1),var(--goud2) 55%,var(--goud3));box-shadow:inset 0 0 0 3px rgba(255,240,200,.5),0 6px 14px -8px rgba(90,50,10,.6);color:#6b4612;font-weight:600;font-size:19px}
+.top h1{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.1}
+.top h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--mut);letter-spacing:0}
+.ik{margin-left:auto;border:1px solid var(--glas-rand);background:rgba(255,255,255,.65);border-radius:30px;padding:6px 12px 6px 6px;display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;box-shadow:0 6px 16px -12px rgba(90,30,20,.45)}
+.ik i{width:28px;height:28px;border-radius:50%;background:var(--rood);color:#fff3e0;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:600}
+main{max-width:620px;margin:0 auto;padding:8px max(4vw,16px) 60px}
+.kaart{background:var(--glas);border:1px solid var(--glas-rand);border-radius:24px;box-shadow:var(--schaduw);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);padding:18px;margin-top:12px}
+.stap{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:18px 2px 8px}
+.stap:first-child{margin-top:2px}
+.stap b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-size:11.5px;letter-spacing:0;font-weight:500}
+.stap.ok b{background:var(--ok)}
+.stap em{font-style:normal;text-transform:none;letter-spacing:0;font-size:12.5px}
+/* foto */
+.foto{position:relative;display:grid;place-items:center;min-height:190px;border-radius:18px;border:1.5px dashed rgba(138,16,2,.32);background:rgba(255,255,255,.5);cursor:pointer;text-align:center;padding:18px;transition:border-color .2s,background .2s;overflow:hidden}
+.foto:hover{border-color:rgba(138,16,2,.55);background:rgba(255,255,255,.75)}
+.foto input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.foto .cam{width:62px;height:62px;border-radius:18px;background:var(--rood);color:#fff3e0;display:grid;place-items:center;margin:0 auto 10px;box-shadow:0 12px 24px -14px rgba(138,16,2,.8)}
+.foto .cam svg{width:30px;height:30px}
+.foto b{display:block;font-size:17px;font-weight:500}
+.foto span{font-size:13.5px;color:var(--mut)}
+.foto.vol{border-style:solid;border-color:var(--glas-rand);background:linear-gradient(160deg,#e9dccb,#dccab2);min-height:250px;padding:22px}
+.bonnetje{position:relative;max-width:62%;max-height:260px;transform:rotate(-3deg);box-shadow:0 18px 34px -16px rgba(60,20,12,.55);border-radius:3px;animation:bIn .5s cubic-bezier(.2,.9,.25,1.2)}
+@keyframes bIn{from{opacity:0;transform:rotate(-12deg) translateY(30px) scale(.8)}}
+.pdf{width:150px;height:190px;border-radius:8px;background:#fffdf8;box-shadow:0 18px 34px -16px rgba(60,20,12,.55);display:grid;place-items:center;transform:rotate(-3deg);font:600 26px var(--font);color:var(--rood)}
+.pdf small{display:block;font-size:11px;color:var(--mut);font-weight:400;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wissel{position:absolute;right:12px;bottom:12px;z-index:2}
+/* bedrag */
+.bedrag{display:flex;align-items:baseline;gap:6px;border-radius:18px;background:#fffdf8;border:1px solid var(--line);padding:6px 18px;transition:border-color .2s,box-shadow .2s}
+.bedrag:focus-within{border-color:rgba(138,16,2,.45);box-shadow:0 0 0 3px rgba(138,16,2,.1)}
+.bedrag span{font:500 34px var(--mono);color:var(--goud3)}
+.bedrag input{border:0;background:transparent;box-shadow:none!important;font:600 42px/1.2 var(--mono);letter-spacing:-.02em;padding:4px 0;min-height:64px;color:var(--ink)}
+.bedrag input::placeholder{color:rgba(42,20,17,.2)}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.65);border-radius:30px;padding:7px 14px;font-size:14.5px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s;min-height:38px}
+.chip:active{transform:scale(.95)}
+.chip[aria-pressed=true]{background:var(--rood);border-color:var(--rood);color:#fff6ea}
+.hint{font-size:13px;color:var(--mut);margin:7px 2px 0}
+.pas{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14.5px;margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(201,154,75,.12);border:1px solid rgba(201,154,75,.3)}
+.pas select{width:auto;min-height:36px;padding:4px 10px;font-size:15px;background:rgba(255,255,255,.8)}
+.fout{color:var(--rood-hel);font-size:14px;font-weight:500;margin:10px 2px 0}.fout:empty{display:none}
+.ind{width:100%;min-height:60px;margin-top:16px;border-radius:18px;font-size:18px;gap:10px}
+.ind .m{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--goud1),var(--goud2) 60%,var(--goud3));color:#6b4612;display:grid;place-items:center;font-size:14px;font-weight:600}
+/* wie ben je */
+.wie h2{margin:4px 0 4px;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.wie p{margin:0 0 14px;color:var(--mut);font-size:14.5px}
+.namen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.namen button{min-height:56px;border-radius:16px;border:1px solid var(--glas-rand);background:rgba(255,255,255,.7);font-size:16px;cursor:pointer;box-shadow:0 8px 18px -14px rgba(90,30,20,.5);transition:border-color .2s,transform .1s}
+.namen button:hover{border-color:rgba(138,16,2,.35)}.namen button:active{transform:scale(.97)}
+/* mijn bonnen */
+.mijn h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:500;margin:26px 4px 8px}
+.rij{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border-bottom:1px dashed var(--line2)}
+.rij:last-child{border-bottom:0}
+.rij .d{font-size:12.5px;color:var(--mut);width:46px;line-height:1.2}
+.rij .w{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rij .w small{display:block;font-size:12.5px;color:var(--mut)}
+.rij .b{font:500 15px var(--mono);text-align:right}
+.rij .b button{display:block;margin-left:auto;margin-top:2px;border:0;background:none;color:var(--rood);font-size:12.5px;cursor:pointer;padding:2px 0;font-family:var(--font)}
+.leeg{padding:16px;color:var(--mut);font-size:14.5px}
+/* klaar-animatie */
+.klaar{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 42%,#fdf8f0,#eadbc6 70%);animation:kIn .25s ease}
+.klaar .sc{text-align:center;max-width:360px}
+.kist{position:relative;width:200px;height:150px;margin:0 auto 26px}
+.kist .bak{position:absolute;inset:40px 0 0;border-radius:22px 22px 26px 26px;background:linear-gradient(180deg,#a8180a,#6d0c02);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -10px 22px rgba(0,0,0,.25),0 26px 40px -22px rgba(60,10,2,.8)}
+.kist .bak::after{content:"€";position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,var(--goud1),var(--goud2) 60%,var(--goud3));color:#6b4612;font:600 24px var(--font);box-shadow:inset 0 0 0 3px rgba(255,240,200,.5)}
+.kist .gleuf{position:absolute;left:38px;right:38px;top:52px;height:10px;border-radius:6px;background:#2a0702;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.2);z-index:3}
+.kist .bon{position:absolute;left:50%;top:-30px;width:86px;height:108px;margin-left:-43px;background:#fffdf8 center/cover;border-radius:3px;box-shadow:0 10px 20px -10px rgba(0,0,0,.4);z-index:2;animation:inGleuf 1.1s cubic-bezier(.6,.05,.4,1) .25s forwards}
+.kist .clip{position:absolute;left:0;right:0;top:-60px;height:117px;overflow:hidden;z-index:2}
+@keyframes inGleuf{0%{transform:translateY(0) rotate(-4deg)}35%{transform:translateY(-6px) rotate(0)}100%{transform:translateY(140px) rotate(0)}}
+.kist.tik .bak{animation:tik .35s ease 1.25s}
+@keyframes tik{40%{transform:scale(1.04,.96)}}
+.klaar h2{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px;line-height:1.15}
+.klaar h2 span{color:var(--rood);font-family:var(--mono);font-weight:600}
+.klaar p{color:var(--mut);margin:0 0 22px}
+.klaar .k{display:grid;gap:10px}
+@media (prefers-reduced-motion:reduce){.kist .bon{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="logo" aria-hidden="true">€</div>
+ <h1>Bon indienen<small>Bonnenbak · Sociëteit Minerva</small></h1>
+ <button class="ik" id="ik" hidden><i id="ikI"></i><span id="ikN"></span></button>
+</header>
+<main>
+ <section class="kaart wie" id="wie" hidden>
+  <h2>Wie ben jij?</h2>
+  <p>Dit onthoudt je telefoon, zodat je het maar één keer hoeft te kiezen.</p>
+  <div class="namen" id="namen"></div>
+ </section>
+
+ <form class="kaart" id="form" hidden novalidate>
+  <div class="stap" id="s1"><b>1</b>Foto van de bon</div>
+  <label class="foto" id="foto">
+   <input type="file" id="file" accept="image/*,application/pdf" aria-label="Foto van de bon">
+   <div id="fotoLeeg"><div class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></div><b>Maak een foto van je bon</b><span>of kies een foto of PDF</span></div>
+   <div id="fotoVol" hidden></div>
+  </label>
+
+  <div class="stap" id="s2"><b>2</b>Bedrag</div>
+  <div class="bedrag"><span>€</span><input id="bedrag" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Bedrag in euro"></div>
+
+  <div class="stap" id="s3"><b>3</b>Waarvoor</div>
+  <input id="waarvoor" maxlength="160" autocomplete="off" placeholder="Bijv. lunch na de vergadering" aria-label="Waarvoor">
+  <div class="chips" id="snel"></div>
+
+  <div class="stap" id="s4"><b>4</b>Voor wie <em>· optioneel</em></div>
+  <div class="chips" id="voorwie"></div>
+  <p class="hint">Was het voor een paar mensen, bijvoorbeeld een lunch? Tik ze aan. Anders laat je dit leeg.</p>
+
+  <div class="pas">Betaald met de pas van <select id="pasVan" aria-label="Betaald met de pas van"></select></div>
+  <p class="fout" id="fout" role="alert"></p>
+  <button class="btn pri ind" id="ind" type="submit"><span class="m" aria-hidden="true">€</span><span id="indT">In de Bonnenbak</span></button>
+ </form>
+
+ <section class="mijn" id="mijnS" hidden>
+  <h3 id="mijnH">Jouw bonnen</h3>
+  <div class="kaart" style="padding:4px 0" id="mijn"><div class="leeg">Laden…</div></div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const B=window.Bonnen,$=s=>document.querySelector(s),esc=B.esc;
+const SNEL=['Lunch','Diner','Uber / taxi','Boodschappen','Drank','Parkeren','Benzine'];
+let namen=[],ik='',bestand=null,voorWie=new Set(),bezig=false;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600);};
+const initialen=n=>n.split(/\s+/).filter(w=>/^[A-Z]/.test(w)).map(w=>w[0]).join('').slice(0,2)||n.slice(0,2).toUpperCase();
+
+function kiesIk(){ $('#wie').hidden=false;$('#form').hidden=true;$('#mijnS').hidden=true;$('#ik').hidden=true;
+ $('#namen').innerHTML=namen.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('');}
+$('#namen').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ik=b.dataset.n;try{localStorage.setItem('bon_ik',ik);}catch(x){}start2();});
+$('#ik').addEventListener('click',kiesIk);
+
+function start2(){ $('#wie').hidden=true;$('#form').hidden=false;$('#mijnS').hidden=false;$('#ik').hidden=false;
+ $('#ikI').textContent=initialen(ik);$('#ikN').textContent=ik;
+ $('#pasVan').innerHTML=namen.map(n=>`<option${n===ik?' selected':''}>${esc(n)}</option>`).join('');
+ $('#voorwie').innerHTML=namen.map(n=>`<button type="button" class="chip" aria-pressed="${voorWie.has(n)}" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+ $('#mijnH').textContent='Jouw bonnen · '+ik;laadMijn();}
+
+$('#snel').innerHTML=SNEL.map(s=>`<button type="button" class="chip" data-s="${esc(s)}">${esc(s)}</button>`).join('');
+$('#snel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=$('#waarvoor');const s=b.dataset.s.toLowerCase();w.value=w.value.trim()?w.value.trim()+' '+s:s.charAt(0).toUpperCase()+s.slice(1);w.focus();vink();});
+$('#voorwie').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.n;voorWie.has(n)?voorWie.delete(n):voorWie.add(n);b.setAttribute('aria-pressed',voorWie.has(n));vink();});
+['bedrag','waarvoor'].forEach(i=>$('#'+i).addEventListener('input',()=>{$('#fout').textContent='';vink();}));
+$('#bedrag').addEventListener('blur',()=>{const v=B.leesBedrag($('#bedrag').value);if(v>0)$('#bedrag').value=B.eur(v).slice(1);});
+function vink(){ $('#s1').classList.toggle('ok',!!bestand);$('#s2').classList.toggle('ok',B.leesBedrag($('#bedrag').value)>0);$('#s3').classList.toggle('ok',!!$('#waarvoor').value.trim());$('#s4').classList.toggle('ok',voorWie.size>0);}
+
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('#fout').textContent='';
+ const vol=$('#fotoVol');$('#fotoLeeg').hidden=true;vol.hidden=false;vol.innerHTML='<span style="color:var(--mut)">Foto verwerken…</span>';$('#foto').classList.add('vol');
+ try{bestand=await B.leesBestand(f);
+  vol.innerHTML=(bestand.pdf?`<div class="pdf"><div>PDF<small>${esc(bestand.naam)}</small></div></div>`:`<img class="bonnetje" src="${bestand.thumb}" alt="Je bon">`)+'<span class="btn sm wissel">Andere foto</span>';}
+ catch(x){bestand=null;vol.hidden=true;$('#fotoLeeg').hidden=false;$('#foto').classList.remove('vol');$('#fout').textContent=x.message;}
+ e.target.value='';vink();});
+
+$('#form').addEventListener('submit',async e=>{e.preventDefault();if(bezig)return;
+ const bedrag=B.leesBedrag($('#bedrag').value),waarvoor=$('#waarvoor').value.trim();
+ const fout=!bestand?'Maak eerst een foto van de bon.':!(bedrag>0)?'Vul het bedrag in, bijvoorbeeld 23,50.':!waarvoor?'Vul in waarvoor de bon is.':'';
+ if(fout){$('#fout').textContent=fout;(!bestand?$('#foto'):!(bedrag>0)?$('#bedrag'):$('#waarvoor')).scrollIntoView({behavior:'smooth',block:'center'});return;}
+ bezig=true;$('#indT').textContent='Versturen…';
+ try{await B.call('indienen',{pasVan:$('#pasVan').value,waarvoor,bedrag,voorWie:[...voorWie],bestand:{type:bestand.type,data:bestand.data},thumb:bestand.thumb});
+  gelukt(bedrag,bestand.thumb);}
+ catch(x){if(x.code!=='auth')$('#fout').textContent=x.message;}
+ bezig=false;$('#indT').textContent='In de Bonnenbak';});
+
+function gelukt(bedrag,thumb){const d=document.createElement('div');d.className='klaar';
+ d.innerHTML=`<div class="sc"><div class="kist"><div class="clip"><div class="bon" style="${thumb?`background-image:url(${thumb})`:''}"></div></div><div class="gleuf"></div><div class="bak"></div></div>
+ <h2><span>${B.eur(bedrag)}</span><br>zit in de Bonnenbak</h2><p>De Quaestor verwerkt hem donderdag. Je hoeft verder niets te doen.</p>
+ <div class="k"><button class="btn pri" id="nog">Nog een bon</button><button class="btn" id="dicht">Klaar</button></div></div>`;
+ document.body.appendChild(d);d.querySelector('.kist').classList.add('tik');
+ setTimeout(()=>{const r=d.querySelector('.kist').getBoundingClientRect();B.muntregen(30,{x:r.left+r.width/2,y:r.top+60});},1250);
+ if(navigator.vibrate)setTimeout(()=>navigator.vibrate([18,40,18]),1300);
+ const reset=()=>{d.remove();bestand=null;voorWie.clear();$('#bedrag').value='';$('#waarvoor').value='';$('#fotoVol').hidden=true;$('#fotoLeeg').hidden=false;$('#foto').classList.remove('vol');
+  document.querySelectorAll('#voorwie .chip').forEach(c=>c.setAttribute('aria-pressed','false'));$('#pasVan').value=ik;vink();laadMijn();scrollTo({top:0,behavior:'smooth'});};
+ d.querySelector('#nog').onclick=reset;d.querySelector('#dicht').onclick=()=>{reset();$('#mijnS').scrollIntoView({behavior:'smooth'});};}
+
+async function laadMijn(){try{const j=await B.call('mijn',{naam:ik});
+  $('#mijn').innerHTML=j.bonnen.length?j.bonnen.map(b=>`<div class="rij"><div class="d">${B.datumKort(b.ingediend)}</div><div class="w">${esc(b.waarvoor)}<small>${b.status==='open'?'<span class="tag a">In de Bonnenbak</span>':`<span class="tag g">Verwerkt${b.verwerkt?' '+B.datumKort(b.verwerkt):''}</span>`}</small></div><div class="b">${B.eur(b.bedrag)}${b.status==='open'?`<button data-weg="${esc(b.id)}">Intrekken</button>`:''}</div></div>`).join('')
+   :'<div class="leeg">Nog geen bonnen ingediend.</div>';}
+ catch(x){if(x.code!=='auth')$('#mijn').innerHTML=`<div class="leeg">${esc(x.message)}</div>`;}}
+$('#mijn').addEventListener('click',async e=>{const b=e.target.closest('[data-weg]');if(!b)return;
+ if(b.dataset.zeker!=='1'){b.dataset.zeker='1';b.textContent='Zeker weten?';setTimeout(()=>{if(b.isConnected){b.dataset.zeker='';b.textContent='Intrekken';}},3500);return;}
+ try{await B.call('intrekken',{id:b.dataset.weg});toast('Bon ingetrokken');laadMijn();}catch(x){toast(x.message);}});
+
+(async function(){
+ if(B.demo&&!B.sessie()){try{localStorage.setItem('bonnen_demo_sessie',JSON.stringify({token:'demo-bestuur',rol:'bestuur'}));}catch(e){}}
+ await B.ingelogd('Bon indienen · wachtwoord van het bestuur');
+ try{const c=await B.call('config');namen=c.namen||[];}catch(x){if(x.code!=='auth')toast(x.message);return;}
+ try{ik=localStorage.getItem('bon_ik')||'';}catch(e){}
+ if(!ik||namen.indexOf(ik)<0)kiesIk();else start2();
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

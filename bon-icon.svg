@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="g" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#fbe8b4"/><stop offset=".55" stop-color="#c99a4b"/><stop offset="1" stop-color="#8c6223"/></radialGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8180a"/><stop offset="1" stop-color="#6d0c02"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="#f3eadd"/>
+<rect x="96" y="70" width="230" height="300" rx="10" fill="#fffdf8" transform="rotate(-8 211 220)"/>
+<g transform="rotate(-8 211 220)" fill="#d9cbb8"><rect x="126" y="110" width="150" height="14" rx="7"/><rect x="126" y="146" width="110" height="12" rx="6"/><rect x="126" y="176" width="130" height="12" rx="6"/><rect x="126" y="206" width="90" height="12" rx="6"/><rect x="126" y="250" width="170" height="16" rx="8" fill="#8a1002"/></g>
+<circle cx="330" cy="330" r="122" fill="url(#r)"/>
+<circle cx="330" cy="330" r="96" fill="url(#g)"/>
+<circle cx="330" cy="330" r="96" fill="none" stroke="#fff3cf" stroke-opacity=".55" stroke-width="8"/>
+<text x="330" y="376" text-anchor="middle" font-family="Outfit,Segoe UI,Arial,sans-serif" font-weight="600" font-size="132" fill="#6b4612">€</text>
+</svg>
