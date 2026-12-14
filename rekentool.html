@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="kluis.css">
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="gedrag.js"></script>
 <style>
 /* VOICE   rekenmachine van de Quaestor: oordeel eerst, dan het waarom, dan het schema
    IDEA    een instrument met een wijzer: maandbedrag tegen vereist startbedrag, jouw voorstel als punt op de lijn
@@ -77,7 +78,7 @@ button,input,select,textarea{font:inherit;color:inherit}
    <label class="f">Debiteurennummer<span class="box"><input id="nr" inputmode="numeric" placeholder="260123" autocomplete="off"></span><small id="nrHint">De eerste twee cijfers bepalen de jaarlaag</small></label>
    <label class="f">Naam lid <span style="font-size:12px">(voor schema en afspraken)</span><span class="box"><input id="naam" placeholder="J. de Vries" autocomplete="off"></span></label>
    <label class="f">Openstaande rekening<span class="box"><b>€</b><input id="schuld" type="number" min="0" step="50" inputmode="decimal" placeholder="2.500"></span></label>
-   <label class="f">Gemiddelde maandrekening<span class="box"><b>€</b><input id="mr" type="number" min="0" step="10" inputmode="decimal" placeholder="300"></span><small>Lopende rekeningen komen hier bovenop</small></label>
+   <label class="f" id="mrWrap">Gemiddelde maandrekening<span class="box"><b>€</b><input id="mr" type="number" min="0" step="10" inputmode="decimal" placeholder="450"></span><small id="mrHint">Komt er elke maand bij de rekening</small></label>
    <label class="f">Startbedrag<span class="box"><b>€</b><input id="start" type="number" min="0" step="50" inputmode="decimal" placeholder="750"></span></label>
    <label class="f">Maandbedrag<span class="box"><b>€</b><input id="maand" type="number" min="0" step="50" inputmode="decimal" placeholder="450"></span></label>
   </div>
@@ -106,6 +107,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .exc{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
 .exc summary{cursor:pointer;color:var(--mut)}
 .exc .g2{margin-top:10px}
+#qBody{display:grid;gap:10px;margin-top:10px}
+.qg{display:flex;gap:12px;align-items:center}.qg b{display:block;font-size:15px}.qg small{color:var(--mut);font-size:12.5px}
+.qs{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;flex:none}
+.g-goed{background:var(--ok)}.g-redelijk{background:#8aa04a}.g-matig{background:#d1861a}.g-slecht{background:var(--rood)}
+.qr div{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.pt-min{color:var(--acc2)}.pt-plus{color:var(--ok)}
+.qp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.qp div{background:var(--pnl2);border-radius:8px;padding:8px 10px}.qp span{display:block;font-size:11px;color:var(--mut)}.qp b{font-weight:600;font-size:15px}
+@media(max-width:560px){.qp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
  <section class="pn res" aria-live="polite" aria-labelledby="rT">
   <span class="badge" id="badge"><i></i><span>Onvolledig</span></span>
@@ -113,6 +122,7 @@ button,input,select,textarea{font:inherit;color:inherit}
   <p id="rA">Het oordeel, de afweging en het verloop verschijnen direct.</p>
   <div class="kv"><div><span class="lbl">Groep</span><b id="kG">–</b></div><div><span class="lbl">Vereist start</span><b id="kS">–</b></div><div><span class="lbl">Vereist per maand</span><b id="kM">–</b></div><div><span class="lbl">Looptijd (indicatie)</span><b id="kT">–</b></div></div>
   <div class="warn" id="warn"></div>
+  <details class="exc" id="qBox"><summary id="qSum">Quaestor · betaalgedrag en strengheid</summary><div id="qBody"></div></details>
   <details class="exc" id="exc"><summary>Uitzondering door de Quaestor</summary>
    <div class="g2"><label class="f">Reden<span class="box"><input id="excR" placeholder="Bijzondere omstandigheden, besproken op 10 dec"></span></label>
    <div class="tg"><span>Regeling toch goedkeuren</span><label class="sw"><input type="checkbox" id="excOn" aria-label="Uitzondering toepassen"><i></i></label></div></div>
@@ -163,12 +173,22 @@ tbody tr:last-child td{border-bottom:0}
 .dr .ft{position:sticky;bottom:0;background:var(--pnl);border-top:1px solid var(--line);padding:14px 20px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:auto}
 .hist{font-size:14px;color:var(--mut);display:grid;gap:4px}
 .err{color:var(--acc2);font-size:14px}
+.streng{display:flex;align-items:center;gap:12px}.streng input{flex:1;accent-color:var(--acc)}.streng span{font-size:13px;color:var(--mut)}.streng b{font-size:20px;font-weight:600;min-width:52px;text-align:right}
 </style>
 <div id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rH"><div class="dr">
  <div class="hd"><h2 id="rH">Spelregels</h2><button class="btn" data-close>Sluiten</button></div>
  <div class="bd">
-  <div><h3>Groepen</h3><p class="n">Percentages zijn van de openstaande rekening. Start = vereist startbedrag, bodem = laagste start na ruilen, maand = maandbedrag waarbij het startbedrag gelijk blijft. Het startbedrag komt nooit boven het maximum (standaard 50%). Het lid betaalt een vast maandbedrag tot de hele rekening is betaald; er is geen maximum aantal maanden. Jaarlagen zijn de eerste twee cijfers van het debiteurennummer, gescheiden door komma's. Laat jaarlagen leeg voor de restgroep.</p>
-   <div class="sc"><table><thead><tr><th>Naam</th><th>Jaarlagen</th><th>Start %</th><th>Bodem %</th><th>Maand %</th></tr></thead><tbody id="rG"></tbody></table></div>
+  <div><h3>Strengheid</h3><p class="n">Alleen zichtbaar voor jou. Bepaalt hoe streng de rekentool is voor iedereen; het betaalgedrag van een lid schuift dat per lid op of af.</p>
+   <div class="streng"><span>Soepel</span><input type="range" min="1" max="10" step="1" id="rS" aria-label="Strengheid"><span>Streng</span><b id="rSv"></b></div>
+   <div class="qp" id="rSp" style="margin-top:10px"></div>
+   <div class="g3" style="margin-top:14px">
+    <label class="tg"><span>Gemiddelde maandrekening meenemen<br><small class="lbl">Het maandbedrag moet de nieuwe rekening dekken plus de aflossing</small></span><span class="sw"><input type="checkbox" id="rMee"><i></i></span></label>
+    <label class="tg"><span>Betaalgedrag meewegen<br><small class="lbl">Per lid strenger of soepeler</small></span><span class="sw"><input type="checkbox" id="rGed"><i></i></span></label>
+   </div>
+   <p class="n" style="margin-top:12px">Aanpassing per betaalgedrag, in stappen op de schuif:</p>
+   <div class="g3" id="rCor"></div></div>
+  <div><h3>Groepen</h3><p class="n">Percentages zijn van de openstaande rekening. Start = startbedrag bij strengheid 5, bodem = laagste start na ruilen. De strengheid vermenigvuldigt beide. Maandrekening = standaard gemiddelde maandrekening van de groep; bij een lid in de ouderdomsanalyse schat De Kluis die zelf. Hogere jaren hebben hogere percentages: van ouderejaars mag je meer financiële verantwoordelijkheid verwachten. Het startbedrag komt nooit boven het maximum (standaard 50%). Jaarlagen zijn de eerste twee cijfers van het debiteurennummer, gescheiden door komma's. Laat jaarlagen leeg voor de restgroep.</p>
+   <div class="sc"><table><thead><tr><th>Naam</th><th>Jaarlagen</th><th>Start %</th><th>Bodem %</th><th>Maandrekening €</th></tr></thead><tbody id="rG"></tbody></table></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="shift">Jaarlagen een jaar doorschuiven</button><span class="lbl" style="align-self:center">Doe dit bij de start van het verenigingsjaar</span></div></div>
   <div><h3>Algemene regels</h3><div class="g3" id="rC"></div></div>
   <div><h3>Startbedragopties</h3><p class="n">Extra bovenop het laagste geldige startbedrag: het hoogste van een vast bedrag en een percentage van de rekening.</p><div class="g3" id="rO"></div></div>
@@ -187,95 +207,129 @@ const Q=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFr
 const DF=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short',year:'numeric'});
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600);}
 
-/* standaard = de regels van de huidige rekentool */
+/* standaard spelregels */
 const STD={groepen:[
-  {id:'first',naam:'1e jaars',jaar:'26',basis:25,bodem:15,maand:15},
-  {id:'second',naam:'2e jaars',jaar:'25',basis:30,bodem:20,maand:18},
-  {id:'senior',naam:'3e–5e jaars',jaar:'24,23,22',basis:35,bodem:25,maand:21},
-  {id:'older',naam:'Ouder dan 5e jaars',jaar:'',basis:40,bodem:30,maand:30}],
+  {id:'first',naam:'1e jaars',jaar:'26',basis:25,bodem:15,mr:450},
+  {id:'second',naam:'2e jaars',jaar:'25',basis:30,bodem:20,mr:450},
+  {id:'senior',naam:'3e–5e jaars',jaar:'24,23,22',basis:35,bodem:25,mr:450},
+  {id:'older',naam:'Ouder dan 5e jaars',jaar:'',basis:40,bodem:30,mr:450}],
  commissie:'second',ondergrens:750,maxStart:50,minMaand:350,afronding:50,ruil:3,schorsing:1500,startDag:1,
+ strengheid:6,meenemen:true,gedrag:true,correctie:{goed:-2,redelijk:0,matig:1,slecht:2},
  opties:[{naam:'Minimum',vast:0,pct:0},{naam:'Ruimer',vast:250,pct:10},{naam:'Sneller',vast:500,pct:20}]};
 let R=JSON.parse(JSON.stringify(STD)),hist=[{wanneer:Date.now(),wie:'',why:'Overgenomen uit de bestaande rekentool'}];
-let store=null;
-
+let store=null,gedragCache=null;
 const up=(x,t)=>Math.ceil(Math.max(0,x)/(t||R.afronding))*(t||R.afronding);
 const num=id=>{const v=$(id).value;return v===''?NaN:Number(v);};
+function vulAan(N){N=Object.assign(JSON.parse(JSON.stringify(STD)),N||{});
+ N.groepen=(N.groepen||STD.groepen).map(g=>({...g,mr:g.mr==null?450:g.mr}));N.groepen.forEach(g=>delete g.maand);
+ N.correctie=Object.assign({},STD.correctie,N.correctie||{});if(N.strengheid==null)N.strengheid=STD.strengheid;if(N.meenemen==null)N.meenemen=true;if(N.gedrag==null)N.gedrag=true;return N;}
 function groep(nr,com,force){
  const p=String(nr).trim().slice(0,2);
  let g=force?R.groepen.find(x=>x.id===force):(R.groepen.find(x=>x.jaar.split(',').map(s=>s.trim()).filter(Boolean).includes(p))||R.groepen.find(x=>!x.jaar.trim())||R.groepen[R.groepen.length-1]);
  const c=com&&R.groepen.find(x=>x.id===R.commissie);
  if(c&&(c.basis<g.basis||c.bodem<g.bodem))g={...g,naam:g.naam+' · commissie',basis:Math.min(g.basis,c.basis),bodem:Math.min(g.bodem,c.bodem)};
  return g;}
+/* strengheid 1 (soepel) t/m 10 (streng) */
+const clampS=s=>Math.max(1,Math.min(10,Math.round(s)));
+const sPar=S=>({S,f:Math.round((0.6+0.1*(S-1))*100)/100,minNetto:25*S,maxLoop:Math.round(24-1.5*(S-1))});
+function gedragNu(){const nr=$('#nr').value.trim();if(!/^\d{5,6}$/.test(nr)||!window.Gedrag||!store)return null;
+ const D=store.get('ouderdom/laatste');if(!D)return null;
+ if(!gedragCache||gedragCache.datum!==D.datum)gedragCache={datum:D.datum,map:Gedrag.uitDoc(D)};
+ return Gedrag.bereken(gedragCache.map.get(nr)||null,{nr,grens:D.grens||R.schorsing,afspraken:store.list('afspraak/'),actie:store.get('actie/'+nr)});}
+function ctx(){const g=gedragNu(),corr=R.gedrag&&g&&!g.weinigData?(R.correctie[g.cat]||0):0;return {gedrag:g,corr,P:sPar(clampS((R.strengheid||6)+corr))};}
 const maxStart=t=>Math.floor(t*(R.maxStart??50)/100);
-function reqStartFor(t,g,m){const a=up(t*g.basis/100),h=up(t*g.bodem/100),gm=Math.max(R.minMaand,up(t*g.maand/100)),l=Math.max(m,R.minMaand);
- return Math.min(maxStart(t),Math.max(h,up(a-R.ruil*(l-gm))));}
+const mrNu=()=>R.meenemen?Math.max(0,num('#mr')||0):0;
+function deel(t,g,P){const a=up(t*g.basis*P.f/100),h=up(t*g.bodem*P.f/100),cap=maxStart(t);return {a:Math.min(a,cap),h:Math.min(h,cap),cap,target:Math.max(P.minNetto,(t-Math.min(a,cap))/P.maxLoop)};}
+function reqStartFor(t,g,m,P,mr){const {a,h,cap,target}=deel(t,g,P),n=m-mr;
+ if(m<R.minMaand||n<P.minNetto)return null;
+ return Math.min(cap,up(Math.max(h,t-P.maxLoop*n,a-R.ruil*(n-target))));}
+function reqMFor(t,g,s,P,mr){const {a,cap,target}=deel(t,g,P);
+ return Math.max(R.minMaand,up(mr+Math.max(P.minNetto,(t-s)/P.maxLoop,s<cap?target+(a-s)/R.ruil:0),10));}
 function calc(){
- const nr=$('#nr').value.trim(),t=num('#schuld'),s=num('#start'),m=num('#maand'),mr=num('#mr');
+ const nr=$('#nr').value.trim(),t=num('#schuld'),s=num('#start'),m=num('#maand'),mr=mrNu(),C=ctx(),P=C.P;
  const g=groep(nr,$('#com').checked,$('#grp').value);
- const out={g,t,s,m,mr,status:'incomplete',warn:[]};
+ const out={g,t,s,m,mr,C,P,status:'incomplete',warn:[]};
  if(!nr||isNaN(t)||isNaN(s)||isNaN(m)){out.title='Vul rekening, startbedrag en maandbedrag in';out.advice='Het oordeel, de afweging en het verloop verschijnen direct.';return out;}
  if(!/^\d{2}/.test(nr)||[t,s,m].some(v=>v<0)||t<=0){out.status='red';out.title='Invoer is niet geldig';out.advice='Controleer het debiteurennummer en gebruik alleen positieve bedragen.';return out;}
- const a=up(t*g.basis/100),h=up(t*g.bodem/100),gm=Math.max(R.minMaand,up(t*g.maand/100)),l=Math.max(m,R.minMaand),v=Math.max(s,h);
- out.reqS=reqStartFor(t,g,m);
- out.cap=maxStart(t);
- out.reqM=v>=out.cap?R.minMaand:Math.max(R.minMaand,up(gm+(a-v)/R.ruil));
- out.terms=m>0?Math.ceil(Math.max(0,t-s)/m):0;
- const ok=s>=out.reqS&&m>=out.reqM;
+ const D=deel(t,g,P),n=m-mr;out.n=n;out.h=D.h;out.cap=D.cap;
+ out.reqS=reqStartFor(t,g,m,P,mr);
+ if(out.reqS!=null&&m<reqMFor(t,g,D.cap,P,mr))out.reqS=null;
+ out.reqM=reqMFor(t,g,Math.max(s,D.h),P,mr);
+ out.terms=n>0?Math.ceil(Math.max(0,t-s)/n):Infinity;
+ const ok=s>=D.h&&m>=out.reqM;
  out.status=ok?'green':'orange';
  out.title=ok?'Regeling kan worden goedgekeurd':'Regeling moet worden aangepast';
- out.advice=ok?`Start met ${Q.format(s)} en betaal daarna ${Q.format(m)} per maand, tot de hele rekening is betaald.`:`Kies ${Q.format(out.reqS)} start bij ${Q.format(l)} per maand, of ${Q.format(out.reqM)} per maand bij ${Q.format(v)} start.`;
+ const alleen=R.meenemen?' Dat is het enige wat het lid per maand betaalt; nieuwe maandrekeningen worden erin meegenomen.':'';
+ out.advice=ok?`Start met ${Q.format(s)} en betaal daarna ${Q.format(m)} per maand, tot de hele rekening is betaald.${alleen}`
+  :out.reqS==null?`Het maandbedrag is te laag. Bij ${Q.format(Math.max(s,D.h))} start is minstens ${Q.format(out.reqM)} per maand nodig.`
+  :`Kies ${Q.format(out.reqS)} start bij ${Q.format(m)} per maand, of ${Q.format(out.reqM)} per maand bij ${Q.format(Math.max(s,D.h))} start.`;
  if(t<R.ondergrens){out.status='red';out.title='Geen afbetalingsregeling';out.advice=`De openstaande rekening ligt onder de ondergrens van ${Q.format(R.ondergrens)}.`;}
  else if(s>=t){out.status='red';out.title='Geen regeling nodig';out.advice='Het startbedrag dekt de volledige schuld.';}
  if(t>=R.schorsing)out.warn.push(['r',`Rekening boven ${Q.format(R.schorsing)}: dit lid valt onder de financiële schorsing.`]);
- if(!isNaN(mr)&&mr>0&&m>0)out.warn.push(['',`Totale maandlast voor het lid: ${Q.format(m+mr)} (regeling ${Q.format(m)} + gemiddelde rekening ${Q.format(mr)}).`]);
- if(out.reqS===out.cap&&t>=R.ondergrens)out.warn.push(['',`Het startbedrag is begrensd op ${R.maxStart??50}% van de rekening (${Q.format(out.cap)}): meer hoeft het lid nooit vooraf te betalen.`]);
- if(m>0&&m<R.minMaand)out.warn.push(['',`Maandbedrag onder het minimum van ${Q.format(R.minMaand)}: er wordt gerekend met ${Q.format(R.minMaand)}.`]);
+ if(R.meenemen&&m>0){if(n<=0)out.warn.push(['r',`Er komt per maand gemiddeld ${Q.format(mr)} bij. Met ${Q.format(m)} per maand groeit de schuld dus.`]);
+  else out.warn.push(['',`Er komt per maand gemiddeld ${Q.format(mr)} bij. Van de ${Q.format(m)} gaat ${Q.format(n)} per maand naar het afbouwen van de schuld.`]);}
+ if(out.reqS!=null&&out.reqS===D.cap&&t>=R.ondergrens)out.warn.push(['',`Het startbedrag is begrensd op ${R.maxStart??50}% van de rekening (${Q.format(D.cap)}). De rest moet uit het maandbedrag komen.`]);
+ if(m>0&&m<R.minMaand)out.warn.push(['',`Maandbedrag onder het minimum van ${Q.format(R.minMaand)}.`]);
  if($('#excOn').checked&&out.status==='orange'){out.status='green';out.exc=true;out.title='Goedgekeurd als uitzondering';out.advice=`Afwijking van de spelregels door de Quaestor${$('#excR').value.trim()?': '+$('#excR').value.trim():''}.`;}
- if(out.status==='green'){const n=new Date(),d0=new Date(n.getFullYear(),n.getMonth()+1,R.startDag);let rest=t;out.sched=[];
-  const p0=Math.min(s,rest);out.sched.push({f:'Startbetaling',d:d0,o:rest,p:p0,c:rest-p0});rest-=p0;
-  for(let i=1;rest>.001&&i<=120;i++){const p=Math.min(m,rest);out.sched.push({f:'Maand '+i,d:new Date(d0.getFullYear(),d0.getMonth()+i,R.startDag),o:rest,p,c:rest-p});rest-=p;}}
+ if(out.status==='green'){const nu=new Date(),d0=new Date(nu.getFullYear(),nu.getMonth()+1,R.startDag);let rest=t;out.sched=[];
+  const p0=Math.min(s,rest);out.sched.push({f:'Startbetaling',d:d0,o:rest,e:0,p:p0,c:rest-p0});rest-=p0;
+  for(let i=1;rest>.001&&i<=120;i++){const e=mr,p=Math.min(m,rest+e);out.sched.push({f:'Maand '+i,d:new Date(d0.getFullYear(),d0.getMonth()+i,R.startDag),o:rest,e,p,c:rest+e-p});rest=rest+e-p;if(n<=0)break;}}
  return out;}
 function opties(){const t=num('#schuld'),m=num('#maand'),nr=$('#nr').value.trim();
  if(isNaN(t)||isNaN(m)||m<=0||t<R.ondergrens||!/^\d{2}/.test(nr))return [];
- const g=groep(nr,$('#com').checked,$('#grp').value),p=reqStartFor(t,g,m),l=Math.max(m,R.minMaand),cap=Math.max(p,Math.min(maxStart(t),t-R.afronding));
- const seen=new Set();return R.opties.map(o=>({naam:o.naam,bedrag:Math.min(cap,up(p+(o.vast||o.pct?Math.max(o.vast,up(t*o.pct/100)):0)))}))
-  .filter(o=>o.bedrag<t&&!seen.has(o.bedrag)&&seen.add(o.bedrag)).map(o=>({...o,terms:Math.ceil((t-o.bedrag)/l)}));}
+ const P=ctx().P,mr=mrNu(),g=groep(nr,$('#com').checked,$('#grp').value),p=reqStartFor(t,g,m,P,mr);if(p==null)return [];
+ const cap=Math.max(p,Math.min(maxStart(t),t-R.afronding)),n=m-mr,seen=new Set();
+ return R.opties.map(o=>({naam:o.naam,bedrag:Math.min(cap,up(p+(o.vast||o.pct?Math.max(o.vast,up(t*o.pct/100)):0)))}))
+  .filter(o=>o.bedrag<t&&!seen.has(o.bedrag)&&seen.add(o.bedrag)).map(o=>({...o,terms:n>0?Math.ceil((t-o.bedrag)/n):Infinity}));}
 
 let last=null;
 function render(){
  const o=calc();last=o;
  const B={incomplete:['','Onvolledig'],green:['green',o.exc?'Groen · uitzondering':'Groen · akkoord'],orange:['orange','Oranje · aanpassen'],red:['red','Rood · geen regeling']}[o.status];
  $('#badge').className='badge '+B[0];$('#badge span').textContent=B[1];$('#rT').textContent=o.title;$('#rA').textContent=o.advice;
- $('#kG').textContent=o.status==='incomplete'&&!$('#nr').value?'–':o.g.naam;$('#kS').textContent=o.reqS!=null?Q.format(o.reqS):'–';$('#kM').textContent=o.reqM!=null?Q.format(o.reqM):'–';$('#kT').textContent=o.terms?`± ${o.terms} ${o.terms===1?'maand':'maanden'}`:'–';
+ $('#kG').textContent=o.status==='incomplete'&&!$('#nr').value?'–':o.g.naam;$('#kS').textContent=o.reqS!=null?Q.format(o.reqS):(o.status==='incomplete'?'–':'n.v.t.');$('#kM').textContent=o.reqM!=null?Q.format(o.reqM):'–';$('#kT').textContent=o.terms===Infinity?'geen einde':o.terms?`± ${o.terms} ${o.terms===1?'maand':'maanden'}`:'–';
  $('#warn').innerHTML=o.warn.map(w=>`<div class="${w[0]}">${esc(w[1])}</div>`).join('');
  const ops=opties(),s=num('#start');
- $('#optLbl').textContent=ops.length?`Startbedragopties bij ${Q.format(Math.max(num('#maand'),R.minMaand))} per maand · klik om over te nemen`:'Startbedragopties verschijnen na invoer van debiteurennummer, schuld en maandbedrag';
- $('#opts').innerHTML=ops.map((x,i)=>`<button class="op${x.bedrag===s?' on':''}" data-start="${x.bedrag}"><span>${esc(x.naam)}${i===0?' · laagste geldige':''}</span><strong>${Q.format(x.bedrag)}</strong><small>± ${x.terms} ${x.terms===1?'maand':'maanden'}</small></button>`).join('');
- if(o.sched){const last=o.sched[o.sched.length-1];$('#sSub').textContent=`als er niets bij de rekening komt · betaald rond ${DF.format(last.d)}`;
-  $('#sched').innerHTML=`<div class="sc"><table><thead><tr><th>Betaling</th><th>Uiterlijk</th><th>Beginsaldo</th><th>Betaling</th><th>Eindsaldo</th></tr></thead><tbody>${o.sched.map(r=>`<tr><td>${r.f}</td><td>${DF.format(r.d)}</td><td>${Q.format(r.o)}</td><td>${Q.format(r.p)}</td><td>${Q.format(r.c)}</td></tr>`).join('')}</tbody></table></div>`;}
+ $('#optLbl').textContent=ops.length?`Startbedragopties bij ${Q.format(num('#maand'))} per maand · klik om over te nemen`:'Startbedragopties verschijnen na invoer van debiteurennummer, schuld en maandbedrag';
+ $('#opts').innerHTML=ops.map((x,i)=>`<button class="op${x.bedrag===s?' on':''}" data-start="${x.bedrag}"><span>${esc(x.naam)}${i===0?' · laagste geldige':''}</span><strong>${Q.format(x.bedrag)}</strong><small>${x.terms===Infinity?'geen einde':`± ${x.terms} ${x.terms===1?'maand':'maanden'}`}</small></button>`).join('');
+ if(o.sched){const last=o.sched[o.sched.length-1],e=R.meenemen&&o.mr>0;$('#sSub').textContent=last.c>.5?'de schuld daalt niet: verhoog het maandbedrag':(e?`met ${Q.format(o.mr)} nieuwe rekening per maand`:'als er niets bij de rekening komt')+` · betaald rond ${DF.format(last.d)}`;
+  $('#sched').innerHTML=`<div class="sc"><table><thead><tr><th>Betaling</th><th>Uiterlijk</th><th>Beginsaldo</th>${e?'<th>Erbij</th>':''}<th>Betaling</th><th>Eindsaldo</th></tr></thead><tbody>${o.sched.map(r=>`<tr><td>${r.f}</td><td>${DF.format(r.d)}</td><td>${Q.format(r.o)}</td>${e?`<td>${r.e?'+ '+Q.format(r.e):''}</td>`:''}<td>${Q.format(r.p)}</td><td>${Q.format(r.c)}</td></tr>`).join('')}</tbody></table></div>`;}
  else{$('#sSub').textContent='';$('#sched').innerHTML=`<div class="empty">${o.status==='orange'?'Pas de regeling aan, of kies een startbedragoptie.':'Het verloop verschijnt bij een goedgekeurde regeling.'}</div>`;}
  $('#toAfspr').disabled=$('#toMail').disabled=$('#copy').disabled=!o.sched;
  $('#comHint').textContent=`startbedrag hooguit dat van ${(R.groepen.find(g=>g.id===R.commissie)||{}).naam||'–'}`;
  const gs=$('#grp'),cur=gs.value;gs.innerHTML='<option value="">Automatisch'+(o.g&&!cur&&$('#nr').value?` (${esc(o.g.naam)})`:'')+'</option>'+R.groepen.map(g=>`<option value="${g.id}"${g.id===cur?' selected':''}>${esc(g.naam)}</option>`).join('');
  const p=R.groepen.map(g=>g.jaar).filter(Boolean).join(' / ');$('#nrHint').textContent=`Jaarlagen: ${p}`;
  $('#ver').textContent=`spelregels van ${DF.format(new Date(hist[hist.length-1].wanneer))}`;
+ toonQ(o);mrHint();
  draw(o);}
+function toonQ(o){const C=o.C||ctx(),g=C.gedrag,P=C.P;
+ $('#qSum').textContent=g?`Quaestor · betaalgedrag ${g.catNaam.toLowerCase()}${C.corr?` · ${C.corr>0?'strenger':'soepeler'}`:''}`:'Quaestor · betaalgedrag en strengheid';
+ $('#qBody').innerHTML=`${g?`<div class="qg"><span class="qs g-${g.cat}">${g.score}</span><div><b>Betaalgedrag: ${g.catNaam}</b><small>${g.weinigData?'Nog weinig gegevens: telt niet mee voor de strengheid.':R.gedrag?(C.corr?`Daarom ${Math.abs(C.corr)} ${Math.abs(C.corr)===1?'stap':'stappen'} ${C.corr>0?'strenger':'soepeler'} dan de schuif.`:'Geen aanpassing op de schuif.'):'Betaalgedrag weegt niet mee (spelregels).'}</small></div></div>
+  <div class="qr">${g.redenen.slice(0,6).map(r=>`<div><span>${esc(r.t)}</span><span class="${r.pt<0?'pt-min':r.pt>0?'pt-plus':''}">${r.pt>0?'+':''}${r.pt||''}</span></div>`).join('')}</div>
+  <a href="ouderdom.html" class="lbl" style="color:var(--rood)">Volledig profiel in de Ouderdomsanalyse</a>`:`<p class="lbl" style="margin:0">${$('#nr').value.trim()?'Dit lid staat niet in de bewaarde ouderdomsanalyse, of die is nog niet geladen.':'Vul een debiteurennummer in.'}</p>`}
+  <div class="qp"><div><span>Strengheid</span><b>${P.S} / 10</b></div><div><span>Startbedrag</span><b>× ${String(P.f).replace('.',',')}</b></div><div><span>Min. aflossing</span><b>${Q.format(P.minNetto)}/mnd</b></div><div><span>Max. looptijd</span><b>${P.maxLoop} mnd</b></div></div>`;}
+let mrHand=false;
+function mrHint(){const el=$('#mrHint'),wrap=$('#mrWrap');wrap.hidden=!R.meenemen;if(!R.meenemen)return;
+ const nr=$('#nr').value.trim(),g=gedragNu(),gr=/^\d{2}/.test(nr)?groep(nr,false,$('#grp').value):null;
+ if(!mrHand){const v=g&&g.mr?g.mr:gr?gr.mr:'';if(String($('#mr').value)!==String(v)){$('#mr').value=v;}}
+ el.textContent=mrHand?'Zelf ingevuld':g&&g.mr?'Geschat uit de ouderdomsanalyse van dit lid':gr?`Standaard voor ${gr.naam}`:'Komt er elke maand bij de rekening';}
 
 /* afwegingslijn */
 const svg=$('#svg');
 function draw(o){const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
  const t=num('#schuld'),nr=$('#nr').value.trim();
  if(isNaN(t)||t<R.ondergrens||!/^\d{2}/.test(nr)){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#7a625c" font-size="14" text-anchor="middle">Vul debiteurennummer en rekening in</text>`;$('#aSub').textContent='';return;}
- const g=o.g,lo=R.minMaand,floorS=reqStartFor(t,g,t);let flat=lo;while(flat<t&&reqStartFor(t,g,flat)>floorS)flat+=R.afronding;
+ const g=o.g,P=(o.C||ctx()).P,mr=mrNu(),rq=m=>reqStartFor(t,g,m,P,mr),lo=Math.max(R.minMaand,up(mr+P.minNetto)),floorS=rq(lo+t)??0;let flat=lo;while(flat<lo+t&&(rq(flat)??Infinity)>floorS)flat+=R.afronding;
  const hi=Math.max(lo+R.afronding*4,up((flat-lo)*1.6+lo),up((num('#maand')||0)*1.15));
- const pts=[];for(let m=lo;m<=hi;m+=R.afronding)pts.push([m,reqStartFor(t,g,m)]);
+ const pts=[];for(let m=lo;m<=hi;m+=R.afronding){const v=rq(m);if(v!=null&&m>=reqMFor(t,g,v,P,mr)-.01)pts.push([m,v]);}
+ if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#7a625c" font-size="14" text-anchor="middle">Geen geldige combinatie in dit bereik</text>`;return;}
  const L=W<520?44:62,Rm=16,T=14,Bm=36,maxY=Math.max(...pts.map(p=>p[1]),num('#start')||0,1);
  const x=m=>L+(m-lo)/(hi-lo||1)*(W-L-Rm),y=v=>T+(1-v/maxY)*(H-T-Bm);
  let h='';const ticks=4;for(let i=0;i<=ticks;i++){const v=maxY*i/ticks;h+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(42,20,17,.12)"/><text x="${L-8}" y="${y(v)+4}" fill="#7a625c" font-size="12" text-anchor="end">${W<520?Math.round(v/100)/10+'k':Q.format(v)}</text>`;}
  const st=up((hi-lo)/(W<520?3:5));for(let m=lo;m<=hi+.1;m+=st){h+=`<text x="${x(m)}" y="${H-12}" fill="#7a625c" font-size="12" text-anchor="${m===lo?'start':m+st>hi+.1&&x(m)>W-40?'end':'middle'}">${Q.format(m)}</text>`;}
  const cs=maxStart(t);if(cs<=maxY)h+=`<line x1="${L}" x2="${W-Rm}" y1="${y(cs)}" y2="${y(cs)}" stroke="#c99a4b" stroke-dasharray="5 5"/><text x="${W-Rm}" y="${y(cs)-6}" fill="#9b6f2a" font-size="12" text-anchor="end">max. ${R.maxStart??50}% = ${Q.format(cs)}</text>`;
  const area=`M${x(pts[0][0])},${y(pts[0][1])} `+pts.slice(1).map(p=>`L${x(p[0])},${y(p[1])}`).join(' ');
- h+=`<path d="${area} L${x(hi)},${y(0)} L${x(lo)},${y(0)} Z" fill="rgba(138,16,2,.07)"/><path d="${area}" fill="none" stroke="#8a1002" stroke-width="2"/>`;
+ h+=`<path d="${area} L${x(pts[pts.length-1][0])},${y(0)} L${x(pts[0][0])},${y(0)} Z" fill="rgba(138,16,2,.07)"/><path d="${area}" fill="none" stroke="#8a1002" stroke-width="2"/>`;
  const m=num('#maand'),s=num('#start');
  if(!isNaN(m)&&!isNaN(s)&&m>0){const cx=x(Math.min(Math.max(m,lo),hi)),cy=y(Math.min(s,maxY)),c=o.status==='green'?'#2f8a5a':'#b7700f';
   h+=`<circle cx="${cx}" cy="${cy}" r="7" fill="${c}" stroke="#fff" stroke-width="2"/><text x="${cx+(cx>W-140?-12:12)}" y="${cy-12<16?cy+22:cy-12}" fill="${c}" font-size="13" text-anchor="${cx>W-140?'end':'start'}">jouw voorstel</text>`;}
@@ -284,14 +338,21 @@ new ResizeObserver(()=>draw(last||calc())).observe(svg);
 
 /* spelregels */
 function openRules(){
- $('#rG').innerHTML=R.groepen.map((g,i)=>`<tr><td><input data-g="${i}" data-k="naam" value="${esc(g.naam)}" aria-label="Naam"></td><td><input data-g="${i}" data-k="jaar" value="${esc(g.jaar)}" aria-label="Jaarlagen" placeholder="rest"></td>${['basis','bodem','maand'].map(k=>`<td><input type="number" step="0.5" min="0" data-g="${i}" data-k="${k}" value="${g[k]}" aria-label="${k}"></td>`).join('')}</tr>`).join('');
+ $('#rG').innerHTML=R.groepen.map((g,i)=>`<tr><td><input data-g="${i}" data-k="naam" value="${esc(g.naam)}" aria-label="Naam"></td><td><input data-g="${i}" data-k="jaar" value="${esc(g.jaar)}" aria-label="Jaarlagen" placeholder="rest"></td>${['basis','bodem','mr'].map(k=>`<td><input type="number" step="${k==='mr'?10:0.5}" min="0" data-g="${i}" data-k="${k}" value="${g[k]}" aria-label="${k}"></td>`).join('')}</tr>`).join('');
  const C=[['ondergrens','Ondergrens rekening (€)'],['maxStart','Maximaal startbedrag (% van de rekening)'],['minMaand','Minimaal maandbedrag (€)'],['afronding','Afronden op (€)'],['ruil','Ruilfactor'],['schorsing','Schorsingsgrens (€)'],['startDag','Dag van de maand voor betalingen']];
  $('#rC').innerHTML=C.map(([k,l])=>`<label class="f">${l}<span class="box"><input type="number" min="0" data-c="${k}" value="${R[k]}"></span></label>`).join('')+`<label class="f">Recente commissie: startbedrag van<span class="box"><select data-c="commissie">${R.groepen.map(g=>`<option value="${g.id}"${g.id===R.commissie?' selected':''}>${esc(g.naam)}</option>`).join('')}</select></span></label>`;
  $('#rO').innerHTML=R.opties.map((o,i)=>`<div class="f">${esc(o.naam)}<div class="g2"><span class="box"><b>€</b><input type="number" min="0" data-o="${i}" data-k="vast" value="${o.vast}" aria-label="Vast bedrag"></span><span class="box"><input type="number" min="0" data-o="${i}" data-k="pct" value="${o.pct}" aria-label="Percentage"><b style="margin:0 0 0 4px">%</b></span></div></div>`).join('');
+ $('#rS').value=R.strengheid;$('#rMee').checked=!!R.meenemen;$('#rGed').checked=!!R.gedrag;
+ $('#rCor').innerHTML=Gedrag.CAT.map(c=>`<label class="f">${c.naam}<span class="box"><input type="number" min="-5" max="5" step="1" data-cor="${c.id}" value="${R.correctie[c.id]||0}"></span></label>`).join('');toonS();
  $('#rHist').innerHTML=hist.slice().reverse().map(x=>`<div>${DF.format(new Date(x.wanneer))} · ${esc(x.why||'zonder reden')}</div>`).join('');
  $('#rErr').textContent='';$('#rWhy').value='';$('#rules').hidden=false;}
-function readRules(){const N=JSON.parse(JSON.stringify(R));
+function toonS(){const S=Number($('#rS').value),P=sPar(S);$('#rSv').textContent=S+' / 10';
+ const t=2500,a=up(t*25*P.f/100);$('#rSp').innerHTML=`<div><span>Startbedrag</span><b>× ${String(P.f).replace('.',',')}</b></div><div><span>Min. aflossing</span><b>${Q.format(P.minNetto)}/mnd</b></div><div><span>Max. looptijd</span><b>${P.maxLoop} mnd</b></div><div><span>Voorbeeld 1e jaars, € 2.500</span><b>${Q.format(Math.min(a,1250))} start</b></div>`;}
+$('#rS').addEventListener('input',toonS);
+function readRules(){const N=JSON.parse(JSON.stringify(R));N.strengheid=Number($('#rS').value);N.meenemen=$('#rMee').checked;N.gedrag=$('#rGed').checked;
+ document.querySelectorAll('[data-cor]').forEach(i=>N.correctie[i.dataset.cor]=Math.round(Number(i.value)||0));
  document.querySelectorAll('#rG input').forEach(i=>{const g=N.groepen[+i.dataset.g],k=i.dataset.k;g[k]=(k==='naam'||k==='jaar')?i.value.trim():Number(i.value);});
+ if(N.groepen.some(g=>!(g.mr>=0)))return {N,e:['maandrekening per groep moet 0 of meer zijn']};
  document.querySelectorAll('[data-c]').forEach(i=>N[i.dataset.c]=i.dataset.c==='commissie'?i.value:Number(i.value));
  document.querySelectorAll('[data-o]').forEach(i=>N.opties[+i.dataset.o][i.dataset.k]=Number(i.value));
  const e=[];N.groepen.forEach(g=>{if(!g.naam)e.push('elke groep heeft een naam nodig');if(g.bodem>g.basis)e.push(`${g.naam}: bodem mag niet hoger zijn dan start`);});
@@ -303,7 +364,7 @@ function readRules(){const N=JSON.parse(JSON.stringify(R));
 function save(N,why){R=N;hist.push({wanneer:Date.now(),why});if(store)store.set('reken/regels',{R,hist},0);render();}
 $('#openRules').addEventListener('click',openRules);
 $('#rSave').addEventListener('click',()=>{const {N,e}=readRules();if(e.length){$('#rErr').textContent=e[0];return;}if(!$('#rWhy').value.trim()){$('#rErr').textContent='Vul een reden in';$('#rWhy').focus();return;}save(N,$('#rWhy').value.trim());$('#rules').hidden=true;toast('Spelregels opgeslagen');});
-$('#rReset').addEventListener('click',()=>{const b=$('#rReset');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker? Klik nogmaals';return;}delete b.dataset.sure;b.textContent='Standaardregels terugzetten';save(JSON.parse(JSON.stringify(STD)),'Standaardregels teruggezet');openRules();toast('Standaardregels teruggezet');});
+$('#rReset').addEventListener('click',()=>{const b=$('#rReset');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker? Klik nogmaals';return;}delete b.dataset.sure;b.textContent='Standaardregels terugzetten';save(vulAan({}),'Standaardregels teruggezet');openRules();toast('Standaardregels teruggezet');});
 $('#shift').addEventListener('click',()=>{document.querySelectorAll('#rG input[data-k=jaar]').forEach((i,k,all)=>{i.value=i.value.split(',').map(s=>s.trim()).filter(Boolean).map(p=>String((+p+1)%100).padStart(2,'0')).join(',');});
  const ins=[...document.querySelectorAll('#rG input[data-k=jaar]')];const restIdx=ins.findIndex(i=>!i.value);const lastSen=ins[restIdx-1];
  if(lastSen){const vals=lastSen.value.split(',').filter(Boolean);vals.pop();lastSen.value=vals.join(',');}
@@ -313,23 +374,26 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#rules').hidden=t
 $('#rules').addEventListener('click',e=>{if(e.target.id==='rules')$('#rules').hidden=true;});
 
 /* acties */
+$('#mr').addEventListener('input',()=>{mrHand=$('#mr').value!=='';});
+$('#nr').addEventListener('input',()=>{if(!$('#mr').value)mrHand=false;});
 document.querySelectorAll('.inp input,.inp select,#exc input').forEach(i=>i.addEventListener('input',render));
-$('#clear').addEventListener('click',()=>{document.querySelectorAll('.inp input,#exc input').forEach(i=>i.type==='checkbox'?i.checked=false:i.value='');$('#grp').value='';render();});
+{const u=new URLSearchParams(location.search);if(u.get('nr'))$('#nr').value=u.get('nr');if(u.get('naam'))$('#naam').value=u.get('naam');if(u.get('schuld'))$('#schuld').value=u.get('schuld');}
+$('#clear').addEventListener('click',()=>{mrHand=false;document.querySelectorAll('.inp input,#exc input').forEach(i=>i.type==='checkbox'?i.checked=false:i.value='');$('#grp').value='';render();});
 const schedText=()=>last.sched.map(r=>`${r.f}\t${DF.format(r.d)}\t${Q.format(r.p)}`).join('\n');
 $('#copy').addEventListener('click',async()=>{if(!last.sched)return;try{await navigator.clipboard.writeText(schedText());toast('Schema gekopieerd');}catch(e){toast('Kopiëren lukte niet');}});
 $('#print').addEventListener('click',()=>window.print());
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 $('#toAfspr').addEventListener('click',async()=>{if(!last.sched||!store)return;const naam=$('#naam').value.trim();if(!naam){toast('Vul eerst de naam van het lid in');$('#naam').focus();return;}
  const nr=$('#nr').value.trim(),vn=naam.split(/\s+/)[0],base=Date.now().toString(36),exc=last.exc?' · uitzondering: '+($('#excR').value.trim()||'zonder reden'):'';
- const r0=last.sched[0],ops=[{op:'set',pad:'afspraak/'+base+'s',data:{lid:naam,voornaam:vn,nr,bedrag:Math.round(r0.p*100)/100,openstaand:Math.round(last.t*100)/100,datum:isoD(r0.d),soort:'Afbetalingsregeling',notitie:`Startbedrag van de regeling · daarna ${Q.format(last.m)} per maand tot de rekening volledig is betaald · rekening bij start ${Q.format(last.t)}${exc}`,status:'open',keer:0,gemaakt:isoD(new Date())}}];
+ const r0=last.sched[0],ops=[{op:'set',pad:'afspraak/'+base+'s',data:{lid:naam,voornaam:vn,nr,bedrag:Math.round(r0.p*100)/100,openstaand:Math.round(last.t*100)/100,datum:isoD(r0.d),soort:'Afbetalingsregeling',notitie:`Startbedrag van de regeling · daarna ${Q.format(last.m)} per maand (het enige wat het lid per maand betaalt) tot de rekening volledig is betaald · rekening bij start ${Q.format(last.t)}${R.meenemen?` · gem. maandrekening ${Q.format(last.mr)}`:''} · strengheid ${last.P.S}/10${exc}`,status:'open',keer:0,gemaakt:isoD(new Date())}}];
  const b=$('#toAfspr');b.disabled=true;try{await store.batch(ops);toast(`Startbedrag van ${Q.format(r0.p)} op ${DF.format(r0.d)} in je afspraken gezet`);}catch(e){toast('Opslaan lukte niet: '+e.message);}b.disabled=false;});
 $('#toMail').addEventListener('click',()=>{if(!last.sched)return;const naam=$('#naam').value.trim();
  const r0=last.sched[0],r1=last.sched[1];
- const extra=`Afbetalingsregeling goedgekeurd${last.exc?' (als uitzondering)':''} voor debiteur ${$('#nr').value.trim()}. De rekening staat nu op ${Q.format(last.t)}. Het lid betaalt een startbedrag van ${Q.format(r0.p)} uiterlijk ${DF.format(r0.d)}. Daarna betaalt het lid iedere maand een vast bedrag van ${Q.format(last.m)}${r1?`, voor het eerst uiterlijk ${DF.format(r1.d)}`:''}, tot de volledige rekening is betaald. Nieuwe consumpties komen op dezelfde rekening en worden met het vaste maandbedrag mee afbetaald. Noem geen aantal termijnen. Noem art. 4.2.7: met een regeling geen boetes en toegang tot de Sociëteit, zolang de afspraken worden nagekomen. Bij een gemiste betaling volgt een laatste waarschuwing.`;
+ const extra=`Afbetalingsregeling goedgekeurd${last.exc?' (als uitzondering)':''} voor debiteur ${$('#nr').value.trim()}. De rekening staat nu op ${Q.format(last.t)}. Het lid betaalt een startbedrag van ${Q.format(r0.p)} uiterlijk ${DF.format(r0.d)}. Daarna betaalt het lid iedere maand een vast bedrag van ${Q.format(last.m)}${r1?`, voor het eerst uiterlijk ${DF.format(r1.d)}`:''}, tot de volledige rekening is betaald. Het vaste maandbedrag is het enige wat het lid per maand betaalt: de nieuwe maandrekeningen komen op dezelfde rekening en worden binnen de regeling meegenomen, dus het lid betaalt die niet apart. Noem geen aantal termijnen en geen looptijd. Noem art. 4.2.7: met een regeling geen boetes en toegang tot de Sociëteit, zolang de afspraken worden nagekomen. Bij een gemiste betaling volgt een laatste waarschuwing.`;
  try{localStorage.setItem('kluis_prefill',JSON.stringify({soort:'Afbetalingsregeling',voornaam:naam.split(/\s+/)[0],extra}));}catch(e){}location.href='index.html#schrijftafel';});
 render();
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
- store=Kluis.Store('reken/');store.on(p=>{if(p[0]==='!'){toast('Geen verbinding met de server');return;}const d=store.get('reken/regels');if(d&&d.R&&!store.isDirty('reken/regels')){R={...JSON.parse(JSON.stringify(STD)),...d.R};if(R.maxStart==null)R.maxStart=STD.maxStart;hist=d.hist||hist;render();}});
+ store=Kluis.Store(['reken/','ouderdom/laatste','afspraak/','actie/']);store.on(p=>{if(p[0]==='!'){toast('Geen verbinding met de server');return;}const d=store.get('reken/regels');if(d&&d.R&&!store.isDirty('reken/regels')){R=vulAan(d.R);hist=d.hist||hist;render();}else if(p[0]==='*'||p.some(x=>/^(ouderdom|afspraak|actie)\//.test(x)))render();});
  await store.start();})();
 }
 </script>
