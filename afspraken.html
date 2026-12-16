@@ -118,7 +118,17 @@ $('#q').addEventListener('input',render);
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
  store=Kluis.Store('afspraak/',{onFout:e=>toast('Opslaan lukte niet: '+e.message)});
  store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#noteT').textContent='Geen verbinding met de server: '+store.fout;return;}$('#note').hidden=true;if($('#dlg').hidden)render();});
- await store.start();})();
+ await store.start();vooraf();})();
+function vooraf(){const u=new URLSearchParams(location.search);if(u.get('nieuw')!=='1')return;
+ history.replaceState(null,'',location.pathname);open();
+ const zet=(id,v)=>{if(v!=null&&v!=='')$(id).value=v;};
+ zet('#fLid',u.get('lid'));zet('#fNr',u.get('nr'));zet('#fOpen',u.get('open'));zet('#fBedrag',u.get('bedrag'));zet('#fNot',u.get('notitie'));
+ $('#fVn').value=u.get('vn')||'';$('#fVn').dataset.touched=1;
+ const s=u.get('soort');if(s){if(![...$('#fSoort').options].some(o=>o.value===s))$('#fSoort').add(new Option(s));$('#fSoort').value=s;soortUI();}
+ const bestaand=store.list('afspraak/').filter(a=>String(a.nr||'').trim()===u.get('nr')&&a.status==='open');
+ $('#fErr').textContent=bestaand.length?`Let op: dit lid heeft al ${bestaand.length} open ${bestaand.length===1?'afspraak':'afspraken'}.`:'';
+ (u.get('vn')?$('#fBedrag'):$('#fVn')).focus();
+ toast(`Gegevens van ${u.get('lid')||u.get('nr')} ingevuld. Vul bedrag en datum in.`);}
 }
 </script>
 </body>
