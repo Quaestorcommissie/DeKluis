@@ -74,7 +74,7 @@
   function som(store, nr, peil) { return Math.round(lijst(store, nr, peil).reduce((t, b) => t + (Number(b.bedrag) || 0), 0) * 100) / 100; }
   function nieuw(store, d) {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    store.set('betaling/' + id, { nr: String(d.nr), naam: d.naam || '', bedrag: Math.round(Number(d.bedrag) * 100) / 100, datum: d.datum, waar: d.waar || 'Zaalavond', notitie: d.notitie || '', peil: d.peil, gemaakt: Date.now() }, 0);
+    store.set('betaling/' + id, { nr: String(d.nr), naam: d.naam || '', bedrag: Math.round(Number(d.bedrag) * 100) / 100, datum: d.datum, waar: d.waar || 'Zaalavond', notitie: d.notitie || '', peil: d.peil, door: d.door || '', gemaakt: Date.now() }, 0);
     return id;
   }
   window.Betaling = { WAAR, lijst, som, nieuw };

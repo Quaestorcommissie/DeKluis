@@ -587,7 +587,7 @@ function sync(){
 function setSave(s){const e=$('#save');e.className='save'+(s==='fout'?' err':'');e.textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen: '+(store&&store.fout||''):'✓ Opgeslagen';}
 async function start(){
   renderForm();drawPreview();renderStats();
-  rol=await Kluis.ingelogd();canPrices=rol==='beheer';
+  rol=await Kluis.ingelogd();if(rol==='zaal'){location.href='zaal.html';return;}canPrices=rol==='beheer';
   document.body.classList.toggle('avond',rol!=='beheer');document.body.classList.toggle('ro',!canPrices);
   $('#rolTxt').textContent=rol==='beheer'?'Je bent ingelogd als beheer (Quaestor Commissie).':'Je bent ingelogd als bediende. Je kunt groepen invullen en bonnen maken; prijzen en archief beheert de Quaestor Commissie.';
   store=Kluis.Store('reu/',{interval:4000,onStatus:setSave,onFout:e=>toast('Opslaan lukte niet: '+e.message)});

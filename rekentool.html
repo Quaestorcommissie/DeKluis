@@ -392,7 +392,7 @@ $('#toMail').addEventListener('click',()=>{if(!last.sched)return;const naam=$('#
  const extra=`Afbetalingsregeling goedgekeurd${last.exc?' (als uitzondering)':''} voor debiteur ${$('#nr').value.trim()}. De rekening staat nu op ${Q.format(last.t)}. Het lid betaalt een startbedrag van ${Q.format(r0.p)} uiterlijk ${DF.format(r0.d)}. Daarna betaalt het lid iedere maand een vast bedrag van ${Q.format(last.m)}${r1?`, voor het eerst uiterlijk ${DF.format(r1.d)}`:''}, tot de volledige rekening is betaald. Het vaste maandbedrag is het enige wat het lid per maand betaalt: de nieuwe maandrekeningen komen op dezelfde rekening en worden binnen de regeling meegenomen, dus het lid betaalt die niet apart. Noem geen aantal termijnen en geen looptijd. Noem art. 4.2.7: met een regeling geen boetes en toegang tot de Sociëteit, zolang de afspraken worden nagekomen. Bij een gemiste betaling volgt een laatste waarschuwing.`;
  try{localStorage.setItem('kluis_prefill',JSON.stringify({soort:'Afbetalingsregeling',voornaam:naam.split(/\s+/)[0],extra}));}catch(e){}location.href='index.html#schrijftafel';});
 render();
-(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
+(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=rol==='zaal'?'zaal.html':'reunistenavond.html';return;}
  store=Kluis.Store(['reken/','ouderdom/laatste','afspraak/','actie/']);store.on(p=>{if(p[0]==='!'){toast('Geen verbinding met de server');return;}const d=store.get('reken/regels');if(d&&d.R&&!store.isDirty('reken/regels')){R=vulAan(d.R);hist=d.hist||hist;render();}else if(p[0]==='*'||p.some(x=>/^(ouderdom|afspraak|actie)\//.test(x)))render();});
  await store.start();})();
 }

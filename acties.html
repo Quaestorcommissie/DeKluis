@@ -204,7 +204,7 @@ $('#dlBel').addEventListener('click',async()=>{
  l.forEach(i=>{const r=ws.addRow([SOORT[i.s][0],i.naam,Number(i.nr)||i.nr,i.ac.tel||'',i.saldo,(([y,m,d])=>new Date(Date.UTC(y,m-1,d)))(i.sinds.split('-').map(Number)),i.reden.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&quot;/g,'"')]);r.getCell(5).numFmt='€ #,##0.00';r.getCell(6).numFmt='dd-mm-yyyy';r.getCell(7).alignment={wrapText:true,vertical:'top'};});
  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Bellijst geschorsten ${today()}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('Bellijst gedownload');});
 
-(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
+(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=rol==='zaal'?'zaal.html':'reunistenavond.html';return;}
  store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','betaling/','hub/acties'],{onStatus:t=>$('#bijgewerkt').textContent={opslaan:'Opslaan…',fout:'Niet opgeslagen, probeert opnieuw',ok:'✓ Opgeslagen'}[t]||''});
  store.on(()=>{if(store.geladen&&$('#ov').hidden)bereken();});await store.start();bereken();})();
 }

@@ -553,7 +553,7 @@ function toonLid(nr){
   <div><h4>Contact en acties (${log.length})</h4><div class="rd2">${log.slice(0,8).map(l=>`<div><span>${DK.format(pd(l.datum))} · ${esc(l.t)}</span><span class="lbl">${esc(l.notitie||'')}</span></div>`).join('')||'<div><span class="lbl">Nog niets vastgelegd</span></div>'}</div></div>
  </div>
  <div class="lk-twee"><div style="grid-column:1/-1"><h4>Tussentijdse afbetalingen ${betSom?`(${E.format(betSom)})`:''}</h4>
-  ${actueel?`<div class="rd2">${bets.map(b=>`<div><span>${DK.format(pd(b.datum))} · ${esc(b.waar||'')}${b.notitie?' · '+esc(b.notitie):''}</span><span>${E.format(Number(b.bedrag)||0)} <button class="linkje" data-betweg="${esc(b._pad)}" aria-label="Afbetaling verwijderen" style="margin-left:8px;color:var(--mut)">verwijderen</button></span></div>`).join('')}</div>
+  ${actueel?`<div class="rd2">${bets.map(b=>`<div><span>${DK.format(pd(b.datum))} · ${esc(b.waar||'')}${b.notitie?' · '+esc(b.notitie):''}${b.door?' · door '+esc(b.door):''}</span><span>${E.format(Number(b.bedrag)||0)} <button class="linkje" data-betweg="${esc(b._pad)}" aria-label="Afbetaling verwijderen" style="margin-left:8px;color:var(--mut)">verwijderen</button></span></div>`).join('')}</div>
   <form class="betform" data-betnr="${esc(nr)}" data-betnaam="${esc(naam)}"><label>Bedrag (€)<input name="bedrag" type="number" min="0.01" step="0.01" required placeholder="250"></label><label>Datum<input name="datum" type="date" required value="${iso(new Date())}"></label><label>Waar<select name="waar">${Betaling.WAAR.map(w=>`<option>${w}</option>`).join('')}</select></label><label class="breed">Notitie<input name="notitie" placeholder="Afbetaald aan de bar" autocomplete="off"></label><button class="btn pri" type="submit">Afbetaling registreren</button></form>
   <p class="lbl" style="margin:8px 0 0">Telt mee tot de volgende ouderdomsanalyse; die geeft de echte stand en dan vervallen deze afbetalingen.</p>`
   :'<p class="lbl" style="margin:0">Je bekijkt een oudere analyse. Afbetalingen registreer je bij de nieuwste peildatum.</p>'}</div></div>
@@ -623,7 +623,7 @@ $('#dl3').addEventListener('click',analyseExcel);
 /* ---------- start ---------- */
 function toonInfo(){if(rows)return;const H=hist();if(!H.length)return;const l=H[H.length-1];
  $('#leegHist').hidden=false;$('#histInfo').innerHTML=`<b>${H.length} ${H.length===1?'peildatum':'peildatums'} bewaard</b>, de laatste van ${DF.format(pd(l.datum))}: ${l.gesch.n} geschorst (${E0.format(l.gesch.bedrag)}), ${E0.format(l.leden.tot)} openstaand bij de leden. Sleep de nieuwe export hierboven in voor de volledige analyse en de trends.`;}
-(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
+(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=rol==='zaal'?'zaal.html':'reunistenavond.html';return;}
  store=Kluis.Store(['ouderdom/','afspraak/','actie/','betaling/']);store.on(p=>{if(!A||(bron==='opgeslagen'&&store.get('ouderdom/laatste')&&store.get('ouderdom/laatste').datum!==A.datum))reken();else if(rows&&!A)reken();else if(A&&p.some&&p.some(x=>/^(betaling|afspraak|actie)\//.test(x))){if(lidOpen)toonLid(lidOpen);tabel();}});await store.start();if(!A)reken();if(!A)toonInfo();})();
 }
 </script>

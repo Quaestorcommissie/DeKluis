@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zaalscherm · De Kluis</title>
+<meta name="theme-color" content="#f3eadd">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="kluis.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="gedrag.js"></script>
+<style>
+/* Zaalscherm: mede-quaestor op zaalavonden. Lid opzoeken, mag hij of zij naar binnen, afbetaling invoeren. */
+body{padding-bottom:env(safe-area-inset-bottom)}
+.kop{position:sticky;top:0;z-index:5;background:rgba(251,247,241,.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.kop .r{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto}
+.kop img{width:34px;height:34px}
+.kop b{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.kop small{display:block;font-size:12px;color:var(--mut)}
+.kop .uit{margin-left:auto;background:none;border:0;color:var(--rood);font-size:14px;cursor:pointer;padding:8px}
+main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(42,20,17,.06);border-radius:14px;padding:4px;margin-bottom:14px}
+.tabs button{border:0;background:transparent;border-radius:10px;padding:10px;font-size:15px;font-weight:500;cursor:pointer;color:var(--mut)}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 2px 8px -4px rgba(60,20,12,.4)}
+.zoek{position:relative}
+.zoek input{min-height:56px;font-size:18px;padding:12px 16px;border-radius:16px}
+.res{margin-top:8px}
+.res button,.gl button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--glas);border:1px solid var(--glas-rand);border-radius:14px;padding:12px 14px;margin-bottom:6px;font:inherit;color:inherit;cursor:pointer}
+.res button b,.gl button b{font-weight:500;display:block}
+.res button small,.gl button small{color:var(--mut);font-size:13px}
+.res button .s,.gl button .s{margin-left:auto;text-align:right;white-space:nowrap;font-weight:500}
+.dot{flex:none;width:12px;height:12px;border-radius:50%}
+.d-rood{background:var(--rood)}.d-groen{background:var(--ok)}.d-amber{background:#d1861a}
+.kaart{margin-top:10px;border-radius:22px;overflow:hidden;background:var(--glas);border:1px solid var(--glas-rand);box-shadow:var(--schaduw)}
+.status{padding:22px 20px;color:#fff}
+.status.rood{background:linear-gradient(160deg,#a8180a,#7a0e02)}.status.groen{background:linear-gradient(160deg,#3a9d68,#2a7a50)}.status.amber{background:linear-gradient(160deg,#d99428,#b7700f)}
+.status small{display:block;font-size:13px;opacity:.85;letter-spacing:.06em;text-transform:uppercase}
+.status b{display:block;font-size:26px;font-weight:600;margin-top:4px;line-height:1.15}
+.status p{margin:6px 0 0;font-size:15px;opacity:.95}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.kv div{background:rgba(255,253,249,.9);padding:12px 16px}
+.kv span{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.kv b{font-size:19px;font-weight:600}
+.blok{padding:14px 18px;border-top:1px solid var(--line)}
+.blok h3{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px}
+.rij{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.rij:last-child{border-bottom:0}
+.form{display:grid;gap:10px}
+.form .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.form input,.form select{min-height:50px;font-size:17px}
+.groot{width:100%;min-height:54px;font-size:17px}
+.nam{font-size:22px;font-weight:600;margin:0}
+.leeg{color:var(--mut);padding:18px 4px;font-size:15px}
+.waarsch{background:rgba(183,112,15,.12);color:#7a4a08;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.ged{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:20px;color:#fff;margin-left:6px}
+.g-goed{background:var(--ok)}.g-redelijk{background:#8aa04a}.g-matig{background:#d1861a}.g-slecht{background:var(--rood)}
+</style>
+</head>
+<body>
+<header class="kop"><div class="r"><img src="zegel.svg" alt=""><div><b>Zaalscherm</b><small id="stand">Laden…</small></div><button class="uit" id="uit">Uitloggen</button></div></header>
+<main>
+ <div class="waarsch" id="oud" hidden></div>
+ <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="zoek">Opzoeken</button><button role="tab" aria-selected="false" data-tab="lijst" id="tabL">Geschorsten</button></div>
+ <section id="pZoek">
+  <div class="zoek"><input id="q" type="search" placeholder="Naam of debiteurennummer" aria-label="Lid opzoeken" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+  <div class="res" id="res"></div>
+  <div id="kaart"></div>
+ </section>
+ <section id="pLijst" hidden>
+  <div class="zoek"><input id="q2" type="search" placeholder="Zoek in de geschorsten" aria-label="Zoek in de geschorsten" autocomplete="off"></div>
+  <p class="lbl" id="lSub" style="margin:10px 2px"></p>
+  <div class="gl" id="gl"></div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const E=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}),E0=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const DF=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'long'}),DK=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'});
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d);};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600);}
+let store=null,rol='',D=null,leden=new Map(),grens=1500,open=null,formOpen=false;
+
+function laad(){D=store.get('ouderdom/laatste');
+ if(!D||!D.L){$('#stand').textContent='Nog geen ouderdomsanalyse';$('#res').innerHTML='<p class="leeg">De Quaestor heeft nog geen ouderdomsanalyse ingeladen.</p>';return false;}
+ leden=Gedrag.uitDoc(D);grens=Number(D.grens)||1500;
+ $('#stand').textContent=`Stand van ${DF.format(pd(D.datum))} · grens ${E0.format(grens)}`;
+ const dg=Math.round((new Date()-pd(D.datum))/864e5);
+ $('#oud').hidden=dg<14;$('#oud').textContent=`Let op: deze stand is ${dg} dagen oud. Betalingen daarna staan er alleen in als ze hier of door de Quaestor zijn ingevoerd.`;
+ return true;}
+const betaald=nr=>Betaling.som(store,nr,D.datum);
+function stat(l){const b=betaald(l.nr),na=Math.round((l.saldo-b)*100)/100;
+ if(l.saldo<=grens)return {k:'groen',na,b,t:'Niet geschorst'};
+ if(na<=grens)return {k:'amber',na,b,t:'Onder de grens na afbetaling'};
+ return {k:'rood',na,b,t:'Financieel geschorst'};}
+const dotK={groen:'d-groen',amber:'d-amber',rood:'d-rood'};
+
+function zoek(){const q=$('#q').value.trim().toLowerCase();if(!D)return;
+ if(q.length<2){$('#res').innerHTML='';return;}
+ const h=[...leden.values()].filter(l=>l.nr.includes(q)||String(l.naam).toLowerCase().includes(q)).sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl')).slice(0,12);
+ $('#res').innerHTML=h.map(l=>{const s=stat(l);return `<button data-nr="${esc(l.nr)}"><span class="dot ${dotK[s.k]}"></span><span><b>${esc(l.naam)}</b><small>${esc(l.nr)}</small></span><span class="s">${E0.format(s.na)}</span></button>`;}).join('')
+  ||(/^\d{5,6}$/.test(q)?`<button data-nr="${esc(q)}"><span class="dot d-groen"></span><span><b>Nummer ${esc(q)}</b><small>staat niet in de ouderdomsanalyse</small></span></button>`:'<p class="leeg">Niemand gevonden. Zoek op achternaam of debiteurennummer.</p>');}
+
+function kaart(nr){open=nr;formOpen=false;teken();$('#res').innerHTML='';$('#kaart').scrollIntoView({behavior:'smooth',block:'start'});}
+function teken(){const nr=open;if(!nr||!D){$('#kaart').innerHTML='';return;}
+ const l=leden.get(nr),bets=Betaling.lijst(store,nr,D.datum);
+ let s,naam;
+ if(l){s=stat(l);naam=l.naam;}else{s={k:'groen',na:0,b:bets.reduce((t,b)=>t+(+b.bedrag||0),0),t:'Geen openstaand saldo bekend'};naam='Nummer '+nr;}
+ const g=l?Gedrag.bereken(l,{grens}):null;
+ const uitleg=s.k==='rood'?`Saldo boven ${E0.format(grens)}: geen toegang tot de Sociëteit.`:s.k==='amber'?`Na de tussentijdse afbetaling onder ${E0.format(grens)}. Of het lid weer naar binnen mag, beslist de Quaestor.`:l?`Saldo onder ${E0.format(grens)}.`:'Dit nummer staat niet in de laatste ouderdomsanalyse: er stond niets open.';
+ $('#kaart').innerHTML=`<div class="kaart">
+  <div class="status ${s.k}"><small>${esc(nr)}</small><b>${esc(s.t)}</b><p>${esc(uitleg)}</p></div>
+  <div class="blok" style="border-top:0"><p class="nam">${esc(naam)}${g?`<span class="ged g-${g.cat}">${g.catNaam}</span>`:''}</p></div>
+  <div class="kv"><div><span>Saldo${s.b?' na afbetaling':''}</span><b>${E.format(s.na)}</b></div><div><span>${s.b?'Tussentijds betaald':'Ouder dan 90 dagen'}</span><b>${s.b?E.format(s.b):l?E0.format(l.a[3]):'–'}</b></div></div>
+  ${bets.length?`<div class="blok"><h3>Tussentijdse afbetalingen</h3>${bets.map(b=>`<div class="rij"><span>${DK.format(pd(b.datum))} · ${esc(b.waar||'')}${b.notitie?' · '+esc(b.notitie):''}</span><b>${E.format(+b.bedrag||0)}</b></div>`).join('')}</div>`:''}
+  <div class="blok">${formOpen?`<form class="form" id="betF">
+   <div class="r2"><label>Bedrag (€)<input name="bedrag" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="250"></label><label>Waar<select name="waar">${Betaling.WAAR.map(w=>`<option>${w}</option>`).join('')}</select></label></div>
+   <label>Notitie (optioneel)<input name="notitie" autocomplete="off" placeholder="Pin aan de bar"></label>
+   <button class="btn pri groot" type="submit">Afbetaling opslaan</button><button class="btn groot" type="button" id="betX">Annuleren</button></form>`
+   :`<button class="btn pri groot" id="betOpen">Afbetaling invoeren</button>`}</div>
+  ${g?`<div class="blok"><h3>Betaalgedrag (uit de ouderdomsanalyse)</h3>${g.redenen.slice(0,4).map(r=>`<div class="rij"><span>${esc(r.t)}</span></div>`).join('')}</div>`:''}
+ </div>`;
+ if(formOpen)setTimeout(()=>{const i=$('#betF input[name=bedrag]');if(i)i.focus();},50);}
+
+function lijst(){if(!D)return;const q=$('#q2').value.trim().toLowerCase();
+ const g=[...leden.values()].filter(l=>l.saldo>grens).map(l=>({l,s:stat(l)}));
+ $('#tabL').textContent=`Geschorsten (${g.filter(x=>x.s.k==='rood').length})`;
+ const v=g.filter(x=>!q||x.l.nr.includes(q)||String(x.l.naam).toLowerCase().includes(q)).sort((a,b)=>String(a.l.naam).localeCompare(String(b.l.naam),'nl'));
+ $('#lSub').textContent=`${v.length} van ${g.length} leden boven de grens in de laatste ouderdomsanalyse · oranje = onder de grens na afbetaling`;
+ $('#gl').innerHTML=v.map(({l,s})=>`<button data-nr="${esc(l.nr)}"><span class="dot ${dotK[s.k]}"></span><span><b>${esc(l.naam)}</b><small>${esc(l.nr)}</small></span><span class="s">${E0.format(s.na)}</span></button>`).join('')||'<p class="leeg">Niemand gevonden.</p>';}
+
+function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$('#pZoek').hidden=t!=='zoek';$('#pLijst').hidden=t!=='lijst';if(t==='lijst')lijst();else $('#q').focus();}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-tab]');if(t){tab(t.dataset.tab);return;}
+ const n=e.target.closest('[data-nr]');if(n){if(!$('#pLijst').hidden)tab('zoek');$('#q').value='';kaart(n.dataset.nr);return;}
+ if(e.target.closest('#betOpen')){formOpen=true;teken();return;}
+ if(e.target.closest('#betX')){formOpen=false;teken();}});
+document.addEventListener('submit',e=>{if(e.target.id!=='betF')return;e.preventDefault();
+ const d=Object.fromEntries(new FormData(e.target)),bedrag=Number(String(d.bedrag).replace(',','.'));
+ if(!(bedrag>0)){toast('Vul een bedrag in');return;}
+ const l=leden.get(open);
+ Betaling.nieuw(store,{nr:open,naam:l?l.naam:'',bedrag,datum:iso(new Date()),waar:d.waar,notitie:d.notitie,peil:D.datum,door:rol==='zaal'?'mede-quaestor':'Quaestor'});
+ formOpen=false;teken();toast(`Afbetaling van ${E.format(bedrag)} opgeslagen`);});
+$('#q').addEventListener('input',zoek);
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#res [data-nr]');if(b)b.click();}});
+$('#q2').addEventListener('input',lijst);
+$('#uit').addEventListener('click',()=>Kluis.uitloggen());
+
+(async()=>{rol=await Kluis.ingelogd();
+ if(rol==='avond'){location.href='reunistenavond.html';return;}
+ store=Kluis.Store(['ouderdom/laatste','betaling/'],{onStatus:t=>{if(t==='fout')toast('Niet opgeslagen, De Kluis probeert het opnieuw');}});
+ store.on(()=>{if(!laad())return;if(open&&!formOpen)teken();if(!$('#pLijst').hidden)lijst();else zoek();});
+ await store.start();if(laad()){lijst();tab('zoek');}})();
+}
+</script>
+</body>
+</html>
