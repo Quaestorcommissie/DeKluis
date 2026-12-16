@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="kluis.css">
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="gedrag.js"></script>
 <style>
 /* Acties geschorsten: wie moet je bellen, achter wie moet je aan, wie krijgt een sommatie */
 .bar .priv{margin-left:auto;font-size:13px;color:var(--mut)}
@@ -72,6 +73,7 @@ main{padding-block:24px 60px}
   3. Sommatie verstuurd: binnen 14 dagen → <b>wacht op betaling</b>; daarna → <b>achteraan zitten</b> (deurwaarder of regeling).<br>
   4. Meer dan de helft van het saldo ouder dan 90 dagen → <b>sommatie sturen</b> (art. 4.2.5).<br>
   5. Nog geen contact sinds de schorsing → <b>bellen</b>. Laatste contact 7 dagen of langer geleden → <b>achteraan zitten</b>.<br>
+  Is er tussentijds afbetaald (bijvoorbeeld op een zaalavond) en komt het saldo daardoor onder de grens, dan staat het lid bij <b>afbetaald</b>. Tussentijdse afbetalingen vervallen zodra je een nieuwe ouderdomsanalyse inlaadt.<br>
   Het label <b>consumeert nog</b> betekent: na de schorsing toch dagrekeningen in de laatste 30 dagen vóór de peildatum.
  </div></section>
 </main>
@@ -83,6 +85,7 @@ main{padding-block:24px 60px}
   <div><span class="lbl">Wat is er gebeurd?</span><div class="uit" id="mUit" style="margin-top:6px">
    <button data-u="gebeld">Gebeld, gesproken</button><button data-u="niet bereikt">Niet bereikt</button><button data-u="regeling toegezegd">Regeling toegezegd</button><button data-u="achteraan">Gemaild / achteraan gezeten</button><button data-u="sommatie">Sommatie verstuurd</button><button data-u="deurwaarder">Deurwaarder ingeschakeld</button>
   </div></div>
+  <div class="r2"><label>Afbetaald bedrag (€, optioneel)<input id="mBet" type="number" min="0" step="0.01" placeholder="bijv. 250"></label><label>Waar<select id="mWaar"><option>Zaalavond</option><option>Contant</option><option>Pin</option><option>Overig</option></select></label></div>
   <label>Notitie<input id="mNot" autocomplete="off" placeholder="Belt vrijdag terug, wil regeling van € 400 per maand"></label>
  </div>
  <div class="log" id="mLog"></div>
@@ -103,10 +106,10 @@ const pd=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return n
 const today=()=>iso(new Date()),plus=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d);};
 const dagen=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800);}
-const SOORT={bel:['Bellen','a-bel'],aan:['Achteraan zitten','a-aan'],som:['Sommatie sturen','a-som'],wacht:['Wacht','a-wacht'],reg:['Regeling loopt','a-reg'],dw:['Bij deurwaarder','a-dw']};
-const FILTERS=[['todo','Te doen'],['bel','Bellen'],['aan','Achteraan zitten'],['som','Sommatie sturen'],['wacht','Wacht'],['reg','Regeling loopt'],['dw','Deurwaarder'],['alle','Alles']];
+const SOORT={bel:['Bellen','a-bel'],aan:['Achteraan zitten','a-aan'],som:['Sommatie sturen','a-som'],wacht:['Wacht','a-wacht'],onder:['Onder de grens','a-reg'],reg:['Regeling loopt','a-reg'],dw:['Bij deurwaarder','a-dw']};
+const FILTERS=[['todo','Te doen'],['bel','Bellen'],['aan','Achteraan zitten'],['som','Sommatie sturen'],['wacht','Wacht'],['onder','Afbetaald'],['reg','Regeling loopt'],['dw','Deurwaarder'],['alle','Alles']];
 let store=null,items=[],filter='todo',open=null,uitkomst='';
-const CONTACT=['gebeld','niet bereikt','regeling toegezegd','achteraan'];
+const CONTACT=['gebeld','niet bereikt','regeling toegezegd','achteraan','afbetaald'];
 
 function bereken(){
  const D=store.get('ouderdom/laatste');
@@ -125,9 +128,10 @@ function bereken(){
   const som=[somLog&&somLog.datum,somAfs].filter(Boolean).sort().pop()||'';
   const dw=log.some(l=>l.t==='deurwaarder');
   const consumeert=p.consN>0&&p.saldo-p.a[0]>grens;
-  const oud=p.a[3]>=.5*p.saldo;
+  const oud=p.a[3]>=.5*p.saldo,betaald=window.Betaling?Betaling.som(store,p.nr,peil):0,saldoNa=Math.round((p.saldo-betaald)*100)/100;
   let s,reden;
-  if(gemist&&(!laatstContact||laatstContact.datum<(gemist.afgerond||gemist.datum||''))){s='aan';reden=`Afspraak niet nagekomen (${esc(gemist.soort||'afspraak')}, ${E.format(Number(gemist.bedrag)||0)} op ${DK.format(pd(gemist.datum))}). Bellen; bij een laatste waarschuwing volgt de deurwaarder.`;}
+  if(betaald&&saldoNa<=grens){s='onder';reden=`Tussentijds afbetaald: ${E.format(betaald)}. Saldo nu ${E.format(saldoNa)}, onder de grens. De volgende ouderdomsanalyse geeft de echte stand.`;}
+  else if(gemist&&(!laatstContact||laatstContact.datum<(gemist.afgerond||gemist.datum||''))){s='aan';reden=`Afspraak niet nagekomen (${esc(gemist.soort||'afspraak')}, ${E.format(Number(gemist.bedrag)||0)} op ${DK.format(pd(gemist.datum))}). Bellen; bij een laatste waarschuwing volgt de deurwaarder.`;}
   else if(lopend.length){s='reg';const n=lopend.sort((a,b)=>a.datum<b.datum?-1:1)[0];reden=`${esc(n.soort||'Afspraak')}: ${E.format(Number(n.bedrag)||0)} op ${DK.format(pd(n.datum))}. Betalingen controleren via de afspraken.`;}
   else if(dw){s='dw';reden=`Deurwaarder ingeschakeld op ${DK.format(pd(log.filter(l=>l.t==='deurwaarder').pop().datum))}.`;}
   else if(som&&dagen(som,today())<14){s='wacht';reden=`Sommatie verstuurd op ${DK.format(pd(som))}. Betaaltermijn loopt tot ${DK.format(pd(plus(som,14)))}.`;}
@@ -136,9 +140,10 @@ function bereken(){
   else if(!laatstContact||laatstContact.datum<sinds){s='bel';reden=[sinds===peil&&docs.some(d=>d.datum<peil)?'Nieuw geschorst':'Geschorst sinds '+DK.format(pd(sinds)),consumeert?'consumeert nog':'',p.saldo>=3000?'saldo boven € 3.000':''].filter(Boolean).join(' · ')+'. Bellen: schorsing uitleggen en een regeling aanbieden.';}
   else if(dagen(laatstContact.datum,today())>=7){s='aan';reden=`Laatste contact ${DK.format(pd(laatstContact.datum))} (${esc(laatstContact.t)}${laatstContact.notitie?': '+esc(laatstContact.notitie):''}). Nog geen regeling: opnieuw contact opnemen.`;}
   else{s='wacht';reden=`Contact op ${DK.format(pd(laatstContact.datum))} (${esc(laatstContact.t)}${laatstContact.notitie?': '+esc(laatstContact.notitie):''}). Over ${7-dagen(laatstContact.datum,today())} dagen weer opvolgen.`;}
-  return {...p,s,reden,sinds,consumeert,ac,log,laatstContact,som};
+  if(betaald&&s!=='onder')reden=`Tussentijds afbetaald ${E.format(betaald)}, saldo nu ${E.format(saldoNa)}. `+reden;
+  return {...p,s,reden,sinds,consumeert,ac,log,laatstContact,som,betaald,saldoNa};
  });
- const ORDE={bel:1,aan:2,som:3,wacht:5,reg:6,dw:7};
+ const ORDE={bel:1,aan:2,som:3,wacht:5,onder:5.5,reg:6,dw:7};
  items.sort((x,y)=>(ORDE[x.s]-ORDE[y.s])||(y.consumeert-x.consumeert)||(y.saldo-x.saldo));
  const todo=items.filter(i=>['bel','aan','som'].includes(i.s)).length,c=k=>items.filter(i=>i.s===k).length;
  const sam={todo,bel:c('bel'),aan:c('aan'),som:c('som'),peil,n:items.length};
@@ -155,14 +160,14 @@ function render(){
  $('#lH').firstChild.textContent=(FILTERS.find(f=>f[0]===filter)||FILTERS[0])[1]+' ';
  $('#lijst').innerHTML=l.map(i=>{const tel=i.ac.tel?`<a href="tel:${esc(i.ac.tel.replace(/[^\d+]/g,''))}" style="color:var(--rood)">${esc(i.ac.tel)}</a> · `:'';
   return `<div class="rij"><div class="wie"><b>${esc(i.naam)}</b>${i.consumeert?'<span class="bar-tag">consumeert nog</span>':''}<small>${tel}${esc(i.nr)} · geschorst sinds ${DK.format(pd(i.sinds))}</small></div>
-  <div class="bedrag">${E0.format(i.saldo)}<small>${E0.format(i.a[3])} &gt; 90 d</small></div>
+  <div class="bedrag">${E0.format(i.saldoNa)}<small>${i.betaald?`export ${E0.format(i.saldo)} · betaald ${E0.format(i.betaald)}`:`${E0.format(i.a[3])} &gt; 90 d`}</small></div>
   <div class="wat"><span class="act ${SOORT[i.s][1]}">${SOORT[i.s][0]}</span><small>${i.reden}</small></div>
-  <div class="kn">${i.s==='som'?`<button class="btn sm" data-brief="sommatie" data-nr="${esc(i.nr)}">Sommatie maken</button>`:''}${i.s==='aan'&&i.som?`<button class="btn sm" data-brief="deurwaarder" data-nr="${esc(i.nr)}">Deurwaarderbrief</button>`:''}<a class="btn sm" href="afspraken.html?${new URLSearchParams({nieuw:'1',lid:i.naam,nr:i.nr,vn:i.ac.voornaam||'',open:String(i.saldo),notitie:`Financieel geschorst · saldo ${E0.format(i.saldo)}`}).toString()}">Afspraak maken</a><button class="btn sm${['bel','aan','som'].includes(i.s)?' pri':''}" data-log="${esc(i.nr)}">${i.s==='som'?'Afvinken':'Vastleggen'}</button></div></div>`;}).join('')||'<div class="empty">Niemand in deze selectie.</div>';}
+  <div class="kn">${i.s==='som'?`<button class="btn sm" data-brief="sommatie" data-nr="${esc(i.nr)}">Sommatie maken</button>`:''}${i.s==='aan'&&i.som?`<button class="btn sm" data-brief="deurwaarder" data-nr="${esc(i.nr)}">Deurwaarderbrief</button>`:''}<button class="btn sm" data-bet="${esc(i.nr)}">Afbetaling</button><a class="btn sm" href="afspraken.html?${new URLSearchParams({nieuw:'1',lid:i.naam,nr:i.nr,vn:i.ac.voornaam||'',open:String(i.saldoNa),notitie:`Financieel geschorst · saldo ${E0.format(i.saldoNa)}`}).toString()}">Afspraak maken</a><button class="btn sm${['bel','aan','som'].includes(i.s)?' pri':''}" data-log="${esc(i.nr)}">${i.s==='som'?'Afvinken':'Vastleggen'}</button></div></div>`;}).join('')||'<div class="empty">Niemand in deze selectie.</div>';}
 
 function openLog(nr,voor){const i=items.find(x=>x.nr===nr);if(!i)return;open=i;uitkomst=voor||'';
- $('#mL').textContent=SOORT[i.s][0];$('#mT').textContent=i.naam;$('#mS').textContent=`${i.nr} · ${E.format(i.saldo)} open · geschorst sinds ${DF.format(pd(i.sinds))}`;
- $('#mVn').value=i.ac.voornaam||'';$('#mTel').value=i.ac.tel||'';$('#mNot').value='';
- if(!uitkomst)uitkomst=i.s==='som'?'sommatie':'';
+ $('#mL').textContent=SOORT[i.s][0];$('#mT').textContent=i.naam;$('#mS').textContent=`${i.nr} · ${E.format(i.saldoNa)} open · geschorst sinds ${DF.format(pd(i.sinds))}`;
+ $('#mVn').value=i.ac.voornaam||'';$('#mBet').value='';$('#mWaar').value='Zaalavond';$('#mTel').value=i.ac.tel||'';$('#mNot').value='';
+ if(voor===undefined&&!uitkomst)uitkomst=i.s==='som'?'sommatie':'';
  document.querySelectorAll('#mUit button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===uitkomst));
  $('#mLog').innerHTML=i.log.length?i.log.slice().reverse().map(l=>`<div><b>${DK.format(pd(l.datum))}</b><span>${esc(l.t)}${l.notitie?' · '+esc(l.notitie):''}</span></div>`).join(''):'<div><span class="lbl">Nog niets vastgelegd</span></div>';
  $('#ov').hidden=false;setTimeout(()=>$('#mUit button').focus(),50);}
@@ -170,18 +175,22 @@ function sluit(){$('#ov').hidden=true;open=null;}
 $('#mUit').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(!b)return;uitkomst=b.dataset.u;document.querySelectorAll('#mUit button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
 $('#mX').addEventListener('click',sluit);$('#ov').addEventListener('click',e=>{if(e.target===$('#ov'))sluit();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)sluit();});
-$('#mOk').addEventListener('click',()=>{if(!open)return;const i=open,vn=$('#mVn').value.trim(),tel=$('#mTel').value.trim(),not=$('#mNot').value.trim();
- if(!uitkomst&&!not&&vn===(i.ac.voornaam||'')&&tel===(i.ac.tel||'')){toast('Kies wat er is gebeurd, of vul iets in');return;}
- const log=(i.ac.log||[]).slice();if(uitkomst||not)log.push({t:uitkomst||'notitie',datum:today(),notitie:not});
+$('#mOk').addEventListener('click',()=>{if(!open)return;const i=open,vn=$('#mVn').value.trim(),tel=$('#mTel').value.trim(),not=$('#mNot').value.trim(),bet=Number($('#mBet').value)||0;
+ if(!uitkomst&&!not&&!bet&&vn===(i.ac.voornaam||'')&&tel===(i.ac.tel||'')){toast('Kies wat er is gebeurd, of vul iets in');return;}
+ if($('#mBet').value&&!(bet>0)){toast('Vul een geldig bedrag in');return;}
+ const log=(i.ac.log||[]).slice();
+ if(bet>0){const D=store.get('ouderdom/laatste');Betaling.nieuw(store,{nr:i.nr,naam:i.naam,bedrag:bet,datum:today(),waar:$('#mWaar').value,notitie:not,peil:D&&D.datum});log.push({t:'afbetaald',datum:today(),notitie:`${E.format(bet)} (${$('#mWaar').value})`});}
+ if(uitkomst||(not&&!bet))log.push({t:uitkomst||'notitie',datum:today(),notitie:not});
  store.set('actie/'+i.nr,{...i.ac,nr:i.nr,naam:i.naam,voornaam:vn,tel,log},0);sluit();bereken();
- toast(uitkomst==='regeling toegezegd'?'Vastgelegd. Zet de regeling ook in de rekentool en de afspraken':'Vastgelegd');});
+ toast(bet>0&&!uitkomst?`Afbetaling van ${E.format(bet)} geregistreerd`:uitkomst==='regeling toegezegd'?'Vastgelegd. Zet de regeling ook in de rekentool en de afspraken':'Vastgelegd');});
 
 function brief(soort,nr){const i=items.find(x=>x.nr===nr);if(!i)return;
- try{localStorage.setItem('kluis_prefill',JSON.stringify({soort,voornaam:i.ac.voornaam||'',nr:i.nr,bedrag:i.saldo,datum:soort==='deurwaarder'?(i.som||today()):plus(today(),14),lid:i.naam}));}catch(e){}
+ try{localStorage.setItem('kluis_prefill',JSON.stringify({soort,voornaam:i.ac.voornaam||'',nr:i.nr,bedrag:i.saldoNa,datum:soort==='deurwaarder'?(i.som||today()):plus(today(),14),lid:i.naam}));}catch(e){}
  location.href='index.html#schrijftafel';}
 
 document.addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){filter=f.dataset.f;bereken();return;}
  const l=e.target.closest('[data-log]');if(l){openLog(l.dataset.log);return;}
+ const bb=e.target.closest('[data-bet]');if(bb){openLog(bb.dataset.bet,'');setTimeout(()=>$('#mBet').focus(),80);return;}
  const b=e.target.closest('[data-brief]');if(b){if(!items.find(x=>x.nr===b.dataset.nr).ac.voornaam)toast('Tip: vul bij Vastleggen de voornaam in, dan staat die in de brief');brief(b.dataset.brief,b.dataset.nr);}});
 $('#q').addEventListener('input',render);
 
@@ -196,7 +205,7 @@ $('#dlBel').addEventListener('click',async()=>{
  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Bellijst geschorsten ${today()}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('Bellijst gedownload');});
 
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
- store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','hub/acties'],{onStatus:t=>$('#bijgewerkt').textContent={opslaan:'Opslaan…',fout:'Niet opgeslagen, probeert opnieuw',ok:'✓ Opgeslagen'}[t]||''});
+ store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','betaling/','hub/acties'],{onStatus:t=>$('#bijgewerkt').textContent={opslaan:'Opslaan…',fout:'Niet opgeslagen, probeert opnieuw',ok:'✓ Opgeslagen'}[t]||''});
  store.on(()=>{if(store.geladen&&$('#ov').hidden)bereken();});await store.start();bereken();})();
 }
 </script>

@@ -109,6 +109,10 @@ tr.new td:first-child{box-shadow:inset 3px 0 var(--rood)}
 .rd2 div:last-child{border-bottom:0}
 .pt-min{color:var(--rood-hel);white-space:nowrap}.pt-plus{color:var(--ok);white-space:nowrap}
 .lk-knop{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px 18px;border-top:1px solid var(--line)}
+.betform{display:grid;grid-template-columns:140px 160px 150px minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:10px}
+.betform label{display:grid;gap:4px;font-size:12.5px;color:var(--mut)}
+.betform input,.betform select{min-height:40px;padding:6px 10px;font-size:15px}
+@media(max-width:900px){.betform{grid-template-columns:1fr 1fr}.betform .breed,.betform button{grid-column:1/-1}}
 </style>
 
 <header class="bar"><div class="wrap"><a class="back" href="index.html">← De Kluis</a><h1>Ouderdomsanalyse</h1><span class="priv">Het bestand wordt alleen in je browser gelezen</span></div></header>
@@ -188,7 +192,7 @@ tr.new td:first-child{box-shadow:inset 3px 0 var(--rood)}
   <div class="two">
    <section class="pn" aria-labelledby="lH">
     <div class="ph"><h2 id="lH">Geschorsten</h2><input id="q" type="search" placeholder="Zoek naam of nummer" aria-label="Zoeken"></div>
-    <div class="sc"><table><thead><tr><th data-s="nr">Debiteurennr.</th><th data-s="naam">Naam</th><th class="n" data-s="saldo">Openstaand</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="sc"><table><thead><tr><th data-s="nr">Debiteurennr.</th><th data-s="naam">Naam</th><th class="n" data-s="saldo">Openstaand</th><th class="n">Na tussentijdse betaling</th></tr></thead><tbody id="tb"></tbody></table></div>
    </section>
    <section class="pn" aria-labelledby="vH">
     <div class="ph"><h2 id="vH">Verschil met vorige keer</h2><span class="lbl" id="vSub"></span></div>
@@ -371,7 +375,9 @@ function snapshot(A,sig){
 function bewaar(A,snap,bestand){
  if(!store||A.cls!==($('#cls').defaultValue||'1'))return '';
  const oud=store.get('ouderdom/laatste');
- if(!oud||oud.datum<=A.datum)store.set('ouderdom/laatste',basisNaarDoc(A,{bestand,regels:rows.length,grens:A.grens,opgeslagen:Date.now()}),0);
+ if(!oud||oud.datum<=A.datum){store.set('ouderdom/laatste',basisNaarDoc(A,{bestand,regels:rows.length,grens:A.grens,opgeslagen:Date.now()}),0);
+  const weg=store.list('betaling/').filter(b=>(b.peil||'')<A.datum);weg.forEach(b=>store.del(b._pad));
+  if(weg.length)setTimeout(()=>toast(`${weg.length} tussentijdse ${weg.length===1?'afbetaling is':'afbetalingen zijn'} vervallen: de nieuwe ouderdomsanalyse geeft de echte stand.`),400);}
  const s={},g={};A.L.forEach(p=>{if(Math.abs(p.saldo)>=0.01)s[p.nr]=[p.saldo,r2(p.a[3])];if(p.saldo>A.grens)g[p.nr]=p.naam;});
  store.set('ouderdom/historie/'+A.datum,snap,0);
  store.set('ouderdom/lid/'+A.datum,{datum:A.datum,cls:A.cls,grens:A.grens,s,g},0);
@@ -404,7 +410,7 @@ function toonGeschorst(A){
  let prevG=null,prevD=null;
  if(ld){prevG=new Map(Object.entries(ld.s).filter(([,v])=>v[0]>grens).map(([nr,v])=>[nr,{nr,naam:(ld.g||{})[nr]||'',saldo:v[0]}]));prevD=pd(ld.datum);}
  else{const v=store&&store.get('ouderdom/vorige');if(v&&v.list&&v.datum<A.P.getTime()){prevG=new Map(v.list.map(x=>[x.nr,x]));prevD=new Date(v.datum);}}
- list=A.gs.map(p=>({nr:p.nr,naam:p.naam,saldo:p.saldo,nieuw:prevG?!prevG.has(p.nr):false}));
+ list=A.gs.map(p=>({nr:p.nr,naam:p.naam,saldo:p.saldo,nieuw:prevG?!prevG.has(p.nr):false}));A.peilBet=(store&&store.get('ouderdom/laatste')||{}).datum===A.datum?A.datum:null;
  const cur=new Set(list.map(x=>x.nr)),nieuw=prevG?list.filter(x=>x.nieuw):[],weg=prevG?[...prevG.values()].filter(x=>!cur.has(x.nr)):[];
  const per=new Map(A.L.map(p=>[p.nr,p]));
  $('#resSub').textContent=`per ${DF.format(A.P)}`;
@@ -420,7 +426,7 @@ function toonGeschorst(A){
 function tabel(){
  const q=$('#q').value.trim().toLowerCase();
  const l=list.filter(x=>!q||x.naam.toLowerCase().includes(q)||x.nr.includes(q)).sort((a,b)=>sortK==='saldo'?(a.saldo-b.saldo)*sortD:String(a[sortK]).localeCompare(String(b[sortK]),'nl')*sortD);
- $('#tb').innerHTML=l.map(x=>`<tr class="${x.nieuw?'new':''}"><td>${esc(x.nr)}</td><td>${esc(x.naam)}${x.nieuw?'<span class="tag">nieuw</span>':''}</td><td class="n">${E.format(x.saldo)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Niemand gevonden</td></tr>';}
+ $('#tb').innerHTML=l.map(x=>`<tr class="${x.nieuw?'new':''}"><td>${esc(x.nr)}</td><td>${esc(x.naam)}${x.nieuw?'<span class="tag">nieuw</span>':''}</td><td class="n">${E.format(x.saldo)}</td><td class="n">${(()=>{const b=A&&A.peilBet?Betaling.som(store,x.nr,A.peilBet):0;if(!b)return '<span class="lbl">–</span>';const na=x.saldo-b;return `${E.format(na)}${na<=A.grens?'<span class="tag" style="color:var(--ok);background:rgba(47,138,90,.1)">onder de grens</span>':''}`;})()}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Niemand gevonden</td></tr>';}
 document.querySelectorAll('th[data-s]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.s;sortD=sortK===k?-sortD:(k==='saldo'?-1:1);sortK=k;tabel();}));
 $('#q').addEventListener('input',tabel);
 
@@ -527,11 +533,12 @@ function toonLid(nr){
  const docs=lidDocs().filter(d=>(d.cls||'1')===A.cls&&d.datum<A.datum);
  const pts=docs.map(d=>({t:pd(d.datum),v:d.s[nr]?d.s[nr][0]:0})).concat([{t:A.P,v:p?p.saldo:0}]);
  const jl=nr.length===6?nr.slice(0,2):'?';
+ const peilL=(store&&store.get('ouderdom/laatste')||{}).datum,actueel=peilL===A.datum,bets=actueel?Betaling.lijst(store,nr,peilL):[],betSom=bets.reduce((t,b)=>t+(Number(b.bedrag)||0),0),saldoNa=(p?p.saldo:0)-betSom;
  el.innerHTML=`<div class="lidkaart">
  <div class="lk-kop"><div><h3>${esc(naam)}</h3><p>${esc(nr)} · jaarlaag ${esc(jl)}${jl===A.eerste?' (eerstejaars)':''}${p&&p.incasso?' · incasso':''}</p></div>
   <div class="gb"><span class="sc0 g-${g.cat}">${g.score}</span><span><b>Betaalgedrag: ${g.catNaam}</b><small>score van 0 tot 100${g.weinigData?' · nog weinig gegevens':''}</small></span></div></div>
  <div class="lk-grid">
-  <div><span>Saldo</span><b>${E.format(p?p.saldo:0)}</b></div>
+  <div><span>Saldo${betSom?' na betaling':''}</span><b>${E.format(saldoNa)}</b>${betSom?`<small class="lbl" style="display:block">export: ${E.format(p?p.saldo:0)} · betaald ${E.format(betSom)}</small>`:''}</div>
   <div><span>Ouder dan 90 dagen</span><b>${E0.format(p?p.a[3]:0)}</b></div>
   <div><span>Gem. maandrekening</span><b>${p&&p.mr?E0.format(p.mr):'–'}</b></div>
   <div><span>Geschorst</span><b>${p&&p.nPeil?`${p.nGesch} van ${p.nPeil} peildatums`:'–'}</b></div>
@@ -545,13 +552,26 @@ function toonLid(nr){
   <div><h4>Afspraken (${afs.length})</h4><div class="rd2">${afs.slice(0,8).map(a=>`<div><span>${esc(a.soort||'Afspraak')} · ${a.datum?DK.format(pd(a.datum)):''}</span><span>${E0.format(Number(a.bedrag)||0)} · ${a.status==='betaald'?'<span class="pt-plus">betaald</span>':a.status==='niet'?'<span class="pt-min">niet betaald</span>':'open'}</span></div>`).join('')||'<div><span class="lbl">Geen afspraken in het register</span></div>'}</div></div>
   <div><h4>Contact en acties (${log.length})</h4><div class="rd2">${log.slice(0,8).map(l=>`<div><span>${DK.format(pd(l.datum))} · ${esc(l.t)}</span><span class="lbl">${esc(l.notitie||'')}</span></div>`).join('')||'<div><span class="lbl">Nog niets vastgelegd</span></div>'}</div></div>
  </div>
- <div class="lk-knop"><a class="btn pri" href="rekentool.html?nr=${encodeURIComponent(nr)}&naam=${encodeURIComponent(naam)}${p&&p.saldo>0?'&schuld='+Math.round(p.saldo):''}">Regeling berekenen</a><a class="btn" href="acties.html">Acties geschorsten</a><a class="btn" href="afspraken.html?${new URLSearchParams({nieuw:'1',lid:naam,nr,vn:(ac&&ac.voornaam)||'',open:p&&p.saldo>0?String(Math.round(p.saldo*100)/100):'',notitie:p&&p.saldo>A.grens?`Financieel geschorst · saldo ${E0.format(p.saldo)} per ${DK.format(A.P)}`:''}).toString()}">Afspraak maken</a></div>
+ <div class="lk-twee"><div style="grid-column:1/-1"><h4>Tussentijdse afbetalingen ${betSom?`(${E.format(betSom)})`:''}</h4>
+  ${actueel?`<div class="rd2">${bets.map(b=>`<div><span>${DK.format(pd(b.datum))} · ${esc(b.waar||'')}${b.notitie?' · '+esc(b.notitie):''}</span><span>${E.format(Number(b.bedrag)||0)} <button class="linkje" data-betweg="${esc(b._pad)}" aria-label="Afbetaling verwijderen" style="margin-left:8px;color:var(--mut)">verwijderen</button></span></div>`).join('')}</div>
+  <form class="betform" data-betnr="${esc(nr)}" data-betnaam="${esc(naam)}"><label>Bedrag (€)<input name="bedrag" type="number" min="0.01" step="0.01" required placeholder="250"></label><label>Datum<input name="datum" type="date" required value="${iso(new Date())}"></label><label>Waar<select name="waar">${Betaling.WAAR.map(w=>`<option>${w}</option>`).join('')}</select></label><label class="breed">Notitie<input name="notitie" placeholder="Afbetaald aan de bar" autocomplete="off"></label><button class="btn pri" type="submit">Afbetaling registreren</button></form>
+  <p class="lbl" style="margin:8px 0 0">Telt mee tot de volgende ouderdomsanalyse; die geeft de echte stand en dan vervallen deze afbetalingen.</p>`
+  :'<p class="lbl" style="margin:0">Je bekijkt een oudere analyse. Afbetalingen registreer je bij de nieuwste peildatum.</p>'}</div></div>
+ <div class="lk-knop"><a class="btn pri" href="rekentool.html?nr=${encodeURIComponent(nr)}&naam=${encodeURIComponent(naam)}${saldoNa>0?'&schuld='+Math.round(saldoNa):''}">Regeling berekenen</a><a class="btn" href="acties.html">Acties geschorsten</a><a class="btn" href="afspraken.html?${new URLSearchParams({nieuw:'1',lid:naam,nr,vn:(ac&&ac.voornaam)||'',open:saldoNa>0?String(Math.round(saldoNa*100)/100):'',notitie:p&&p.saldo>A.grens?`Financieel geschorst · saldo ${E0.format(p.saldo)} per ${DK.format(A.P)}`:''}).toString()}">Afspraak maken</a></div>
  </div>`;}
 function lidZoeken(){const nr=zoekLid($('#lidQ').value);if(!nr){$('#lidKaart').innerHTML='<div class="empty">Geen lid gevonden met deze naam of dit nummer.</div>';return;}toonLid(nr);}
 $('#lidGo').addEventListener('click',lidZoeken);
 $('#lidQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lidZoeken();}});
 $('#lidQ').addEventListener('change',lidZoeken);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lid]');if(!b)return;const p=A&&A.L.find(x=>x.nr===b.dataset.lid);$('#lidQ').value=p?`${p.naam} · ${p.nr}`:b.dataset.lid;toonLid(b.dataset.lid);$('#lidSec').scrollIntoView({behavior:'smooth',block:'start'});});
+
+document.addEventListener('submit',e=>{const f=e.target.closest('.betform');if(!f)return;e.preventDefault();
+ const peil=(store.get('ouderdom/laatste')||{}).datum,d=Object.fromEntries(new FormData(f));
+ if(!(Number(d.bedrag)>0)){toast('Vul een bedrag in');return;}
+ Betaling.nieuw(store,{nr:f.dataset.betnr,naam:f.dataset.betnaam,bedrag:d.bedrag,datum:d.datum,waar:d.waar,notitie:d.notitie,peil});
+ toast(`Afbetaling van ${E.format(Number(d.bedrag))} geregistreerd`);toonLid(f.dataset.betnr);tabel();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-betweg]');if(!b)return;
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='zeker?';return;}store.del(b.dataset.betweg);toast('Afbetaling verwijderd');if(lidOpen)toonLid(lidOpen);tabel();});
 
 /* ---------- excel: geschorsten ---------- */
 async function maakExcel(metBedrag){
@@ -560,14 +580,16 @@ async function maakExcel(metBedrag){
  const l=list.slice().sort(metBedrag?(a,b)=>b.saldo-a.saldo:(a,b)=>a.naam.localeCompare(b.naam,'nl'));
  const wb=new ExcelJS.Workbook();wb.creator='De Kluis · Quaestor Commissie';
  const ws=wb.addWorksheet('Financieel geschorst',{views:[{state:'frozen',ySplit:4}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0}});
- const cols=metBedrag?3:2;
- ws.columns=metBedrag?[{width:18},{width:42},{width:18}]:[{width:18},{width:48}];
+ const bt=x=>A&&A.peilBet?Betaling.som(store,x.nr,A.peilBet):0,metBet=metBedrag&&list.some(x=>bt(x)>0);
+ const cols=metBedrag?(metBet?4:3):2;
+ ws.columns=metBedrag?[{width:18},{width:42},{width:18},{width:24}].slice(0,cols):[{width:18},{width:48}];
  ws.mergeCells(1,1,1,cols);ws.getCell(1,1).value=`Financieel geschorst per ${DF.format(d)}`;ws.getCell(1,1).font={bold:true,size:14};
  ws.mergeCells(2,1,2,cols);ws.getCell(2,1).value=`Classificatie ${cls} · openstaand saldo boven ${E0.format(grens)} · ${l.length} leden`;ws.getCell(2,1).font={color:{argb:'FF666666'},size:10};
- const hr=ws.getRow(4);hr.values=metBedrag?['Debiteurennummer','Naam','Openstaand saldo']:['Debiteurennummer','Naam'];
+ const hr=ws.getRow(4);hr.values=metBedrag?['Debiteurennummer','Naam','Openstaand saldo','Tussentijds afbetaald'].slice(0,cols):['Debiteurennummer','Naam'];
  hr.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF8A1002'}};c.alignment={vertical:'middle'};});hr.height=20;
+ if(metBet)hr.getCell(4).alignment={horizontal:'right',vertical:'middle'};
  if(metBedrag)hr.getCell(3).alignment={horizontal:'right',vertical:'middle'};
- l.forEach((x,i)=>{const r=ws.addRow(metBedrag?[Number(x.nr)||x.nr,x.naam,x.saldo]:[Number(x.nr)||x.nr,x.naam]);r.getCell(1).alignment={horizontal:'left'};
+ l.forEach((x,i)=>{const r=ws.addRow(metBedrag?[Number(x.nr)||x.nr,x.naam,x.saldo,...(metBet?[bt(x)||null]:[])]:[Number(x.nr)||x.nr,x.naam]);r.getCell(1).alignment={horizontal:'left'};if(metBet)r.getCell(4).numFmt='€ #,##0.00';
   if(metBedrag)r.getCell(3).numFmt='€ #,##0.00';if(i%2)r.eachCell({includeEmpty:true},c=>c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF8F3EC'}});});
  ws.autoFilter={from:{row:4,column:1},to:{row:4+l.length,column:cols}};
  if(metBedrag){const t=ws.addRow(['','Totaal',{formula:`SUM(C5:C${4+l.length})`,result:r2(l.reduce((s,x)=>s+x.saldo,0))}]);t.font={bold:true};t.getCell(3).numFmt='€ #,##0.00';t.eachCell(c=>c.border={top:{style:'thin'}});}
@@ -602,7 +624,7 @@ $('#dl3').addEventListener('click',analyseExcel);
 function toonInfo(){if(rows)return;const H=hist();if(!H.length)return;const l=H[H.length-1];
  $('#leegHist').hidden=false;$('#histInfo').innerHTML=`<b>${H.length} ${H.length===1?'peildatum':'peildatums'} bewaard</b>, de laatste van ${DF.format(pd(l.datum))}: ${l.gesch.n} geschorst (${E0.format(l.gesch.bedrag)}), ${E0.format(l.leden.tot)} openstaand bij de leden. Sleep de nieuwe export hierboven in voor de volledige analyse en de trends.`;}
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href='reunistenavond.html';return;}
- store=Kluis.Store(['ouderdom/','afspraak/','actie/']);store.on(()=>{if(!A||(bron==='opgeslagen'&&store.get('ouderdom/laatste')&&store.get('ouderdom/laatste').datum!==A.datum))reken();else if(rows&&!A)reken();});await store.start();if(!A)reken();if(!A)toonInfo();})();
+ store=Kluis.Store(['ouderdom/','afspraak/','actie/','betaling/']);store.on(p=>{if(!A||(bron==='opgeslagen'&&store.get('ouderdom/laatste')&&store.get('ouderdom/laatste').datum!==A.datum))reken();else if(rows&&!A)reken();else if(A&&p.some&&p.some(x=>/^(betaling|afspraak|actie)\//.test(x))){if(lidOpen)toonLid(lidOpen);tabel();}});await store.start();if(!A)reken();if(!A)toonInfo();})();
 }
 </script>
 </body>

@@ -61,4 +61,21 @@
   }
 
   window.Gedrag = { CAT, uitDoc, bereken };
+
+  /* Tussentijdse afbetalingen (bijvoorbeeld op een zaalavond).
+     Elke betaling hoort bij de peildatum van de ouderdomsanalyse die gold toen hij werd ingevoerd.
+     Komt er een nieuwe ouderdomsanalyse, dan vervallen ze: die export bevat de echte stand. */
+  const WAAR = ['Zaalavond', 'Contant', 'Pin', 'Overig'];
+  function lijst(store, nr, peil) {
+    if (!store) return [];
+    return store.list('betaling/').filter(b => b && b.peil === peil && (nr == null || String(b.nr) === String(nr)))
+      .sort((a, b) => (a.datum || '') < (b.datum || '') ? -1 : 1);
+  }
+  function som(store, nr, peil) { return Math.round(lijst(store, nr, peil).reduce((t, b) => t + (Number(b.bedrag) || 0), 0) * 100) / 100; }
+  function nieuw(store, d) {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    store.set('betaling/' + id, { nr: String(d.nr), naam: d.naam || '', bedrag: Math.round(Number(d.bedrag) * 100) / 100, datum: d.datum, waar: d.waar || 'Zaalavond', notitie: d.notitie || '', peil: d.peil, gemaakt: Date.now() }, 0);
+    return id;
+  }
+  window.Betaling = { WAAR, lijst, som, nieuw };
 })();
