@@ -66,7 +66,8 @@
   B.dagenGeleden = iso => Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
 
   /* ---------- de mailregel: vaste opmaak ---------- */
-  B.boekingTekst = b => !b ? '' : b.soort === 'GB' ? 'GB ' + (b.gb || '') : b.soort === 'TC' ? 'Rekeningen TC' : b.soort === 'F' ? 'F-rekening ' + (b.namen || []).join(', ') : '';
+  B.boekingTekst = b => !b ? '' : b.soort === 'GB' ? 'GB ' + (b.gb || '') : b.soort === 'TC' ? 'Rekeningen TC' : b.soort === 'F' ? 'F-rekening ' + (b.namen || []).join(', ') : b.soort === 'X' ? (b.tekst || '') : '';
+  B.boekingKlaar = b => !!(b && ((b.soort === 'GB' && b.gb) || (b.soort === 'F' && b.namen && b.namen.length) || b.soort === 'TC' || (b.soort === 'X' && b.tekst)));
   B.regel = (nr, r) => `Bon ${nr}: Pas ${r.pasVan}, ${r.waarvoor}, ${B.eur(r.bedrag)}, ${B.boekingTekst(r.boeking)}`;
   B.mailTekst = regels => regels.map((r, i) => B.regel(i + 1, r) + (i < regels.length - 1 ? ((i + 1) % 10 === 0 ? '\n\n' : '\n') : '')).join('');
   B.onderwerp = iso => 'Bonnen ' + B.datum(iso || new Date().toISOString());
@@ -159,9 +160,18 @@
         { waarvoor: 'helm bestuursbus', pasVan: 'Homan', boeking: { soort: 'GB', gb: 'Reiskosten bestuur' } },
         { waarvoor: 'uber terug na diner', pasVan: 'Feelders', boeking: { soort: 'F', namen: ['Feelders', 'Borrie'] } }
       ],
-      gb: null
+      gb: null,
+      pas: [
+        { id: 'p1', status: 'open', datum: isoDag(3), bedrag: 74.97, locatie: 'Albert Heijn Leiden', tijd: '11:55', boeking: { soort: 'GB', gb: 'Eten BG Repres' } },
+        { id: 'p2', status: 'open', datum: isoDag(3), bedrag: 39.99, locatie: 'Action Leiden', tijd: '12:04', boeking: { soort: 'GB', gb: 'Kantoorbenodigdheden (vereniging)' } },
+        { id: 'p3', status: 'open', datum: isoDag(2), bedrag: 16.53, locatie: 'Uber', tijd: '', boeking: { soort: 'F', namen: ['Los', 'Borrie'] } },
+        { id: 'p4', status: 'open', datum: isoDag(1), bedrag: 155, locatie: 'Bloemist Leiden', tijd: '19:27', boeking: { soort: 'X', tekst: 'Kosten bloemen receptie' } }
+      ],
+      pasLaatste: isoDag(19)
     };
   }
+  function isoDag(n) { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function demoPasStatus() { const d = new Date(D.pasLaatste + 'T12:00:00'); d.setDate(d.getDate() + 21); return { laatste: D.pasLaatste, volgende: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), dagen: 21 }; }
   function demoThumb(tekst, bedrag, kleur) {
     const c = document.createElement('canvas'); c.width = 300; c.height = 420; const x = c.getContext('2d');
     x.fillStyle = '#c9b8a3'; x.fillRect(0, 0, 300, 420);
@@ -179,12 +189,12 @@
     const a = q.action, rol = q.token === 'demo-bestuur' ? 'bestuur' : 'quaestor';
     if (a === 'login') return { ok: true, token: q.pw === 'bestuur' ? 'demo-bestuur' : 'demo-quaestor', rol: q.pw === 'bestuur' ? 'bestuur' : 'quaestor' };
     if (!q.token) return { ok: false, error: 'auth' };
-    if (a === 'config') { const o = { ok: true, namen: D.namen }; if (rol === 'quaestor') Object.assign(o, { grootboeken: D.gb || demoGb(), meldAdres: 'quaestor@lsvminerva.nl', meldAan: true, link: '' }); return o; }
+    if (a === 'config') { const o = { ok: true, namen: D.namen }; if (rol === 'quaestor') Object.assign(o, { grootboeken: D.gb || demoGb(), meldAdres: 'quaestor@lsvminerva.nl', meldAan: true, link: '', pasDagen: 21, pasCijfers: D.pasCijfers || '', linkPas: '' }); return o; }
     if (a === 'indienen') { const id = 'd' + Date.now(); D.bonnen.push({ id, status: 'open', ingediend: new Date().toISOString(), pasVan: q.pasVan, bedrag: q.bedrag, thumb: q.thumb, waarvoor: q.waarvoor, voorWie: q.voorWie, ext: q.bestand.type === 'application/pdf' ? 'pdf' : 'jpg', type: q.bestand.type, data: q.bestand.data, boeking: null }); return { ok: true, id }; }
     if (a === 'mijn') return { ok: true, bonnen: D.bonnen.filter(b => b.pasVan === q.naam).map(b => ({ id: b.id, status: b.status, ingediend: b.ingediend, bedrag: b.bedrag, waarvoor: b.waarvoor, verwerkt: b.verwerkt || '' })).reverse() };
     if (a === 'intrekken') { D.bonnen = D.bonnen.filter(b => !(b.id === q.id && b.status === 'open')); return { ok: true }; }
     if (a === 'lijst') return { ok: true, open: D.bonnen.filter(b => b.status === 'open'), hist: D.hist, mails: D.mails.slice().reverse() };
-    if (a === 'telling') { const o = D.bonnen.filter(b => b.status === 'open'); return { ok: true, open: o.length, bedrag: o.reduce((s, b) => s + b.bedrag, 0) }; }
+    if (a === 'telling') { const o = D.bonnen.filter(b => b.status === 'open'), p = D.pas.filter(b => b.status === 'open'), st = demoPasStatus(); return { ok: true, open: o.length, bedrag: o.reduce((s, b) => s + b.bedrag, 0), pasOpen: p.length, pasBedrag: p.reduce((s, b) => s + b.bedrag, 0), pasLaatste: st.laatste, pasVolgende: st.volgende }; }
     if (a === 'bijwerken') { const b = D.bonnen.find(x => x.id === q.id); Object.assign(b, q.wijz); if ('meenemen' in q.wijz) b.overslaan = !q.wijz.meenemen; return { ok: true }; }
     if (a === 'bestand') { const b = D.bonnen.find(x => x.id === q.id); return { ok: true, type: b.type, ext: b.ext, data: b.data || b.thumb.split(',')[1] }; }
     if (a === 'verwerk') {
@@ -192,7 +202,11 @@
       const mail = { id: 'm' + Date.now(), datum: new Date().toISOString(), regels, totaal: regels.reduce((s, r) => s + r.bedrag, 0) }; D.mails.push(mail); return { ok: true, mail };
     }
     if (a === 'terugzetten') { const m = D.mails.find(x => x.id === q.mailId); m.regels.forEach(r => { const b = D.bonnen.find(x => x.id === r.id); if (b) b.status = 'open'; }); D.mails = D.mails.filter(x => x !== m); return { ok: true }; }
-    if (a === 'instellingen') { if (q.inst.namen) D.namen = q.inst.namen; if (q.inst.grootboeken) D.gb = q.inst.grootboeken; return Object.assign({ ok: true }, (await demo({ action: 'config', token: q.token }))); }
+    if (a === 'instellingen') { if (q.inst.namen) D.namen = q.inst.namen; if (q.inst.grootboeken) D.gb = q.inst.grootboeken; if ('pasCijfers' in q.inst) D.pasCijfers = q.inst.pasCijfers; return Object.assign({ ok: true }, (await demo({ action: 'config', token: q.token }))); }
+    if (a === 'pasLijst') return { ok: true, open: D.pas.filter(p => p.status === 'open'), verwerkt: D.pas.filter(p => p.status === 'verwerkt').reverse(), status: demoPasStatus() };
+    if (a === 'pasOpslaan') { const b = q.bet; if (b.id) { Object.assign(D.pas.find(p => p.id === b.id), b); return { ok: true, id: b.id }; } const id = 'p' + Date.now(); D.pas.push(Object.assign({ id, status: 'open' }, b)); return { ok: true, id }; }
+    if (a === 'pasVerwijderen') { D.pas = D.pas.filter(p => p.id !== q.id); return { ok: true }; }
+    if (a === 'pasVerwerk') { (q.koppels || []).forEach(k => { const p = D.pas.find(x => x.id === k.id); if (p) Object.assign(p, { status: 'verwerkt', ref: k.ref, rijDatum: k.rijDatum, verwerkt: isoDag(0) }); }); D.pasLaatste = isoDag(0); return { ok: true, status: demoPasStatus() }; }
     if (a === 'logout') return { ok: true };
     return { ok: false, error: 'Onbekend' };
   }

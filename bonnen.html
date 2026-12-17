@@ -203,7 +203,7 @@ const B=window.Bonnen,$=s=>document.querySelector(s),esc=B.esc;
 let cfg={namen:[],grootboeken:[]},open=[],hist=[],mails=[],laatsteMail=null,gbAlle=[];
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800);};
 const note=t=>{$('#note').hidden=!t;$('#noteT').textContent=t||'';};
-const klaar=b=>!!(b&&((b.soort==='GB'&&b.gb)||(b.soort==='F'&&b.namen&&b.namen.length)||b.soort==='TC'));
+const klaar=b=>B.boekingKlaar(b);
 const mee=b=>!b.overslaan;
 
 /* ---------- tabs ---------- */
@@ -258,9 +258,10 @@ function kaart(b,i){const bk=b.boeking||{},vs=!klaar(bk)?voorstel(b):null,ext=(b
   <div class="r1"><div class="wv"><input data-f="waarvoor" value="${esc(b.waarvoor)}" aria-label="Waarvoor">
    <div class="meta"><span>Pas <select data-f="pasVan" aria-label="Pas van">${cfg.namen.map(n=>`<option${n===b.pasVan?' selected':''}>${esc(n)}</option>`).join('')}</select></span><span>ingediend ${B.datumKort(b.ingediend)}</span>${b.voorWie&&b.voorWie.length?`<span>voor ${esc(b.voorWie.join(', '))}</span>`:''}</div></div>
    <div class="bd"><input data-f="bedrag" value="${B.eur(b.bedrag)}" aria-label="Bedrag" inputmode="decimal"></div></div>
-  <div class="bkrow"><div class="soort" role="group" aria-label="Boeking">${[['GB','GB'],['F','F-rekening'],['TC','TC']].map(([s,l])=>`<button data-soort="${s}" aria-pressed="${bk.soort===s}">${l}</button>`).join('')}</div>
+  <div class="bkrow"><div class="soort" role="group" aria-label="Boeking">${[['GB','GB'],['F','F-rekening'],['TC','TC'],['X','Anders']].map(([s,l])=>`<button data-soort="${s}" aria-pressed="${bk.soort===s}">${l}</button>`).join('')}</div>
    ${bk.soort==='GB'?(bk.gb?`<span class="gbk">${esc(bk.gb)}<button data-gbx aria-label="Ander grootboek">✕</button></span>`:`<div class="cb"><input data-gbzoek placeholder="Zoek grootboek… (bijv. repr, reis, eten)" autocomplete="off" aria-label="Zoek grootboek"></div>`):''}
    ${bk.soort==='TC'?'<span class="gbk">Rekeningen TC</span>':''}
+   ${bk.soort==='X'?`<div class="cb"><input data-vrij value="${esc(bk.tekst||'')}" placeholder="Typ zelf waar het op geboekt moet worden" maxlength="120" aria-label="Eigen boeking"></div>`:''}
    ${vs?`<span class="voorstel">Voorstel: <b>${esc(B.boekingTekst(vs.boeking))}</b><button class="btn sm" data-neem='${esc(JSON.stringify(vs.boeking))}'>Overnemen</button></span>`:''}</div>
   ${bk.soort==='F'?`<div class="nm">${cfg.namen.map(n=>`<button data-naam="${esc(n)}" aria-pressed="${(bk.namen||[]).indexOf(n)>=0}">${esc(n)}</button>`).join('')}</div>`:''}
   <div class="regel${klaar(bk)?'':' leeg'}">${esc(klaar(bk)&&mee(b)?B.regel(nr,b):klaar(bk)?'Niet in deze mail':'Bon '+(nr||'?')+': Pas '+b.pasVan+', '+b.waarvoor+', '+B.eur(b.bedrag)+', … kies de boeking')}</div>
@@ -278,8 +279,8 @@ function render2(){const tot=open.reduce((s,b)=>s+Number(b.bedrag),0);B.telwerk(
 
 $('#lijst').addEventListener('click',e=>{const t=e.target;const kaartEl=t.closest('.bon');if(!kaartEl)return;const b=vind(t);
  const s=t.closest('[data-soort]');if(s){const so=s.dataset.soort;let bk=b.boeking&&b.boeking.soort===so?null:{soort:so};
-  if(bk&&so==='F')bk.namen=(b.voorWie||[]).slice();if(bk&&so==='GB')bk.gb='';
-  bewaar(b,{boeking:bk});if(bk&&so==='GB')setTimeout(()=>{const i=document.querySelector(`.bon[data-id="${CSS.escape(b.id)}"] [data-gbzoek]`);if(i)i.focus();},30);return;}
+  if(bk&&so==='F')bk.namen=(b.voorWie||[]).slice();if(bk&&so==='GB')bk.gb='';if(bk&&so==='X')bk.tekst='';
+  bewaar(b,{boeking:bk});if(bk&&(so==='GB'||so==='X'))setTimeout(()=>{const i=document.querySelector(`.bon[data-id="${CSS.escape(b.id)}"] ${so==='GB'?'[data-gbzoek]':'[data-vrij]'}`);if(i)i.focus();},30);return;}
  if(t.closest('[data-gbx]')){bewaar(b,{boeking:{soort:'GB',gb:''}});setTimeout(()=>{const i=document.querySelector(`.bon[data-id="${CSS.escape(b.id)}"] [data-gbzoek]`);if(i)i.focus();},30);return;}
  const nm=t.closest('[data-naam]');if(nm){const bk=b.boeking;const set=new Set(bk.namen||[]);const n=nm.dataset.naam;set.has(n)?set.delete(n):set.add(n);
   bewaar(b,{boeking:{soort:'F',namen:cfg.namen.filter(x=>set.has(x))}});return;}
@@ -290,10 +291,11 @@ $('#lijst').addEventListener('click',e=>{const t=e.target;const kaartEl=t.closes
   B.call('intrekken',{id:b.id}).then(()=>{kaartEl.classList.add('weg');setTimeout(()=>{open=open.filter(x=>x!==b);herRender();},500);toast('Bon verwijderd');}).catch(x=>toast(x.message));}});
 $('#lijst').addEventListener('change',e=>{const t=e.target;if(!t.closest('.bon'))return;const b=vind(t);
  if(t.matches('[data-mee]'))return bewaar(b,{meenemen:t.checked});
+ if(t.matches('[data-vrij]')){const v=t.value.trim().replace(/\s+/g,' ');if(v!==(b.boeking&&b.boeking.tekst||''))bewaar(b,{boeking:{soort:'X',tekst:v}});return;}
  if(t.dataset.f==='pasVan')return bewaar(b,{pasVan:t.value});
  if(t.dataset.f==='waarvoor'){const v=t.value.trim();if(!v){t.value=b.waarvoor;return;}if(v!==b.waarvoor)bewaar(b,{waarvoor:v});return;}
  if(t.dataset.f==='bedrag'){const v=B.leesBedrag(t.value);if(!(v>0)){t.value=B.eur(b.bedrag);toast('Ongeldig bedrag');return;}if(v!==b.bedrag)bewaar(b,{bedrag:v});else t.value=B.eur(v);}});
-$('#lijst').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-f]'))e.target.blur();});
+$('#lijst').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-f],[data-vrij]'))e.target.blur();});
 
 /* ---------- grootboek zoeken ---------- */
 function gbFilter(q){q=q.trim().toLowerCase();const uit=[];cfg.grootboeken.forEach(([g,l])=>{const m=l.filter(x=>!q||x.toLowerCase().includes(q)||g.toLowerCase().includes(q));if(m.length)uit.push([g,m]);});return uit;}
