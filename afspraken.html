@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Afspraken · De Kluis</title>
-<meta name="theme-color" content="#f3eadd">
+<meta name="theme-color" content="#8a1002">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-64.png" type="image/png">
 <link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -101,7 +101,7 @@ function render(){
  $('#ls').innerHTML=rows.map(a=>{const d=pd(a.datum),weg=a.afgerond?new Date(a.afgerond+14*864e5):null;
   const adm=Afspraak.vanAdmin(a),ctl=(!adm?'':a.status==='open'&&a.controle==='afgekeurd'?'<span class="tag r">Afgekeurd · terug bij de administratie</span>':a.voorstel?(a.controle==='akkoord'?'<span class="tag g">Voorstel · akkoord</span>':a.status==='open'?'<span class="tag r">Voorstel buiten de spelregels · jouw besluit</span>':''):Afspraak.nieuw(a)?'<span class="tag">Nieuw</span>':'')+(a.uitzondering?'<span class="tag r">Uitzondering · tweede termijn</span>':'');
   return `<div class="rw${isDue(a)?' due':''}${keur(a)?' keur':''}${a.id===hl?' hl':''}" id="${esc(a.id)}"><div class="dt"><b>${d.getDate()} ${MND[d.getMonth()]}</b><span>${a.datum<today()&&a.status==='open'?'verlopen':d.getFullYear()}</span></div>
-  <div class="wie"><b>${esc(a.lid)}</b><small>debiteur ${esc(a.nr)} · <span class="tag ${a.soort==='Laatste waarschuwing'?'r':''}" style="margin:0">${esc(a.soort)}</span>${adm?' <span class="adm">Administratie</span>':''}${a.keer?` · ${a.keer}× gemist`:''}</small></div>
+  <div class="wie"><b>${esc(a.lid)}</b><small>debiteur ${esc(a.nr)} · <span class="tag ${a.soort==='Laatste waarschuwing'?'r':''}" style="margin:0">${esc(a.soort)}</span>${adm?' <span class="adm">Administratie</span>':''}${Afspraak.keer(a)?` · ${Afspraak.keer(a)}× gemist`:''}</small></div>
   <div class="bd">${num(a.bedrag)||!adm?eur(num(a.bedrag)):'n.t.b.'}${a.openstaand?`<small>saldo ${eur(num(a.openstaand))}</small>`:''}</div>
   <div class="nt">${a.status==='betaald'?'<span class="tag g">Betaald</span>':a.status==='niet'?'<span class="tag r">Niet betaald</span>':a.status==='vervallen'?'<span class="tag">Vervallen</span>':''}${ctl}${a.controle==='afgekeurd'&&a.controleNotitie?`<b>Jij: ${esc(a.controleNotitie)}</b> · `:''}${esc(a.notitie||'')}${weg?`<br><small>wordt verwijderd op ${weg.getDate()} ${MND[weg.getMonth()]}</small>`:''}</div>
   <div class="ac">${keur(a)?`<button class="btn sm pri" data-akk="${esc(a.id)}">Akkoord</button><button class="btn sm" data-afk="${esc(a.id)}">Afkeuren</button>`:a.status==='open'&&a.controle==='afgekeurd'?`<button class="btn sm" data-akk="${esc(a.id)}">Toch akkoord</button>`:a.status==='open'?`<button class="btn sm" data-ok="${esc(a.id)}">Betaald</button><button class="btn sm" data-no="${esc(a.id)}">Niet betaald</button>`:`<button class="btn sm" data-re="${esc(a.id)}">Heropenen</button>`}<button class="btn sm" data-ed="${esc(a.id)}">Wijzig</button></div></div>`;}).join('')||`<div class="empty">${filter==='due'?'Niets te controleren.':'Geen afspraken gevonden.'}</div>`;
@@ -114,11 +114,11 @@ $('#fSoort').addEventListener('change',soortUI);
 $('#fLid').addEventListener('input',()=>{if(!edit&&!$('#fVn').dataset.touched)$('#fVn').value=$('#fLid').value.trim().split(/\s+/)[0]||'';});
 $('#fVn').addEventListener('input',()=>$('#fVn').dataset.touched=1);
 $('#fSave').addEventListener('click',()=>{if(!$('#f').reportValidity())return;const old=edit?store.get('afspraak/'+edit):{};
- const a={...old,lid:$('#fLid').value.trim(),voornaam:$('#fVn').value.trim(),nr:$('#fNr').value.trim(),soort:$('#fSoort').value,bedrag:num($('#fBedrag').value),datum:$('#fDatum').value,openstaand:num($('#fOpen').value)||'',sommatie:$('#fSom').value||'',notitie:$('#fNot').value.trim(),status:old.status||'open',keer:old.keer||0,gemaakt:old.gemaakt||today()};
+ const a={...old,lid:$('#fLid').value.trim(),voornaam:$('#fVn').value.trim(),nr:$('#fNr').value.trim(),soort:$('#fSoort').value,bedrag:num($('#fBedrag').value),datum:$('#fDatum').value,openstaand:num($('#fOpen').value)||'',sommatie:$('#fSom').value||'',notitie:$('#fNot').value.trim(),status:old.status||'open',keer:Afspraak.keer(old),gemaakt:old.gemaakt||today()};
  if(Afspraak.vanAdmin(old)&&old.status==='open'&&old.controle!=='akkoord'){a.controle='akkoord';a.controleOp=today();a.controleNotitie='';}
  if(edit&&old.datum!==a.datum)delete a.later;
  store.set('afspraak/'+(edit||uid()),a,0);$('#dlg').hidden=true;delete $('#fVn').dataset.touched;render();toast('Opgeslagen');});
-$('#fDel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker?';return;}delete b.dataset.sure;b.textContent='Verwijderen';store.del('afspraak/'+edit);$('#dlg').hidden=true;render();toast('Verwijderd');});
+$('#fDel').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker?';return;}delete b.dataset.sure;b.textContent='Verwijderen';{const oud=store.get('afspraak/'+edit);store.metUndo(`Afspraak ${oud?oud.lid:''} verwijderd`,()=>store.del('afspraak/'+edit));}$('#dlg').hidden=true;render();toast('Verwijderd');});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const g=id=>store.get('afspraak/'+id);
  if(t.dataset.f){filter=t.dataset.f;render();}
  else if(t.id==='new')open();
@@ -128,9 +128,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   store.set('afspraak/'+afkId,{...g(afkId),controle:'afgekeurd',controleOp:today(),controleTs:Date.now(),controleNotitie:r},0);$('#afk').hidden=true;render();toast('Afgekeurd. Het lid staat bovenaan de bellijst van de administratie.');}
  else if(t.dataset.ed)open(t.dataset.ed);
  else if(t.hasAttribute('data-close'))t.closest('.ov').hidden=true;
- else if(t.dataset.ok){store.set('afspraak/'+t.dataset.ok,{...g(t.dataset.ok),status:'betaald',afgerond:Date.now()},0);render();toast('Betaald genoteerd');}
+ else if(t.dataset.ok){const a=g(t.dataset.ok);store.metUndo(`${a.lid}: betaald genoteerd`,()=>store.set('afspraak/'+t.dataset.ok,{...a,status:'betaald',afgerond:Date.now(),afgerondDoor:'Quaestor'},0));render();}
  else if(t.dataset.re){const a={...g(t.dataset.re),status:'open'};delete a.afgerond;store.set('afspraak/'+t.dataset.re,a,0);render();}
- else if(t.dataset.no){const a=g(t.dataset.no),dw=a.soort==='Laatste waarschuwing';store.set('afspraak/'+t.dataset.no,{...a,status:'niet',afgerond:Date.now(),keer:(a.keer||0)+1},0);
+ else if(t.dataset.no){const a=g(t.dataset.no),dw=a.soort==='Laatste waarschuwing';store.metUndo(`${a.lid}: niet betaald genoteerd`,()=>store.set('afspraak/'+t.dataset.no,{...a,status:'niet',afgerond:Date.now(),afgerondDoor:'Quaestor',keer:Afspraak.keer(a)+1},0));
   try{localStorage.setItem('kluis_prefill',JSON.stringify({soort:dw?'deurwaarder':'sommatie',voornaam:a.voornaam||String(a.lid).split(' ')[0],nr:a.nr,bedrag:a.openstaand||a.bedrag,datum:dw?(a.sommatie||a.gemaakt||a.datum):plus(14),lid:a.lid}));}catch(x){}
   toast(dw?'Mail over de deurwaarder wordt klaargezet…':'Sommatie wordt klaargezet…');setTimeout(()=>location.href='index.html#schrijftafel',700);}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#dlg').hidden=true;$('#afk').hidden=true;}});

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Reünistenavond · De Kluis</title>
-<meta name="theme-color" content="#7B1E2B">
+<meta name="theme-color" content="#8a1002">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-64.png" type="image/png">
 <link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,11 +18,11 @@
 <style>
 /* Werkbank: groepenlijst links, invulformulier midden, papieren bon rechts. Eigen huisstijl van de reünistenavond. */
 :root{
-  --bx:#7B1E2B; --bx-strong:#5E1520; --bx-soft:#E9C6CB; --bx-wash:#FBEDEE; --on-bx:#FFFFFF;
-  --bg:#F8F4F4; --surface:#FFFFFF; --ink:#2A1B1D; --muted:#7A6769; --line:#E7DADC;
-  --field:#FBEDEE; --field-line:#E9C6CB; --auto:#F1EEEE;
-  --ok:#2E7D4F; --ok-wash:#E3F2E8; --err:#B3261E; --err-wash:#FCE6E5;
-  --bar:#7B1E2B; --on-bar:#FFFFFF; --paper:#FFFFFF; --desk:#E9E0E1;
+  --bx:#8a1002; --bx-strong:#5e0a01; --bx-soft:#e3cbbd; --bx-wash:#f8ece2; --on-bx:#FFF7E8;
+  --bg:#f6f0e4; --surface:#fffaf1; --ink:#241512; --muted:#6b5650; --line:rgba(36,21,18,.14);
+  --field:#fff; --field-line:rgba(36,21,18,.24); --auto:#f1eadc;
+  --ok:#2c6a4a; --ok-wash:#e3efe6; --err:#8a1002; --err-wash:#f6dfd9;
+  --bar:#8a1002; --on-bar:#FFF7E8; --paper:#FFFFFF; --desk:#e9e0cf;
   --serif:"Outfit","Segoe UI",system-ui,sans-serif;
   --sans:"Outfit","Segoe UI",system-ui,-apple-system,Arial,sans-serif;
   color-scheme:light;
@@ -36,7 +36,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px}
 button,input,select{font:inherit;color:inherit}
 .wrap{padding-left:16px;padding-right:16px}
-header.app{background:var(--bar);color:var(--on-bar);position:sticky;top:0;z-index:9}
+header.app{background:linear-gradient(180deg,var(--bx),var(--bx-strong));color:var(--on-bar);position:sticky;top:0;z-index:9;border-bottom:3px solid #b08a4a}
+body.mq{--bx:#101c33;--bx-strong:#0a1322;--bx-soft:#c9d3e4;--bx-wash:#e9eef6;--bar:#101c33}
 header.app .in{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
 .brand img{height:38px;width:auto;background:#fff;border-radius:4px;padding:2px}
@@ -46,7 +47,7 @@ header.app .in{display:flex;align-items:center;gap:14px;padding-block:10px;flex-
 nav.tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
 nav.tabs button{background:transparent;border:0;color:var(--on-bar);padding:7px 12px;border-radius:6px;cursor:pointer;opacity:.85;min-height:38px}
 nav.tabs button:hover{opacity:1}
-nav.tabs button[aria-selected="true"]{background:#FFFFFF;color:#7B1E2B;opacity:1;font-weight:600}
+nav.tabs button[aria-selected="true"]{background:#fffaf1;color:var(--bx);opacity:1;font-weight:600}
 .bar{background:var(--bx-wash);border-bottom:1px solid var(--bx-soft)}
 .bar .in{display:flex;align-items:flex-end;gap:22px;padding-block:12px;flex-wrap:wrap;max-width:1560px;margin:0 auto}
 .stat{display:flex;flex-direction:column;gap:1px}
@@ -133,6 +134,12 @@ table.t tfoot td{font-weight:700;border-top:2px solid var(--bx);background:var(-
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60;max-width:calc(100% - 32px)}
 .toast.on{opacity:1}
 body.ro .edit-only,body.avond .beheer-only{display:none!important}
+/* twee mensen in dezelfde groep: kiezen bij een echte botsing */
+.bots{display:grid;gap:8px;margin:0 0 14px}
+.bots div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:13.5px}
+.bots b{grid-column:1/-1;font-size:14px}
+.bots span{background:var(--bx-wash);border:1px solid var(--bx-soft);border-radius:8px;padding:6px 8px;overflow-wrap:anywhere}
+.bots span small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
 @media (max-width:1180px){.groups{grid-template-columns:230px minmax(0,1fr)}.bonpanel{grid-column:1/-1}.desk canvas{max-width:520px;margin:0 auto}}
 @media (max-width:760px){.groups,.cols{grid-template-columns:1fr}.glist{max-height:240px}.grid{grid-template-columns:1fr 1fr}.span2{grid-column:1/-1}.wrow{grid-template-columns:16px minmax(0,1fr) 54px 64px}.wrow .amt{display:none}nav.tabs{margin-left:0;width:100%}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -226,6 +233,7 @@ body.ro .edit-only,body.avond .beheer-only{display:none!important}
 </section>
 </main>
 
+<div class="modal" id="botsM" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="botsT" style="max-width:520px"><p id="botsT" style="font-weight:600;margin-bottom:6px"></p><p id="botsU" style="color:var(--muted);font-size:13.5px"></p><div class="bots" id="botsL"></div><div class="row"><button class="btn ghost" id="botsAnder"></button><button class="btn" id="botsMijn">Mijn invoer gebruiken</button></div></div></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="modalText"><p id="modalText"></p><div class="row"><button class="btn ghost" id="modalNo">Annuleren</button><button class="btn" id="modalYes">Doorgaan</button></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -587,13 +595,44 @@ function sync(){
   const nowSel=JSON.stringify(S.groups.find(g=>g.id===S.sel)||null);
   if(!formFocused()||(prevSel!==nowSel&&!store.isDirty('reu/groep/'+S.sel)))renderForm();updateLive();
 }
+/* ---------- twee mensen tegelijk ---------- */
+const WIE={beheer:'de Quaestor',zaal:'de mede-quaestor',avond:'een bediende'};
+const VELD={club:'Naam van de groep',locatie:'Locatie',pers:'Aantal personen',dinerprijs:'Dinerprijs',pas:'Groepspas',wijnen:'Wijnen',sr:'Sourcy Rood',sb:'Sourcy Blauw',extraOms:'Extra kosten (omschrijving)',extraBedrag:'Extra kosten (bedrag)',contact:'Contactpersoon',bediende:'Bediende',betaald:'Betaald',volg:'Volgorde',datum:'Datum van de avond',vast:'Vaste prijzen',locaties:'Locaties',bedienden:'Bedienden',logoData:'Logo'};
+function toonW(k,v){if(k==='betaald')return v?'ja':'nee';if(k==='wijnen'&&Array.isArray(v)){const t=v.filter(r=>r&&(r.w||has(r.n))).map(r=>{const w=(S.cfg.wijnen||[]).find(x=>x.id===r.w);return (r.n||'?')+'× '+(w?w.naam:r.w?'wijn':'(geen wijn gekozen)');});return t.join(', ')||'geen';}
+  if(v==null||v==='')return 'leeg';if(typeof v==='object')return 'gewijzigd';return String(v);}
+/* de ander wijzigde andere velden: samengevoegd. Het formulier neemt de samengevoegde versie over, met behoud van de cursor. */
+function neemOver(pad){const id=pad.indexOf('reu/groep/')===0?pad.slice(10):null;
+  if(id){const d=store.get(pad),i=groupIdx(id);if(d&&i>=0)S.groups[i]=normGroup(d,id);
+    if(id===S.sel){const a=document.activeElement,aid=a&&a.id,ss=a&&a.selectionStart;renderForm();if(aid){const n=document.getElementById(aid);if(n){n.focus();try{if(ss!=null)n.setSelectionRange(ss,ss);}catch(e){}}}}}
+  else if(pad==='reu/config'){S.cfg=normCfg(store.get(pad));if(!$('#v-prijzen').hidden)renderPrijzen();}
+  else if(pad==='reu/avond'){S.datum=(store.get(pad)||{}).datum||'';const e=$('#datum');if(e)e.value=S.datum;}
+  updateLive();}
+function samengevoegd(pad,ander){neemOver(pad);toast('Samengevoegd met de wijziging van '+(WIE[ander&&ander._door]||'iemand anders'));}
+function botsing(pad,mijn,ander,velden,samen){
+  const wie=WIE[ander&&ander._door]||'iemand anders',groep=pad.indexOf('reu/groep/')===0;
+  neemOver(pad);   // eerst de versie van de ander tonen: er is niets overschreven
+  if(!ander){$('#botsT').textContent='Deze groep is zojuist verwijderd door '+wie+'.';$('#botsU').textContent='Je laatste wijziging is niet opgeslagen. Wil je de groep terugzetten met jouw invoer?';$('#botsL').innerHTML='';}
+  else{$('#botsT').textContent=(groep?'Groep “'+(ander.club||mijn.club||'zonder naam')+'”':pad==='reu/config'?'Prijzen en lijsten':'De datum')+': '+wie+' vulde tegelijk iets anders in.';
+    $('#botsU').textContent='Er is niets overschreven. De andere velden zijn samengevoegd; kies voor '+(velden.length===1?'dit veld':'deze velden')+' welke invoer moet blijven.';
+    $('#botsL').innerHTML=velden.filter(k=>k!=='*').map(k=>`<div><b>${esc(VELD[k]||k)}</b><span><small>${esc(wie)}</small>${esc(toonW(k,ander[k]))}</span><span><small>jij</small>${esc(toonW(k,mijn[k]))}</span></div>`).join('');}
+  $('#botsAnder').textContent=ander?'Invoer van '+wie+' houden':'Verwijderd laten';
+  const m=$('#botsM');m.hidden=false;$('#botsAnder').focus();
+  const klaar=()=>{m.hidden=true;$('#botsAnder').onclick=$('#botsMijn').onclick=null;};
+  $('#botsAnder').onclick=klaar;
+  $('#botsMijn').onclick=()=>{klaar();const basis=ander&&samen?samen:(ander||{}),nw=Object.assign({},basis);(ander?velden.filter(k=>k!=='*'):Object.keys(mijn)).forEach(k=>{nw[k]=mijn[k];});if(velden.includes('*'))Object.assign(nw,mijn);
+    delete nw._door;store.set(pad,nw,0);neemOver(pad);toast('Jouw invoer is opgeslagen');};}
+
 function setSave(s){const e=$('#save');e.className='save'+(s==='fout'?' err':'');e.textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen: '+(store&&store.fout||''):'✓ Opgeslagen';}
 async function start(){
   renderForm();drawPreview();renderStats();
-  rol=await Kluis.ingelogd();if(rol==='zaal'||rol==='admin'){location.href=Kluis.thuis(rol);return;}canPrices=rol==='beheer';
-  document.body.classList.toggle('avond',rol!=='beheer');document.body.classList.toggle('ro',!canPrices);
-  $('#rolTxt').textContent=rol==='beheer'?'Je bent ingelogd als beheer (Quaestor Commissie).':'Je bent ingelogd als bediende. Je kunt groepen invullen en bonnen maken; prijzen en archief beheert de Quaestor Commissie.';
-  store=Kluis.Store('reu/',{interval:4000,onStatus:setSave,onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+  rol=await Kluis.ingelogd();if(rol==='admin'){location.href=Kluis.thuis(rol);return;}
+  /* de mede-quaestor (rol zaal) kan hier alles wat de Quaestor kan; bedienden alleen groepen invullen */
+  const vol=rol==='beheer'||rol==='zaal';canPrices=vol;
+  document.body.classList.toggle('avond',!vol);document.body.classList.toggle('ro',!canPrices);
+  if(rol==='zaal'){document.body.classList.add('mq');const t=document.querySelector('.brand a');if(t){t.href='mq.html';t.textContent='← Start';}const tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#101c33';}
+  $('#rolTxt').textContent=rol==='beheer'?'Je bent ingelogd als beheer (Quaestor Commissie).':rol==='zaal'?'Je bent ingelogd als mede-quaestor. Je kunt hier alles wat de Quaestor ook kan. Werken jullie tegelijk, dan voegt De Kluis de wijzigingen samen.':'Je bent ingelogd als bediende. Je kunt groepen invullen en bonnen maken; prijzen en archief beheert de Quaestor Commissie.';
+  store=Kluis.Store('reu/',{interval:4000,onStatus:setSave,onFout:e=>toast('Opslaan lukte niet: '+e.message),
+    veilig:['reu/groep/','reu/config','reu/avond'],stil:['volg'],onSamengevoegd:samengevoegd,onConflict:botsing});
   store.on(p=>{if(p[0]==='!'){const b=$('#banner');b.hidden=false;b.textContent='Geen verbinding met de server. Wijzigingen worden opnieuw geprobeerd zodra de verbinding terug is.';return;}$('#banner').hidden=true;sync();});
   await store.start();setSave('ok');
 }

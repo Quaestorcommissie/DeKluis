@@ -9,9 +9,30 @@
   B.rol = () => (B.sessie() || {}).rol || '';
   const bewaar = s => { try { s ? localStorage.setItem(TK, JSON.stringify(s)) : localStorage.removeItem(TK); } catch (e) {} };
 
+  /* ---------- dit apparaat ----------
+     Elk apparaat heeft een eigen geheime code, die blijft staan na uitloggen. Staat de apparaatkoppeling aan, dan laat de
+     server de Quaestor, de mede-quaestor en de administratie alleen binnen op een apparaat dat de Quaestor heeft
+     goedgekeurd. De server bewaart van de code alleen een afdruk. De naam is alleen bedoeld om het apparaat te herkennen. */
+  let apGeh = '';
+  const apparaat = () => {
+    if (apGeh) return apGeh;
+    try { const c = localStorage.getItem('kluis_apparaat'); if (c && /^[0-9a-f]{32}$/.test(c)) return (apGeh = c); } catch (e) {}
+    const a = new Uint8Array(16); crypto.getRandomValues(a); apGeh = Array.from(a, x => ('0' + x.toString(16)).slice(-2)).join('');
+    try { localStorage.setItem('kluis_apparaat', apGeh); } catch (e) {}
+    return apGeh;
+  };
+  const apNaam = () => {
+    const u = navigator.userAgent || '';
+    const b = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\/|FxiOS/.test(u) ? 'Firefox' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Browser';
+    const s = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Macintosh|Mac OS X/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : /Linux/.test(u) ? 'Linux' : 'onbekend systeem';
+    return b + ' op ' + s;
+  };
+  let apGemeld = false;
+
   B.call = async function (action, body) {
     const s = B.sessie();
     const payload = Object.assign({ action, token: s && s.token }, body || {});
+    if (!B.demo && (action === 'login' || (s && s.token && !s.ap && !apGemeld))) { payload.apparaat = apparaat(); payload.naam = apNaam(); if (action !== 'login') apGemeld = true; }
     let j;
     if (B.demo) j = await demo(JSON.parse(JSON.stringify(payload)));
     else {
@@ -23,7 +44,9 @@
       try { j = await r.json(); } catch (e) { throw Object.assign(new Error('De server gaf geen geldig antwoord.'), { code: 'net' }); }
     }
     if (!j.ok && j.error === 'auth') { bewaar(null); if (action !== 'telling') B.vraagLogin(); throw Object.assign(new Error('Je bent uitgelogd.'), { code: 'auth' }); }
+    if (!j.ok && j.error === 'apparaat') throw Object.assign(new Error(j.bericht || 'Dit apparaat is nog niet goedgekeurd.'), { code: 'apparaat' });
     if (!j.ok) throw new Error(j.error || 'Onbekende fout');
+    if (j.apOk && action !== 'login') { const n = B.sessie(); if (n && n.token && !n.ap) bewaar(Object.assign({}, n, { ap: 1 })); }
     return j;
   };
   B.uitloggen = async () => { try { await B.call('logout'); } catch (e) {} bewaar(null); location.reload(); };
@@ -33,26 +56,46 @@
   B.vraagLogin = function (tekst) {
     if (document.getElementById('blogin')) return;
     const d = document.createElement('div'); d.id = 'blogin';
-    d.innerHTML = `<style>#blogin{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 40%,#fdf8f0,#eadbc6 75%);font:16px/1.5 'Outfit',system-ui,sans-serif;color:#2a1411}
-#blogin form{width:min(380px,100%);background:rgba(255,252,247,.78);border:1px solid #fff;border-radius:24px;padding:30px 28px 28px;display:grid;gap:14px;box-shadow:0 40px 90px -30px rgba(60,20,12,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);text-align:center}
+    d.innerHTML = `<style>#blogin{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;background:#f6f0e4 linear-gradient(180deg,#8a1002,#5e0a01) top/100% 132px no-repeat;font:16px/1.5 'Outfit',system-ui,sans-serif;color:#2a1411}
+#blogin form{width:min(380px,100%);background:#fffaf1;border:1px solid rgba(176,138,74,.55);border-radius:16px;padding:30px 28px 28px;display:grid;gap:14px;box-shadow:0 40px 90px -30px rgba(60,20,12,.5);text-align:center}
 #blogin .munt{width:84px;height:84px;margin:0 auto 4px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#f6dc9c,#c99a4b 55%,#9a6f2a);box-shadow:inset 0 0 0 5px rgba(255,240,200,.45),inset 0 -6px 12px rgba(90,50,10,.35),0 14px 30px -14px rgba(90,50,10,.6);color:#6b4612;font:600 38px/1 'Outfit',system-ui;animation:bMunt 3.2s ease-in-out infinite}
 @keyframes bMunt{0%,100%{transform:rotateY(0)}50%{transform:rotateY(180deg)}}
 #blogin h1{font-weight:600;font-size:28px;letter-spacing:-.02em;line-height:1.1;margin:0}#blogin p{margin:0;color:#7a625c;font-size:14px}
 #blogin input{min-height:50px;padding:10px 14px;border:1px solid rgba(42,20,17,.15);border-radius:12px;font:inherit;font-size:17px;background:#fff;text-align:left}
 #blogin input:focus{outline:none;border-color:rgba(138,16,2,.45);box-shadow:0 0 0 3px rgba(138,16,2,.1)}
-#blogin button{min-height:50px;border:0;border-radius:12px;background:linear-gradient(180deg,#a8180a,#7a0e02);color:#fff6ea;font:inherit;font-weight:500;cursor:pointer}
+#blogin button{min-height:50px;border:0;border-radius:12px;background:#8a1002;color:#fff7e8;font:inherit;font-weight:500;cursor:pointer}
 #blogin .e{color:#b3230f;font-size:14px;font-weight:500}#blogin .e:empty{display:none}
+#blogin .w{display:grid;gap:6px;text-align:left;padding:12px 14px;border-radius:12px;background:rgba(176,138,74,.14);border:1px solid rgba(176,138,74,.5);font-size:14px;color:#4d3f3a}#blogin .w[hidden]{display:none}#blogin .w b{color:#241512}#blogin .w small{color:#7a625c}
 @media (prefers-reduced-motion:reduce){#blogin .munt{animation:none}}</style>
 <form><div class="munt" aria-hidden="true">€</div><h1>Bonnenbak</h1><p>${tekst || 'Sociëteit Minerva · voorgeschoten bonnen'}</p>
 <input type="password" id="bpw" placeholder="Wachtwoord" autocomplete="current-password" aria-label="Wachtwoord" required>
-<span class="e" id="berr"></span><button type="submit">Openen</button></form>`;
+<span class="e" id="berr"></span><div class="w" id="bwacht" hidden role="status"><b>Wacht op goedkeuring</b><span id="bwt"></span><small id="bwn"></small></div><button type="submit">Openen</button></form>`;
     document.body.appendChild(d);
     const f = d.querySelector('form'); setTimeout(() => d.querySelector('#bpw').focus(), 50);
-    f.addEventListener('submit', async e => {
-      e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Bezig…'; d.querySelector('#berr').textContent = '';
-      try { const j = await B.call('login', { pw: d.querySelector('#bpw').value }); bewaar({ token: j.token, rol: j.rol }); d.remove(); if (wacht) { const w = wacht; wacht = null; w(j.rol); } else location.reload(); }
-      catch (x) { d.querySelector('#berr').textContent = x.message; b.disabled = false; b.textContent = 'Openen'; }
-    });
+    /* Wacht dit apparaat op goedkeuring, dan probeert de pagina het elke 15 seconden opnieuw (hooguit 10 minuten). */
+    let wT = null, wN = 0, pwVast = '';
+    const poging = async auto => {
+      const b = f.querySelector('button'), er = d.querySelector('#berr'), wb = d.querySelector('#bwacht');
+      clearTimeout(wT);
+      if (!auto) { b.disabled = true; b.textContent = 'Bezig…'; er.textContent = ''; }
+      try { const j = await B.call('login', { pw: pwVast }); bewaar({ token: j.token, rol: j.rol, ap: j.apOk ? 1 : 0 }); d.remove(); if (wacht) { const w = wacht; wacht = null; w(j.rol); } else location.reload(); }
+      catch (x) {
+        if (!document.getElementById('blogin')) return;
+        if (x.code === 'apparaat') { wb.hidden = false; d.querySelector('#bwt').textContent = x.message; d.querySelector('#bwn').textContent = 'Dit apparaat: ' + apNaam();
+          er.textContent = ''; b.disabled = false; b.textContent = 'Nu opnieuw proberen'; if (++wN <= 40) wT = setTimeout(() => poging(true), 15000); }
+        else if (auto && x.code === 'net') { if (++wN <= 40) wT = setTimeout(() => poging(true), 15000); }
+        else { wb.hidden = true; wN = 0; er.textContent = x.message; b.disabled = false; b.textContent = 'Openen'; }
+      }
+    };
+    f.addEventListener('submit', e => { e.preventDefault(); wN = 0; pwVast = d.querySelector('#bpw').value; poging(false); });
+  };
+  /* Stil proberen met een wachtwoord dat net is ingevuld (mede-quaestor: zelfde wachtwoord als De Kluis).
+     Lukt het niet, dan gebeurt er niets en vraagt de Bonnenbak later zelf om het wachtwoord. */
+  B.probeer = async function (pw) {
+    if (B.demo || B.sessie() || !window.BONNEN_API || !/^https:\/\/script\.google\.com\//.test(window.BONNEN_API)) return false;
+    try { const r = await fetch(window.BONNEN_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'login', pw, apparaat: apparaat(), naam: apNaam() }) }); const j = await r.json();
+      if (j && j.ok && j.token) { bewaar({ token: j.token, rol: j.rol, ap: j.apOk ? 1 : 0 }); return true; } } catch (e) {}
+    return false;
   };
   B.ingelogd = (tekst) => new Promise(res => { const s = B.sessie(); if (s && s.token) res(s.rol); else { wacht = res; B.vraagLogin(tekst); } });
 

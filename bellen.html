@@ -365,7 +365,7 @@ async function controle(ja){
  try{await store.nu();const a=store.get('afspraak/'+a0._id);if(!a||a.status!=='open'){toast('Deze afspraak is al afgehandeld.');vuil=false;bezig=false;render();return;}
   const wat=`${a.soort||'afspraak'}${Number(a.bedrag)?' '+E2.format(Number(a.bedrag)):''} van ${dk(a.datum)}${not?' · '+not:''}`,regels=[{t:'controle',ok:ja,notitie:`${ja?'Nagekomen':'Niet nagekomen'}: ${wat}`}];
   if(!ja&&a.uitzondering)regels.push({t:'doorzetten',notitie:'Ook de tweede termijn (uitzondering) is niet nagekomen'});
-  await store.batch([{op:'set',pad:'afspraak/'+a0._id,data:ja?{...a,status:'betaald',afgerond:Date.now()}:{...a,status:'niet',afgerond:Date.now(),keer:(a.keer||0)+1}},logOp(i,regels)]);
+  await store.batch([{op:'set',pad:'afspraak/'+a0._id,data:ja?{...a,status:'betaald',afgerond:Date.now()}:{...a,status:'niet',afgerond:Date.now(),keer:Afspraak.keer(a)+1}},logOp(i,regels)]);
   toast(ja?'Genoteerd: afspraak nagekomen.':a.uitzondering?'Genoteerd. Het lid gaat naar de Quaestor.':'Genoteerd: niet nagekomen. Bel nu één keer na.');klaar(i.nr,!ja&&!a.uitzondering);
  }catch(e){$('#gErr').textContent='Opslaan lukte niet: '+e.message;}
  bezig=false;}

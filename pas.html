@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pasbetalingen · De Kluis</title>
-<meta name="theme-color" content="#f3eadd">
+<meta name="theme-color" content="#f6f0e4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-64.png" type="image/png">
 <link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -91,7 +91,7 @@ h2.t{font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercas
 .fout{color:var(--rood-hel);font-size:14.5px;font-weight:500;margin:0 4px}.fout:empty{display:none}
 #fAnnuleer{justify-self:center;border:0;background:none;color:var(--rood);font:15px var(--font);cursor:pointer;padding:4px}
 /* ---- vaste knop onderin ---- */
-.dockknop{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(180deg,rgba(243,234,221,0),rgba(243,234,221,.95) 35%)}
+.dockknop{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(180deg,rgba(246,240,228,0),rgba(246,240,228,.95) 35%)}
 .dockknop button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:calc(var(--max) - 32px);margin:0 auto;min-height:60px;padding:0 22px;border:0;border-radius:20px;background:linear-gradient(180deg,#a8180a,#6d0c02);color:#fff6ea;font:600 17px var(--font);box-shadow:0 18px 34px -14px rgba(110,12,2,.75);cursor:pointer}
 .dockknop button:active{transform:scale(.98)}
 .dockknop b{font:600 18px var(--mono)}
@@ -152,6 +152,13 @@ body:not([data-tab=reg]) .dockknop{display:none}
 .vdock .btn.pri2{background:linear-gradient(180deg,#f1d08a,#c99a4b);color:#3a2205}
 .note{border-radius:14px;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.wapen,.wapen .glans{animation:none}}
+.inz{margin:0 2px 10px;font-size:14px;color:var(--mut)}
+body[data-omg="zaal"] .wapen{background:radial-gradient(circle at 50% 40%,#1c3257,#0a1322);border-radius:50%;width:118px;height:118px;margin-top:10px;box-shadow:inset 0 0 0 3px #b08a4a;filter:drop-shadow(0 14px 20px rgba(10,19,34,.4))}
+body[data-omg="zaal"] .wapen svg,body[data-omg="zaal"] .wapen .glans{display:none}
+body[data-omg="zaal"] .wapen .fig{-webkit-mask:none;mask:none;background:url(pijlen-ivoor.png) center/72% no-repeat;inset:0;left:0;top:0;width:100%;height:100%;transform:none}
+body[data-omg="zaal"] .dockknop button{background:linear-gradient(180deg,#27467a,#0a1322);box-shadow:0 18px 34px -14px rgba(10,19,34,.75)}
+body[data-omg="zaal"] .scherm{background:linear-gradient(180deg,#0a1322,#16284a)}
+body[data-omg="zaal"] .lint{background:linear-gradient(180deg,#1c3257,#0a1322);margin-top:8px}
 </style>
 </head>
 <body data-tab="reg">
@@ -173,13 +180,13 @@ body:not([data-tab=reg]) .dockknop{display:none}
  <div class="stand"><div><div class="lbl">Nog te verwerken</div><div class="som" id="som">€0,00</div><div class="sub" id="somSub">laden…</div></div>
   <button class="klok" id="naarVerw" type="button"><div class="ring"><svg viewBox="0 0 56 56"><circle class="b" cx="28" cy="28" r="24"/><circle class="v" id="ringV" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg><div class="in"><div><b id="dagen">–</b><small id="dagenT">dagen</small></div></div></div><div><strong id="klokT">Verwerken</strong><span id="klokP"></span></div></button></div>
 
- <nav class="seg" role="tablist"><button role="tab" aria-selected="true" data-tab="reg">Invoeren</button><button role="tab" aria-selected="false" data-tab="verw">Verwerken</button><button role="tab" aria-selected="false" data-tab="arch">Verwerkt</button></nav>
+ <nav class="seg" role="tablist"><button role="tab" aria-selected="true" data-tab="reg">Invoeren</button><button role="tab" aria-selected="false" data-tab="verw">Verwerken</button><button role="tab" aria-selected="false" data-tab="arch">Verwerkt</button><button role="tab" aria-selected="false" data-tab="mede" id="tabMede" hidden>Mede-quaestor</button></nav>
 
  <!-- ============ invoeren ============ -->
  <section id="tReg">
   <h2 class="t"><span id="formKop">Nieuwe pasbetaling</span></h2>
   <form class="kassa" id="form" novalidate>
-   <div class="scherm"><div class="lbl"><span>Bedrag</span><span>pas Quaestor</span></div>
+   <div class="scherm"><div class="lbl"><span>Bedrag</span><span id="pasVan">pas Quaestor</span></div>
     <div class="rij"><i>€</i><input id="fBedrag" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Bedrag"></div>
     <div class="wanneer"><button type="button" id="wanneerKnop">🕓 <span id="wanneerT">Vandaag</span> · wijzig</button></div>
     <div class="wanneerIn" id="wanneerIn" hidden><input type="date" id="fDatum" aria-label="Datum"><input type="time" id="fTijd" aria-label="Tijd"></div></div>
@@ -225,6 +232,15 @@ body:not([data-tab=reg]) .dockknop{display:none}
   <h2 class="t"><span>Verwerkt</span><span>laatste 300</span></h2>
   <div class="lijst" id="arch"></div>
  </section>
+
+ <!-- ============ mede-quaestor: alleen inzage (voor de Quaestor) ============ -->
+ <section id="tMede" hidden>
+  <h2 class="t"><span>Mede-quaestor — Pasbetalingen</span><span id="medeSub"></span></h2>
+  <p class="inz">Alleen inzage. De mede-quaestor registreert en verwerkt deze betalingen zelf; jij kunt hier niets wijzigen.</p>
+  <div class="lijst" id="medeOpen"></div>
+  <h2 class="t"><span>Verwerkt door de mede-quaestor</span></h2>
+  <div class="lijst" id="medeArch"></div>
+ </section>
 </div>
 <div class="dockknop"><button type="submit" form="form" id="fOk"><span class="m" aria-hidden="true">€</span><span id="fOkT" style="flex:1;text-align:left">Registreer</span><b id="fOkB"></b></button></div>
 <div class="toast" id="toast" role="status"></div>
@@ -244,9 +260,19 @@ const dKort=iso=>{const [y,m,d]=String(iso).slice(0,10).split('-').map(Number);r
 /* ---------- tabs ---------- */
 document.querySelectorAll('.seg button').forEach(t=>t.addEventListener('click',()=>toonTab(t.dataset.tab)));
 function toonTab(n){document.querySelectorAll('.seg button').forEach(t=>t.setAttribute('aria-selected',t.dataset.tab===n));document.body.dataset.tab=n;scrollTo({top:0});
- $('#tReg').hidden=n!=='reg';$('#tVerw').hidden=n!=='verw';$('#tArch').hidden=n!=='arch';if(n==='arch')renderArch();
+ $('#tReg').hidden=n!=='reg';$('#tVerw').hidden=n!=='verw';$('#tArch').hidden=n!=='arch';$('#tMede').hidden=n!=='mede';if(n==='arch')renderArch();if(n==='mede')laadMede();
  try{history.replaceState(null,'',n==='reg'?location.pathname+location.search:'#'+n);}catch(e){}}
 $('#naarVerw').addEventListener('click',()=>toonTab('verw'));
+
+/* ---------- mede-quaestor ---------- */
+let MEDE=false;   // deze sessie is van de mede-quaestor: eigen, gescheiden pasbetalingen
+async function laadMede(){
+ const rij=(b,arch)=>`<div class="reg"><div class="d"><b>${Number(b.datum.slice(8,10))}</b>${MND[Number(b.datum.slice(5,7))-1]}</div><div class="w"><b>${esc(b.locatie)}</b><small>${esc(B.boekingTekst(b.boeking)||'zonder boeking')}${b.tijd?' · '+esc(b.tijd):''}</small>${arch?`<small style="color:var(--mut)">${b.verwerkt?'verwerkt '+dKort(b.verwerkt):''}${b.ref?' · ref. '+esc(b.ref):''}</small>`:b.notitie?`<small style="color:var(--mut)">${esc(b.notitie)}</small>`:''}</div><div class="b">${B.eur(b.bedrag)}</div></div>`;
+ try{const j=await B.call('pasMede');const tot=j.open.reduce((s,b)=>s+Number(b.bedrag),0);
+  $('#medeSub').textContent=j.open.length?`${j.open.length} open · ${B.eur(tot)}`:'';
+  $('#medeOpen').innerHTML=j.open.length?j.open.map(b=>rij(b,false)).join(''):'<div class="leeg">De mede-quaestor heeft geen open pasbetalingen.</div>';
+  $('#medeArch').innerHTML=j.verwerkt.length?j.verwerkt.map(b=>rij(b,true)).join(''):'<div class="leeg">Nog niets verwerkt.</div>';}
+ catch(x){if(x.code!=='auth'){$('#medeOpen').innerHTML=`<div class="leeg">${esc(/Onbekende actie/.test(x.message)?'De Bonnenbak-server is nog niet bijgewerkt naar versie 1.2. Zie de handleiding, stap “Bonnenbak bijwerken”.':x.message)}</div>`;$('#medeArch').innerHTML='';}}}
 
 /* ---------- laden ---------- */
 async function laad(){try{const j=await B.call('pasLijst');open=j.open;verwerkt=j.verwerkt;status=j.status;render();}catch(x){if(x.code!=='auth')note(x.message);}}
@@ -341,7 +367,7 @@ const drop=$('#drop');
 drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)lees(f);});
 $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(f)lees(f);e.target.value='';});
 $('#cijfers').addEventListener('change',async()=>{const c=$('#cijfers').value.replace(/\D/g,'');if(c&&c.length!==4){toast('Vul precies 4 cijfers in, of laat het leeg.');return;}
- try{const j=await B.call('instellingen',{inst:{pasCijfers:c}});cfg.pasCijfers=j.pasCijfers||'';toast('Opgeslagen');if(wb)koppel();}catch(x){toast(x.message);}});
+ try{const j=MEDE?await B.call('pasInst',{cijfers:c}):await B.call('instellingen',{inst:{pasCijfers:c}});cfg.pasCijfers=j.pasCijfers||'';toast('Opgeslagen');if(wb)koppel();}catch(x){toast(x.message);}});
 
 const tekst=v=>{if(v==null)return '';if(typeof v==='object'){if(v instanceof Date)return v;if(v.richText)return v.richText.map(r=>r.text).join('');if('result' in v)return tekst(v.result);if(v.text)return String(v.text);}return String(v);};
 const getal=v=>{v=tekst(v);if(typeof v==='number')return v;if(v instanceof Date)return NaN;v=String(v).replace(/EUR|€|\s/g,'');if(!v)return 0;if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');return Number(v);};
@@ -432,12 +458,16 @@ function renderArch(){$('#arch').innerHTML=verwerkt.length?verwerkt.map(b=>`<div
 
 (async function(){
  if(B.demo&&!B.sessie()){try{localStorage.setItem('bonnen_demo_sessie',JSON.stringify({token:'demo-quaestor',rol:'quaestor'}));}catch(e){}}
- const rol=await B.ingelogd('Pasbetalingen · jouw Quaestor-wachtwoord');
- if(rol!=='quaestor'){location.href='bon.html';return;}
+ const rol=await B.ingelogd('Pasbetalingen · jouw wachtwoord');
+ if(rol!=='quaestor'&&rol!=='mede'){location.href='bon.html';return;}
+ MEDE=rol==='mede';
+ if(MEDE){document.body.dataset.omg='zaal';$('.kop .terug').href='mq.html';$('.kop .terug').textContent='‹ Start';$('.lint').textContent='Mede-quaestor';document.title='Pasbetalingen · mede-quaestor';
+  const p=$('#pasVan');if(p)p.textContent='pas mede-quaestor';const tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#101c33';}
+ else $('#tabMede').hidden=false;
  try{const c=await B.call('config');cfg=c;gbAlle=[].concat(...(c.grootboeken||[]).map(g=>g[1]));$('#cijfers').value=c.pasCijfers||'';}catch(x){if(x.code!=='auth')note(x.message);return;}
  leegForm();await laad();if(B.demo)note('Proefmodus: voorbeeldbetalingen, er wordt niets opgeslagen.');
- if(!B.demo&&!cfg.linkPas){B.call('instellingen',{inst:{linkPas:location.href.split(/[?#]/)[0]}}).catch(()=>{});}
- if(location.hash==='#verw')toonTab('verw');else if(location.hash==='#arch')toonTab('arch');
+ if(!B.demo&&!MEDE&&!cfg.linkPas){B.call('instellingen',{inst:{linkPas:location.href.split(/[?#]/)[0]}}).catch(()=>{});}
+ if(location.hash==='#verw')toonTab('verw');else if(location.hash==='#arch')toonTab('arch');else if(location.hash==='#mede'&&!MEDE)toonTab('mede');
 })();
 </script>
 </body>

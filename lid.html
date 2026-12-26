@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leden · De Kluis</title>
+<meta name="theme-color" content="#8a1002">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kluis2.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="gedrag.js"></script>
+<script src="bel.js"></script>
+<style>
+/* Lid-dossier: het hele verhaal van één lid op één scherm. Alleen lezen; handelen gebeurt in de schermen waar je naartoe springt. */
+main{padding-block:18px 40px}
+.twee{display:grid;grid-template-columns:360px minmax(0,1fr);gap:18px;align-items:start}
+.zoek{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:12px;background:#fff;border:1px solid var(--lijn2)}
+.zoek:focus-within{border-color:var(--hoofd)}
+.zoek input{flex:1;border:0;outline:0;background:none;min-height:44px;font-size:16px}
+.flt{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.flt button{min-height:34px;padding:3px 12px;border-radius:999px;border:1px solid var(--lijn2);background:#fff;cursor:pointer;font-size:14px}
+.flt button[aria-pressed=true]{background:var(--inkt);border-color:var(--inkt);color:#fff7ea}
+#lijst{max-height:calc(100vh - 250px);overflow:auto;display:grid}
+#lijst button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;text-align:left;padding:10px 14px;border:0;border-top:1px solid var(--lijn);background:none;cursor:pointer;width:100%}
+#lijst button:first-child{border-top:0}
+#lijst button:hover{background:var(--hoofd-zacht)}
+#lijst button[aria-current=true]{background:var(--hoofd-zacht);box-shadow:inset 3px 0 0 var(--hoofd)}
+#lijst b{font-weight:600}#lijst small{grid-column:1;color:var(--mut);font-size:13.5px}#lijst .s{grid-row:1/span 2;grid-column:2;align-self:center;font-weight:600;white-space:nowrap}
+#lijst .s.r{color:var(--fout)}
+.leeg{padding:44px 20px;text-align:center;color:var(--mut)}
+#dos{display:grid;gap:14px}
+#dos section,.dkop{background:var(--papier);border:1px solid var(--lijn);border-radius:14px;box-shadow:var(--schaduw);padding:16px 18px;display:grid;gap:10px}
+.dkop h2{font:400 30px/1.15 var(--kap)}
+.rij{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.kern{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kern div{display:grid;gap:2px}.kern b{font-size:21px;font-weight:600;line-height:1.15}
+.oud{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--grijs-zacht)}
+.oud i{display:block;height:100%}.o0{background:#9cc3ad}.o1{background:#d9c27a}.o2{background:#d39a52}.o3{background:#a8321f}
+.oudl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13.5px}.oudl span{display:grid}.oudl i{font-style:normal;color:var(--mut)}
+.gedrag{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:start}
+.gd{width:70px;height:70px;border-radius:50%;display:grid;place-content:center;text-align:center;font-weight:600;font-size:24px;line-height:1;border:2px solid currentColor;background:#fff}
+.gd small{font-size:11px;font-weight:500;margin-top:2px}
+.g-goed{color:#2c6a4a}.g-redelijk{color:#5b6b2a}.g-matig{color:#8a5a06}.g-slecht{color:#8a1002}
+.red{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:14.5px}
+.red li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:8px}.red .pt{font-weight:600;text-align:right}.red .min{color:var(--fout)}.red .plus{color:var(--ok)}.red .nul{color:var(--mut)}
+.afr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:9px 12px;border:1px solid var(--lijn);border-radius:10px;background:#fff;font-size:15px}
+.afr .ch{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.tijd{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tijd li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:14.5px}.tijd time{color:var(--mut);white-space:nowrap}.tijd b{font-weight:600}.tijd small{color:var(--mut);display:block}
+.adv{border-left:3px solid var(--messing);padding:2px 0 2px 12px;display:grid;gap:4px}
+.adv.som{border-color:var(--fout)}.adv ul{margin:0;padding-left:18px;font-size:14.5px;color:#4d3f3a}
+.klein{font-size:13.5px}.mut{color:var(--mut)}
+.graf{width:100%;height:70px;overflow:visible}
+.tweek{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.terug{display:none}
+@media (max-width:1000px){.twee{grid-template-columns:minmax(0,1fr)}body.open .links{display:none}body:not(.open) #dos{display:none}.terug{display:inline-flex}#lijst{max-height:none}.tweek{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.kern{grid-template-columns:repeat(2,minmax(0,1fr))}.oudl{grid-template-columns:repeat(2,minmax(0,1fr))}.dkop h2{font-size:24px}}
+@media print{.kop,.band,.links,.geenprint,#toast{display:none!important}.twee{display:block}#dos section,.dkop{box-shadow:none;break-inside:avoid;margin-bottom:10px}html{background:#fff}}
+</style>
+</head>
+<body data-omg="quaestor">
+<header class="kop"><div class="wrap">
+ <img class="zegel" src="zegel-ivoor.svg" alt="" width="42" height="42">
+ <div class="titel"><b>De Kluis · Quaestor</b><span>Leden</span></div>
+ <nav aria-label="Navigatie"><a href="index.html">← De Kluis</a><a href="lid.html" aria-current="page">Dossier</a><a href="afspraken.html">Afspraken</a><a href="belronde.html">Belronde</a><a href="ouderdom.html">Ouderdomsanalyse</a></nav>
+ <div class="rechts"><span id="peilT"></span></div>
+</div></header>
+<div class="band"></div>
+<main class="wrap">
+ <div class="melding" id="note" hidden></div>
+ <div class="twee">
+  <div class="links">
+   <label class="zoek"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="zq" type="search" placeholder="Naam of debiteurennummer" aria-label="Zoek een lid" autocomplete="off"></label>
+   <div class="flt" id="flt" role="group" aria-label="Welke leden"></div>
+   <div class="kaart" style="padding:0;overflow:hidden"><div id="lijst"><div class="leeg">Laden…</div></div></div>
+   <p class="klein mut" style="margin-top:8px" id="lijstT"></p>
+  </div>
+  <div id="dos" aria-live="polite"><div class="dkop"><p class="lbl">Dossier</p><p class="mut">Zoek een lid of kies er een uit de lijst. Je ziet dan het saldo, het betaalgedrag, alle afspraken en wat er is besproken.</p></div></div>
+ </div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B=window.Bel,E0=B.E0,E2=B.E2,dk=B.dk;
+const today=()=>B.iso(new Date());
+const jaar=s=>B.pd(s).getFullYear();
+const dkj=s=>dk(s)+(jaar(s)!==new Date().getFullYear()?' '+jaar(s):'');
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800);}
+let store=null,C=null,sel='',filt='gesch',q='';
+const u=new URLSearchParams(location.search);
+if(u.get('q')){q=u.get('q');filt='alle';}
+if(u.get('nr'))sel=u.get('nr');
+
+function leden(){
+ if(!C||!C.ok)return[];
+ const metAfs=new Set(C.afs.filter(a=>a&&a.status==='open').map(a=>String(a.nr||'').trim()));
+ let L=[...C.leden.values()];
+ const z=q.trim().toLowerCase();
+ if(z){const delen=z.split(/\s+/);L=L.filter(l=>{const t=(l.naam+' '+l.nr).toLowerCase();return delen.every(d=>t.includes(d));});}
+ else if(filt==='gesch')L=L.filter(l=>l.saldo>C.grens);
+ else if(filt==='afs')L=L.filter(l=>metAfs.has(l.nr));
+ L.sort((a,b)=>z?(String(a.naam).toLowerCase().startsWith(z)?0:1)-(String(b.naam).toLowerCase().startsWith(z)?0:1)||String(a.naam).localeCompare(String(b.naam),'nl'):b.saldo-a.saldo);
+ return L;}
+function lijst(){
+ const el=$('#lijst');
+ if(!store||!store.geladen){el.innerHTML='<div class="leeg">Laden…</div>';return;}
+ if(!C||!C.ok){el.innerHTML='<div class="leeg">Er is nog geen ouderdomsanalyse bewaard. <a href="ouderdom.html">Laad een export uit Exact in</a>; daarna kun je hier elk lid opzoeken.</div>';$('#flt').innerHTML='';return;}
+ const n={gesch:[...C.leden.values()].filter(l=>l.saldo>C.grens).length,alle:C.leden.size};
+ $('#flt').innerHTML=q.trim()?`<button aria-pressed="true" data-wis>Zoekresultaat · wissen</button>`:[['gesch',`Geschorst ${n.gesch}`],['afs','Met een afspraak'],['alle',`Alle leden ${n.alle}`]].map(([k,t])=>`<button aria-pressed="${filt===k}" data-f="${k}">${t}</button>`).join('');
+ const L=leden(),zien=L.slice(0,60);
+ el.innerHTML=zien.map(l=>`<button data-nr="${esc(l.nr)}" aria-current="${l.nr===sel}"><b>${esc(l.naam)}</b><span class="s${l.saldo>C.grens?' r':''}">${E0.format(l.saldo)}</span><small>${esc(l.nr)}${l.saldo>C.grens?' · financieel geschorst':''}</small></button>`).join('')||`<div class="leeg">${q.trim()?'Geen lid gevonden met “'+esc(q.trim())+'”.':'Geen leden in deze groep.'}</div>`;
+ $('#lijstT').textContent=L.length>zien.length?`${zien.length} van de ${L.length} getoond. Typ een naam of nummer om verder te zoeken.`:'';}
+function afChips(a){
+ const st=a.status==='betaald'?'<span class="chip g">Nagekomen</span>':a.status==='niet'?'<span class="chip r">Niet nagekomen</span>':a.status==='vervallen'?'<span class="chip m">Vervallen</span>':a.controle==='afgekeurd'?'<span class="chip r">Afgekeurd</span>':a.voorstel&&a.controle!=='akkoord'?'<span class="chip a">Voorstel · wacht op jou</span>':a.datum<=today()?'<span class="chip a">Te controleren</span>':'<span class="chip b">Loopt</span>';
+ return st+(Afspraak.vanAdmin(a)?' <span class="chip adm">Administratie</span>':'')+(a.uitzondering?' <span class="chip a">Tweede termijn</span>':'');}
+function grafiek(nr){
+ const p=C.hist.map(h=>({d:h.datum,v:h.s[nr]?h.s[nr][0]:0})).slice(-16);if(p.length<2)return '';
+ const mx=Math.max(C.grens*1.1,...p.map(x=>x.v)),W=600,H=70,x=i=>i/(p.length-1)*W,y=v=>H-4-(v/mx)*(H-10);
+ return `<svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Saldo over de bewaarde peildata"><line x1="0" x2="${W}" y1="${y(C.grens)}" y2="${y(C.grens)}" stroke="#b08a4a" stroke-dasharray="4 4"/><polyline fill="none" stroke="#8a1002" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${p.map((a,i)=>x(i).toFixed(1)+','+y(a.v).toFixed(1)).join(' ')}"/></svg>
+  <p class="klein mut">Saldo van ${dkj(p[0].d)} tot ${dkj(p[p.length-1].d)} (${p.length} peildata). De stippellijn is de schorsingsgrens van ${E0.format(C.grens)}.</p>`;}
+function dossier(){
+ const el=$('#dos');
+ if(!C||!C.ok||!sel){document.body.classList.remove('open');return;}
+ const i=B.lid(C,sel);
+ if(!i){el.innerHTML=`<div class="dkop"><p class="lbl">Dossier</p><p>Debiteur ${esc(sel)} staat niet in de laatste ouderdomsanalyse (${dk(C.peil)}). Dat betekent meestal dat er niets openstaat.</p></div>`;document.body.classList.add('open');return;}
+ const g=i.gedrag,boven=i.saldoNa-C.grens,tot=Math.max(1,i.a.reduce((s,v)=>s+Math.max(0,v||0),0)),ac=i.actie||{};
+ const OUD=['0–30 dagen','31–60 dagen','61–90 dagen','ouder dan 90'];
+ const afs=i.afs.slice().sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||(a.datum<b.datum?1:-1));
+ const bet=Betaling.lijst(store,i.nr,C.peil);
+ const adv=i.geschorst?B.sommatie(i,C):null;
+ const rk=`rekentool.html?${new URLSearchParams({nr:i.nr,naam:i.naam,schuld:String(Math.max(0,Math.round(i.saldoNa)))}).toString()}`;
+ const nwAf=`afspraken.html?${new URLSearchParams({nieuw:'1',lid:i.naam,nr:i.nr,vn:ac.voornaam||'',open:i.saldoNa>0?String(Math.round(i.saldoNa*100)/100):'',notitie:i.geschorst?`Financieel geschorst · saldo ${E0.format(i.saldoNa)} per ${dk(C.peil)}`:''}).toString()}`;
+ /* tijdlijn: gesprekken en acties uit het logboek, plus het maken van afspraken en tussentijdse afbetalingen */
+ const T=[];
+ (ac.log||[]).forEach(l=>T.push({d:l.datum||'',ts:l.ts||0,k:B.UITNAAM[l.t]||l.t,t:l.notitie||'',wie:l.door==='administratie'?'administratie':'Quaestor'}));
+ i.afs.forEach(a=>{if(a.gemaakt)T.push({d:String(a.gemaakt).slice(0,10),ts:0,k:'Afspraak gemaakt',t:`${a.soort||'Afspraak'}${Number(a.bedrag)?' van '+E2.format(Number(a.bedrag)):''} voor ${dkj(a.datum)}`,wie:Afspraak.vanAdmin(a)?'administratie':'Quaestor'});});
+ bet.forEach(b=>T.push({d:b.datum||'',ts:b.gemaakt||0,k:'Tussentijds betaald',t:`${E2.format(Number(b.bedrag))} · ${b.waar||''}${b.notitie?' · '+b.notitie:''}`,wie:b.door||'Quaestor'}));
+ T.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.ts||0)-(a.ts||0));
+ el.innerHTML=`<div class="dkop"><div class="rij geenprint"><button class="btn sm terug" data-dicht>← Lijst</button><span class="lbl">Dossier</span><span style="flex:1"></span><button class="btn sm stil" id="druk">Afdrukken</button></div>
+   <h2>${esc(B.naamVoluit(i.naam))}</h2>
+   <div class="rij"><span class="klein mut">debiteur ${esc(i.nr)}${ac.voornaam?' · voornaam '+esc(ac.voornaam):''}</span>${i.geschorst?`<span class="chip r">Financieel geschorst sinds ${dkj(i.sinds)}</span>`:'<span class="chip g">Niet geschorst</span>'}${i.geschorst||i.afs.some(a=>Afspraak.vanAdmin(a)&&a.status==='open')?`<span class="chip ${i.stKl}">Belronde: ${esc(i.stNaam)}</span>`:''}${i.consumeert?'<span class="chip a">Consumeert nog</span>':''}${i.incasso?'<span class="chip m">Incasso</span>':''}</div>
+   ${i.geschorst&&i.uitleg?`<p class="klein">${esc(i.uitleg)}</p>`:''}
+   <div class="rij geenprint"><a class="btn pri" href="${esc(nwAf)}">Afspraak maken</a><a class="btn" href="${esc(rk)}">Regeling berekenen</a><button class="btn" data-brief="sommatie">Sommatie klaarzetten</button><a class="btn" href="belronde.html">Belronde</a></div></div>
+  <section id="dSaldo"><span class="lbl">Saldo</span><div class="kern"><div><span class="lbl">Saldo nu</span><b>${E2.format(i.saldoNa)}</b>${i.betaald?`<small class="mut">na ${E2.format(i.betaald)} tussentijds betaald</small>`:''}</div>
+    <div><span class="lbl">Boven de grens</span><b style="${boven>0?'color:var(--fout)':''}">${boven>0?E2.format(boven):'–'}</b><small class="mut">grens ${E0.format(C.grens)}</small></div>
+    <div><span class="lbl">Ouder dan negentig dagen</span><b>${E0.format(Math.max(0,i.a[3]||0))}</b><small class="mut">${Math.round(Math.max(0,i.a[3]||0)/tot*100)}% van het saldo</small></div>
+    <div><span class="lbl">Oudste open post</span><b>${i.oud?dkj(i.oud):'–'}</b><small class="mut">${i.mr?'maandrekening gem. '+E0.format(i.mr):''}</small></div></div>
+   <div class="oud" aria-hidden="true">${i.a.map((v,k)=>`<i class="o${k}" style="width:${Math.max(0,v||0)/tot*100}%"></i>`).join('')}</div>
+   <div class="oudl">${i.a.map((v,k)=>`<span><i>${OUD[k]}</i><b>${E0.format(Math.max(0,v||0))}</b></span>`).join('')}</div>
+   ${grafiek(i.nr)}
+   <p class="klein mut">Stand van de ouderdomsanalyse van ${dkj(C.peil)}.${i.reg>0?` In Exact staat ${E2.format(i.reg)} onder “Afbetalingsregeling”${i.regOud?', oudste post van '+dkj(i.regOud):''}.`:''}</p></section>
+  <div class="tweek">
+  <section id="dGedrag"><span class="lbl">Betaalgedrag</span><div class="gedrag"><span class="gd g-${g.cat}">${g.score}<small>${esc(g.catNaam)}</small></span>
+    <ul class="red">${g.redenen.map(r=>`<li><span class="pt ${r.pt<0?'min':r.pt>0?'plus':'nul'}">${r.pt>0?'+':''}${r.pt||'·'}</span><span>${esc(r.t)}</span></li>`).join('')||'<li><span class="pt nul">·</span><span>Geen bijzonderheden</span></li>'}</ul></div>
+   <p class="klein mut">Score van 0 tot 100: hoe hoger, hoe beter iemand betaalt.${g.weinigData?' Er zijn nog weinig gegevens over dit lid.':''}</p>
+   <p class="klein"><b>Afspraken tot nu toe:</b> ${g.beloftes&&(g.beloftes.wel||g.beloftes.niet)?`${g.beloftes.wel} nagekomen · <span style="${g.beloftes.niet?'color:var(--fout);font-weight:600':''}">${g.beloftes.niet} niet nagekomen</span>`:'nog geen afgeronde afspraken'}.</p></section>
+  ${adv?`<section id="dAdvies"><span class="lbl">Sommatie: advies</span><div class="adv${adv.advies==='sommatie'?' som':''}"><b>${esc(adv.kop)}</b><span>${esc(adv.tekst)}</span><ul>${adv.feiten.map(f=>`<li>${esc(f.t)}</li>`).join('')}</ul></div>
+   <p class="klein mut">Gebaseerd op art. 4.2.5 van de Wetten en op wat is vastgelegd. De datum op contant is een schatting; jij beslist.</p></section>`:`<section><span class="lbl">Sommatie</span><p class="klein mut">Dit lid is niet financieel geschorst; een sommatie is niet aan de orde.</p></section>`}
+  </div>
+  <section id="dAfs"><span class="lbl">Afspraken</span>${afs.map(a=>`<div class="afr"><b>${esc(a.soort||'Afspraak')} · ${Number(a.bedrag)?E2.format(Number(a.bedrag)):'bedrag niet vastgelegd'}</b><span>${dkj(a.datum)}</span><span class="ch">${afChips(a)}</span>${a.notitie?`<small class="mut" style="grid-column:1/-1">${esc(a.notitie)}</small>`:''}${a.controle==='afgekeurd'&&a.controleNotitie?`<small class="mut" style="grid-column:1/-1">Afgekeurd: ${esc(a.controleNotitie)}</small>`:''}</div>`).join('')||'<span class="klein mut">Geen afspraken.</span>'}
+   <div class="geenprint"><a class="btn sm" href="afspraken.html">Naar het afsprakenregister</a></div></section>
+  <section id="dTijd"><span class="lbl">Tijdlijn</span><ul class="tijd">${T.map(l=>`<li><time>${l.d?dkj(l.d):''}</time><span><b>${esc(l.k)}</b>${l.t?' · '+esc(l.t):''}<small>${esc(l.wie)}</small></span></li>`).join('')||'<li><time></time><span class="mut">Nog niets vastgelegd.</span></li>'}</ul></section>`;
+ document.body.classList.add('open');
+ try{localStorage.setItem('kluis_verder',JSON.stringify({href:'lid.html?nr='+encodeURIComponent(i.nr),tekst:'het dossier van '+B.naamVoluit(i.naam),t:Date.now()}));}catch(e){}
+ document.title=B.naamVoluit(i.naam)+' · De Kluis';}
+function kies(nr,scrol){sel=String(nr);history.replaceState(null,'','lid.html?nr='+encodeURIComponent(sel));lijst();dossier();if(scrol)scrollTo({top:0});}
+function alles(){C=B.context(store);$('#peilT').textContent=C.ok?'Exact · '+dk(C.peil):'';lijst();dossier();}
+
+$('#zq').addEventListener('input',e=>{q=e.target.value;lijst();});
+$('#zq').addEventListener('keydown',e=>{const k=[...document.querySelectorAll('#lijst button')];if(!k.length)return;
+ if(e.key==='Enter'){e.preventDefault();kies(k[0].dataset.nr,true);}
+ if(e.key==='ArrowDown'){e.preventDefault();k[0].focus();}});
+$('#lijst').addEventListener('click',e=>{const b=e.target.closest('[data-nr]');if(b)kies(b.dataset.nr,true);});
+$('#lijst').addEventListener('keydown',e=>{const b=e.target.closest('[data-nr]');if(!b)return;
+ if(e.key==='ArrowDown'&&b.nextElementSibling){e.preventDefault();b.nextElementSibling.focus();}
+ if(e.key==='ArrowUp'){e.preventDefault();(b.previousElementSibling||$('#zq')).focus();}});
+$('#flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-wis')){q='';$('#zq').value='';filt='gesch';}else filt=b.dataset.f;lijst();});
+$('#dos').addEventListener('click',e=>{
+ if(e.target.closest('[data-dicht]')){document.body.classList.remove('open');sel='';history.replaceState(null,'','lid.html');lijst();return;}
+ if(e.target.closest('#druk')){window.print();return;}
+ const b=e.target.closest('[data-brief]');if(!b)return;const i=B.lid(C,sel);if(!i)return;
+ try{localStorage.setItem('kluis_prefill',JSON.stringify({soort:'sommatie',voornaam:(i.actie&&i.actie.voornaam)||'',nr:i.nr,bedrag:i.saldoNa,datum:B.plus(today(),14),lid:i.naam}));}catch(x){}
+ location.href='index.html#schrijftafel';});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();$('#zq').focus();}});
+
+(async function(){
+ const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=Kluis.thuis(rol);return;}
+ $('#zq').value=q;
+ store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','betaling/','bel/'],{interval:15000});
+ store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}$('#note').hidden=true;alles();});
+ await store.start();if(!sel)$('#zq').focus();
+})();
+})();
+</script>
+</body>
+</html>

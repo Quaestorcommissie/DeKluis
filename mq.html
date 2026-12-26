@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mede-quaestor · De Kluis</title>
+<meta name="theme-color" content="#101c33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kluis2.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="bonnen-config.js"></script>
+<script src="bonnen-api.js"></script>
+<script src="rondleiding.js"></script>
+<style>
+/* Startscherm van de mede-quaestor: marineblauw en ivoor, met de pijlen. Gemaakt voor de telefoon. */
+body{background:var(--ivoor);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
+.hd{background:linear-gradient(180deg,#16284a,#0a1322);color:#f6f0e4;text-align:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 26px;position:relative}
+.hd .bov{display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:0 auto}
+.hd .lnk{background:none;border:0;color:#d9c9a3;cursor:pointer;padding:10px 6px;font-size:14.5px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.hd .vr{width:44px;height:44px;border-radius:50%;border:1px solid rgba(226,200,145,.6);background:rgba(255,255,255,.08);color:#fff7e8;font-weight:600;font-size:17px;cursor:pointer}
+.hd img{width:104px;height:auto;margin:2px auto 8px;display:block}
+.hd h1{font:400 30px/1.15 var(--kap)}
+.hd .dev{font:400 11.5px/1.3 var(--kap);letter-spacing:.24em;text-transform:uppercase;color:#d9bf85;margin-top:8px}
+.rand{height:14px;background:#0a1322 url(band.svg) repeat-x center/auto 14px;border-bottom:1px solid rgba(176,138,74,.7)}
+main{max-width:560px;margin:0 auto;padding:18px 16px 0;display:grid;gap:12px}
+.dag{font-size:14.5px;color:var(--mut);text-align:center}
+.keus{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:18px;background:var(--papier);border:1px solid var(--lijn);border-radius:16px;box-shadow:var(--schaduw);text-decoration:none;color:inherit;min-height:92px}
+.keus:hover,.keus:focus-visible{border-color:#101c33}
+.keus .ic{grid-row:1/span 2;width:54px;height:54px;border-radius:14px;background:#101c33;color:#f1e3c2;display:grid;place-items:center}
+.keus .ic svg{width:26px;height:26px}
+.keus b{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.keus small{grid-column:2;color:var(--mut);font-size:14.5px}
+.keus .st{grid-row:1/span 2;grid-column:3;text-align:right;font-size:13.5px;color:var(--mut)}
+.keus .st b{display:block;font-size:17px;color:#101c33}
+.voet{text-align:center;font-size:13.5px;color:var(--mut);padding-top:6px}
+@media (max-width:380px){.keus{grid-template-columns:46px minmax(0,1fr);padding:14px}.keus .ic{width:46px;height:46px}.keus .st{grid-column:2;grid-row:auto;text-align:left}.keus .st b{display:inline;margin-right:6px}}
+</style>
+</head>
+<body data-omg="zaal">
+<header class="hd"><div class="bov"><button class="lnk" id="uit">Uitloggen</button><button class="vr" id="hulp" aria-label="Uitleg en rondleiding">?</button></div>
+ <img src="pijlen-ivoor.png" alt="Embleem van de Quaestores: drie pijlen" width="104" height="100">
+ <h1>Mede-quaestor</h1>
+ <div class="dev">Virtus · Concordia · Fides</div>
+</header>
+<div class="rand"></div>
+<main>
+ <p class="dag" id="dag"></p>
+ <div class="melding" id="note" hidden></div>
+ <a class="keus" href="zaal.html" id="kZaal"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><b>Zaalavond</b><small>Lid opzoeken, mag hij naar binnen, afbetaling invoeren</small><span class="st" id="sZaal"></span></a>
+ <a class="keus" href="reunistenavond.html" id="kReu"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v7M8 21h8"/></svg></span><b>Reünistenavond</b><small>Groepen, bonnen en afrekening, samen met de Quaestor</small><span class="st" id="sReu"></span></a>
+ <a class="keus" href="pas.html" id="kPas"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><b>Mijn pasbetalingen</b><small>Registreren en de tussenrekening verwerken</small><span class="st" id="sPas"></span></a>
+ <p class="voet">De Kluis · Quaestor Commissie voor de Sociëteit</p>
+</main>
+<div class="ov" id="hulpOv" hidden role="dialog" aria-modal="true" aria-labelledby="hT"><div class="dlg" style="max-width:480px">
+ <div style="display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center"><img src="minerva.svg" alt="Vrouwe Minerva" style="width:56px;height:56px"><h2 id="hT">Uitleg</h2></div>
+ <p>Ik laat je in vier stappen zien wat je hier kunt doen. Stoppen kan altijd; ik onthoud waar je was.</p>
+ <div class="kn"><button class="btn" data-sluit>Sluiten</button><button class="btn pri" id="tourStart">Rondleiding starten</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const E2=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}),E0=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d);};
+const DK=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short'});
+const num=v=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:0;};
+let store=null;
+function render(){
+ const av=store.get('reu/avond')||{},gs=store.list('reu/groep/').filter(g=>g.club||g.pers),open=gs.filter(g=>!g.betaald).length;
+ $('#sReu').innerHTML=av.datum?`<b>${DK.format(pd(av.datum))}</b>${gs.length} ${gs.length===1?'groep':'groepen'}${open?` · ${open} open`:''}`:gs.length?`<b>${gs.length}</b>${gs.length===1?'groep':'groepen'}`:'';}
+async function pas(){
+ if(!window.Bonnen||!Bonnen.sessie()||Bonnen.rol()!=='mede'){$('#sPas').innerHTML='';return;}
+ try{const t=await Bonnen.call('telling');const dg=t.pasVolgende?Math.round((pd(t.pasVolgende)-pd(iso(new Date())))/864e5):null;
+  $('#sPas').innerHTML=`<b>${t.pasOpen} · ${E2.format(t.pasBedrag)}</b>${dg==null?'':dg<=0?'nu verwerken':`verwerken over ${dg} ${dg===1?'dag':'dagen'}`}`;}catch(e){$('#sPas').innerHTML='';}}
+const tour=Rondleiding({sleutel:'kluis_uitleg_mq',hoofdstukken:[{titel:'Jouw omgeving',kort:'Drie onderdelen',stappen:[
+ {sel:'.hd',titel:'Welkom',tekst:'Dit is jouw eigen ingang van De Kluis. Je kunt bij drie dingen: de zaalavond, de reünistenavond en je eigen pasbetalingen. De rest van De Kluis is alleen voor de Quaestor.'},
+ {sel:'#kZaal',titel:'Zaalavond',tekst:'Zoek een lid op naam of nummer. Groen mag naar binnen, rood is financieel geschorst. Betaalt iemand ter plekke af, dan voer je dat hier in; de Quaestor ziet het meteen.'},
+ {sel:'#kReu',titel:'Reünistenavond',tekst:'Je kunt hier alles wat de Quaestor ook kan: groepen invullen, prijzen, bonnen en de afrekening. Werken jullie tegelijk in dezelfde groep, dan voegt De Kluis jullie wijzigingen samen. Vullen jullie hetzelfde veld verschillend in, dan krijg je een melding en kies je zelf.'},
+ {sel:'#kPas',titel:'Mijn pasbetalingen',tekst:'Jouw eigen pasbetalingen, los van die van de Quaestor. Je registreert ze en verwerkt zelf de tussenrekening. De Quaestor kan meekijken, maar niets wijzigen.'}]}]});
+$('#hulp').addEventListener('click',()=>{$('#hulpOv').hidden=false;$('#tourStart').focus();});
+$('#tourStart').addEventListener('click',()=>{$('#hulpOv').hidden=true;tour.start(0,0);});
+document.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.contains('ov'))e.target.hidden=true;const b=e.target.closest('[data-sluit]');if(b)b.closest('.ov').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#hulpOv').hidden=true;});
+$('#uit').addEventListener('click',()=>Kluis.uitloggen());
+(async function(){
+ $('#dag').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+ const rol=await Kluis.ingelogd('Mede-quaestor · Sociëteit Minerva');
+ if(rol!=='zaal'){location.href=Kluis.thuis(rol);return;}
+ store=Kluis.Store(['reu/avond','reu/groep/'],{interval:20000});
+ store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}$('#note').hidden=true;render();});
+ pas();await store.start();
+})();
+})();
+</script>
+</body>
+</html>

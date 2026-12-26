@@ -100,5 +100,8 @@
   const actief = a => !!a && a.status === 'open' && a.controle !== 'afgekeurd' && !(a.voorstel && a.controle !== 'akkoord');
   const wachtOpQ = a => vanAdmin(a) && a.status === 'open' && !!a.voorstel && (a.controle || 'open') === 'open';
   const terInfo = a => vanAdmin(a) && !a.voorstel && (a.controle || 'open') === 'open';
-  window.Afspraak = { vanAdmin, actief, wachtOpQ, nieuw: terInfo };
+  /* Hoe vaak gemist: altijd een geheel getal van 0 tot 99, wat er ook is opgeslagen. Dit veld komt in de pagina te staan,
+     dus het mag nooit als tekst worden overgenomen (bevinding B1 uit de beveiligingsaudit). */
+  const keer = a => Math.max(0, Math.min(99, Math.floor(Number(a && a.keer)) || 0));
+  window.Afspraak = { vanAdmin, actief, wachtOpQ, nieuw: terInfo, keer };
 })();

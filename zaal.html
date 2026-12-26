@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Zaalscherm · De Kluis</title>
-<meta name="theme-color" content="#f3eadd">
+<meta name="theme-color" content="#8a1002">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-64.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -17,12 +17,13 @@
 <style>
 /* Zaalscherm: mede-quaestor op zaalavonden. Lid opzoeken, mag hij of zij naar binnen, afbetaling invoeren. */
 body{padding-bottom:env(safe-area-inset-bottom)}
-.kop{position:sticky;top:0;z-index:5;background:rgba(251,247,241,.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.kop{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--hoofd),var(--hoofd-diep));color:#fbf3e2;border-bottom:3px solid #b08a4a;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.kop a.terug{color:#ead9b8;text-decoration:none;font-size:15px;padding:8px 6px 8px 0;white-space:nowrap}
 .kop .r{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 auto}
 .kop img{width:34px;height:34px}
 .kop b{font-size:18px;font-weight:600;letter-spacing:-.01em}
-.kop small{display:block;font-size:12px;color:var(--mut)}
-.kop .uit{margin-left:auto;background:none;border:0;color:var(--rood);font-size:14px;cursor:pointer;padding:8px}
+.kop small{display:block;font-size:12.5px;color:#ead9b8}
+.kop .uit{margin-left:auto;background:none;border:0;color:#ead9b8;font-size:14px;cursor:pointer;padding:8px;text-decoration:underline;text-underline-offset:3px}
 main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(42,20,17,.06);border-radius:14px;padding:4px;margin-bottom:14px}
 .tabs button{border:0;background:transparent;border-radius:10px;padding:10px;font-size:15px;font-weight:500;cursor:pointer;color:var(--mut)}
@@ -35,7 +36,7 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 .res button small,.gl button small{color:var(--mut);font-size:13px}
 .res button .s,.gl button .s{margin-left:auto;text-align:right;white-space:nowrap;font-weight:500}
 .dot{flex:none;width:12px;height:12px;border-radius:50%}
-.d-rood{background:var(--rood)}.d-groen{background:var(--ok)}.d-amber{background:#d1861a}
+.d-rood{background:#8a1002}.d-groen{background:var(--ok)}.d-amber{background:#d1861a}
 .kaart{margin-top:10px;border-radius:22px;overflow:hidden;background:var(--glas);border:1px solid var(--glas-rand);box-shadow:var(--schaduw)}
 .status{padding:22px 20px;color:#fff}
 .status.rood{background:linear-gradient(160deg,#a8180a,#7a0e02)}.status.groen{background:linear-gradient(160deg,#3a9d68,#2a7a50)}.status.amber{background:linear-gradient(160deg,#d99428,#b7700f)}
@@ -59,11 +60,11 @@ main{max-width:640px;margin:0 auto;padding:14px 16px 40px}
 .leeg{color:var(--mut);padding:18px 4px;font-size:15px}
 .waarsch{background:rgba(183,112,15,.12);color:#7a4a08;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 .ged{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:20px;color:#fff;margin-left:6px}
-.g-goed{background:var(--ok)}.g-redelijk{background:#8aa04a}.g-matig{background:#d1861a}.g-slecht{background:var(--rood)}
+.g-goed{background:var(--ok)}.g-redelijk{background:#8aa04a}.g-matig{background:#d1861a}.g-slecht{background:#8a1002}
 </style>
 </head>
 <body>
-<header class="kop"><div class="r"><img src="zegel-96.png" alt=""><div><b>Zaalscherm</b><small id="stand">Laden…</small></div><button class="uit" id="uit">Uitloggen</button></div></header>
+<header class="kop"><div class="r"><a class="terug" id="terug" href="index.html">‹ De Kluis</a><img src="zegel-ivoor.svg" alt="" id="embleem"><div><b>Zaalscherm</b><small id="stand">Laden…</small></div><button class="uit" id="uit">Uitloggen</button></div></header>
 <main>
  <div class="waarsch" id="oud" hidden></div>
  <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="zoek">Opzoeken</button><button role="tab" aria-selected="false" data-tab="lijst" id="tabL">Geschorsten</button></div>
@@ -157,6 +158,7 @@ $('#uit').addEventListener('click',()=>Kluis.uitloggen());
 
 (async()=>{rol=await Kluis.ingelogd();
  if(rol==='avond'||rol==='admin'){location.href=Kluis.thuis(rol);return;}
+ if(rol==='zaal'){document.body.dataset.omg='zaal';$('#terug').href='mq.html';$('#terug').textContent='‹ Start';$('#embleem').src='pijlen-ivoor.png';const tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#101c33';}
  store=Kluis.Store(['ouderdom/laatste','betaling/'],{onStatus:t=>{if(t==='fout')toast('Niet opgeslagen, De Kluis probeert het opnieuw');}});
  store.on(()=>{if(!laad())return;if(open&&!formOpen)teken();if(!$('#pLijst').hidden)lijst();else zoek();});
  await store.start();if(laad()){lijst();tab('zoek');}})();
