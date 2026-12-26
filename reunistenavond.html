@@ -6,10 +6,13 @@
 <title>Reünistenavond · De Kluis</title>
 <meta name="theme-color" content="#7B1E2B">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="outfit-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<style>@font-face{font-family:'Outfit';font-style:normal;font-weight:400;font-display:swap;src:url(outfit-400.woff2) format('woff2')}@font-face{font-family:'Outfit';font-style:normal;font-weight:500;font-display:swap;src:url(outfit-500.woff2) format('woff2')}@font-face{font-family:'Outfit';font-style:normal;font-weight:600;font-display:swap;src:url(outfit-600.woff2) format('woff2')}</style>
 <script src="config.js"></script>
 <script src="api.js"></script>
 <style>
@@ -587,7 +590,7 @@ function sync(){
 function setSave(s){const e=$('#save');e.className='save'+(s==='fout'?' err':'');e.textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen: '+(store&&store.fout||''):'✓ Opgeslagen';}
 async function start(){
   renderForm();drawPreview();renderStats();
-  rol=await Kluis.ingelogd();if(rol==='zaal'){location.href='zaal.html';return;}canPrices=rol==='beheer';
+  rol=await Kluis.ingelogd();if(rol==='zaal'||rol==='admin'){location.href=Kluis.thuis(rol);return;}canPrices=rol==='beheer';
   document.body.classList.toggle('avond',rol!=='beheer');document.body.classList.toggle('ro',!canPrices);
   $('#rolTxt').textContent=rol==='beheer'?'Je bent ingelogd als beheer (Quaestor Commissie).':'Je bent ingelogd als bediende. Je kunt groepen invullen en bonnen maken; prijzen en archief beheert de Quaestor Commissie.';
   store=Kluis.Store('reu/',{interval:4000,onStatus:setSave,onFout:e=>toast('Opslaan lukte niet: '+e.message)});

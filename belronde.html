@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Belronde · De Kluis</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#8a1002">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kluis2.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="gedrag.js"></script>
+<script src="bel.js"></script>
+<style>
+/* Quaestor · meekijken met de belronde van de administratie.
+   Boven: de stand van de week. Links: wat op de Quaestor wacht en wat de administratie heeft afgesproken (ter info).
+   Rechts: niet nagekomen afspraken en het logboek. Onder: de stand per lid. */
+main{padding-block:18px 60px;display:grid;gap:16px}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.strip>div{padding:14px 16px;display:grid;gap:4px;align-content:start}
+.strip b.groot{font-size:30px;font-weight:600;line-height:1.05}.strip .rood{color:var(--fout)}
+.voort{height:8px;border-radius:99px;background:var(--grijs-zacht);overflow:hidden;margin:4px 0}.voort i{display:block;height:100%;background:var(--hoofd);border-radius:99px}
+.twee{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.kolom{display:grid;gap:16px;align-content:start}
+.adv{border-radius:10px;padding:10px 12px;display:grid;gap:5px;font-size:15px;border:1px solid var(--lijn2);background:#fff}
+.adv b{font-weight:600}.adv ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:2px;font-size:14px}
+.adv li{padding-left:20px;position:relative;color:var(--mut)}.adv li::before{content:"·";position:absolute;left:6px;font-weight:700}
+.adv li.ja{color:var(--inkt)}.adv li.ja::before{content:"✓";left:2px;color:var(--ok)}.adv li.nee::before{content:"✗";left:3px;color:var(--fout)}
+.adv-sommatie{border-color:rgba(138,16,2,.4);background:var(--fout-zacht)}.adv-oproep{border-color:rgba(138,90,6,.4);background:var(--waarsch-zacht)}
+.reeks{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px;color:var(--mut)}
+.stip8{display:flex;gap:4px}.stip8 i{width:11px;height:11px;border-radius:50%;background:var(--grijs-zacht);border:1px solid var(--lijn2)}
+.stip8 i.g{background:var(--hoofd);border-color:var(--hoofd)}.stip8 i.p{background:repeating-linear-gradient(45deg,#fff,#fff 2px,var(--grijs-zacht) 2px,var(--grijs-zacht) 4px)}.stip8 i.n{border:2px solid var(--messing);background:#fff}
+.doel{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.msg{margin:0;white-space:pre-wrap;font:15px/1.5 var(--font);background:#fff;border:1px solid var(--lijn2);border-radius:10px;padding:10px 12px;max-height:44vh;overflow:auto}
+.kopje{padding:9px 18px;background:rgba(176,138,74,.1);border-bottom:1px solid var(--lijn);border-top:1px solid var(--lijn);display:flex;gap:10px;align-items:center}.hd+.kopje{border-top:0}
+.zk{padding:14px 18px;border-bottom:1px solid var(--lijn);display:grid;gap:8px}.zk:last-child{border-bottom:0}
+.zk .boven{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.zk .boven b{font-weight:600;font-size:17px}.zk .geld{text-align:right;white-space:nowrap;font-weight:600}
+.zk .ch{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.zk .kn{display:flex;gap:8px;flex-wrap:wrap}
+.zk q{quotes:none;display:block;padding:8px 12px;background:#fff;border:1px solid var(--lijn);border-radius:10px;font-size:15px}
+.gd{display:inline-grid;place-content:center;width:34px;height:34px;border-radius:50%;border:2px solid currentColor;font-weight:600;font-size:13px;background:#fff;flex:none}
+.g-goed{color:var(--ok)}.g-redelijk{color:var(--blauw)}.g-matig{color:var(--waarsch)}.g-slecht{color:var(--fout)}
+.fl{display:flex;gap:6px;flex-wrap:wrap}
+.fl button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--lijn2);background:none;cursor:pointer;font-size:14px;font-weight:500;color:var(--mut)}
+.fl button[aria-pressed="true"]{background:var(--inkt);border-color:var(--inkt);color:#fff6e6}
+.log{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto}
+.log li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:10px;padding:10px 18px;border-bottom:1px solid var(--lijn);font-size:15px}.log li:last-child{border-bottom:0}
+.log time{color:var(--mut);font-size:14px;white-space:nowrap}.log b{font-weight:600}.log small{display:block;color:var(--mut);font-size:14px}
+.tw{overflow-x:auto}
+table.st{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+.st th{text-align:left;font:400 11.5px/1.3 var(--kap);letter-spacing:.14em;text-transform:uppercase;color:var(--messing-tekst);padding:10px 12px;border-bottom:1px solid var(--lijn2);white-space:nowrap}
+.st td{padding:10px 12px;border-bottom:1px solid var(--lijn);vertical-align:top}.st tr:last-child td{border-bottom:0}
+.st td small{display:block;color:var(--mut);font-size:13.5px}.st .r{text-align:right;white-space:nowrap}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.imp{border-top:1px solid var(--lijn);padding-top:14px;display:grid;gap:8px}
+.voorb{max-height:260px;overflow:auto;border:1px solid var(--lijn);border-radius:10px;background:#fff;font-size:14px}
+.voorb div{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.3fr);gap:8px;padding:6px 10px;border-bottom:1px solid var(--lijn)}.voorb div:last-child{border-bottom:0}
+@media (max-width:1100px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.twee{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.strip,.g2{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-omg="quaestor">
+<header class="kop"><div class="wrap">
+ <img class="zegel" src="zegel-ivoor.svg" alt="" width="42" height="42">
+ <div class="titel"><b>De Kluis · Quaestor</b><span>Belronde</span></div>
+ <nav aria-label="Navigatie"><a href="index.html">← De Kluis</a><a href="belronde.html" aria-current="page">Meekijken</a><a href="afspraken.html">Afspraken</a><a href="acties.html">Acties geschorsten</a></nav>
+ <div class="rechts"><span id="opslag" aria-live="polite"></span><button class="lnk" id="inst">Instellingen</button></div>
+</div></header>
+<div class="band"></div>
+
+<main class="wrap">
+ <div class="melding" id="note" hidden></div>
+ <section class="strip" id="strip" aria-label="Stand van de belronde"></section>
+ <div class="twee">
+  <div class="kolom">
+   <section class="kaart" id="wacht" aria-label="Wacht op jou"></section>
+   <section class="kaart" id="info" aria-label="Afgesproken door de administratie"></section>
+  </div>
+  <div class="kolom">
+   <section class="kaart" id="gemistK" aria-label="Niet nagekomen afspraken"></section>
+   <section class="kaart" id="logK" aria-label="Logboek van de administratie"></section>
+  </div>
+ </div>
+ <section class="kaart" id="stand" aria-label="Stand per lid"></section>
+</main>
+
+<div class="ov" id="redOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="redT">
+ <h2 id="redT"></h2><p class="mut" id="redWie"></p>
+ <label class="veld"><span id="redL"></span><textarea id="redR"></textarea></label><span class="fout" id="redErr"></span>
+ <div class="kn"><button class="btn" data-sluit>Annuleren</button><button class="btn pri" id="redOk"></button></div>
+</div></div>
+
+<div class="ov" id="oprOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="oprT" style="width:min(620px,100%)">
+ <h2 id="oprT">Laatste oproep</h2><p class="mut" id="oprWie"></p>
+ <pre class="msg" id="oprTekst"></pre>
+ <p class="klein mut">De Kluis verstuurt niets. Kopieer de tekst naar je mail of WhatsApp. Klik daarna op "Is verstuurd": het lid krijgt dan de afgesproken dagen om te reageren en komt daarna terug onder "Wacht op jou".</p>
+ <div class="kn"><button class="btn" data-sluit>Sluiten</button><button class="btn" id="oprKopie">Kopieer tekst</button><button class="btn pri" id="oprOk">Is verstuurd</button></div>
+</div></div>
+
+<div class="ov" id="instOv" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="instT" style="width:min(640px,100%)">
+ <h2 id="instT">Instellingen van de belronde</h2>
+ <div class="g2">
+  <label class="veld">Voornaam van de administratiemedewerker (voor de begroeting)<input id="iNaam" autocomplete="off" maxlength="40"></label>
+  <label class="veld">Weekdoel: gesprekken en belpogingen per week<input id="iWeek" type="number" min="1" max="500" inputmode="numeric"></label>
+  <label class="veld">Werkdagen tot een nieuwe belpoging<input id="iTus" type="number" min="1" max="20" inputmode="numeric"></label>
+  <label class="veld">Aantal pogingen voordat het lid naar jou gaat<input id="iPog" type="number" min="1" max="10" inputmode="numeric"></label>
+  <label class="veld">Dagen tot opvolgen na een gesprek zonder afspraak<input id="iOpv" type="number" min="1" max="60" inputmode="numeric"></label>
+  <label class="veld">Aantal gesprekken zonder afspraak voordat het lid naar jou gaat<input id="iGes" type="number" min="1" max="10" inputmode="numeric"></label>
+  <label class="veld">Eerst een bericht bij leden tot dit bedrag boven de grens (€, 0 = iedereen bellen)<input id="iLicht" type="number" min="0" max="5000" step="50" inputmode="numeric"></label>
+  <label class="veld">Dagen wachten op betaling na een bericht<input id="iRea" type="number" min="1" max="30" inputmode="numeric"></label>
+  <label class="veld">Dagen om te reageren op een laatste oproep<input id="iOpr" type="number" min="1" max="30" inputmode="numeric"></label>
+  <div class="veld">Week zonder weekdoel (vrij)<label style="display:flex;gap:8px;align-items:center;color:var(--inkt);font-size:15px;min-height:30px"><input type="checkbox" id="iP0" style="width:18px;height:18px;min-height:0"> deze week</label><label style="display:flex;gap:8px;align-items:center;color:var(--inkt);font-size:15px;min-height:30px"><input type="checkbox" id="iP1" style="width:18px;height:18px;min-height:0"> volgende week</label></div>
+ </div>
+ <p class="klein mut">Het wachtwoord van de administratie stel je in via de Google Sheet: menu De Kluis → 7. Administratiewachtwoord instellen.</p>
+ <span class="fout" id="iErr"></span>
+ <div class="kn"><button class="btn" data-sluit>Sluiten</button><button class="btn pri" id="iOk">Opslaan</button></div>
+ <div class="imp"><span class="lbl">Eenmalig · Excel overnemen</span>
+  <p class="klein mut">Neem de ingevulde bellijst uit het Excel-bestand "Controle debiteuren" over. Het bestand wordt alleen in deze browser gelezen; de gegevens gaan naar je beveiligde Sheet, nergens anders heen. Twee keer inladen kan geen kwaad: wat er al staat, wordt overgeslagen.</p>
+  <div><label class="btn" for="xls">Excel-bestand kiezen</label><input id="xls" type="file" accept=".xlsx,.xlsm" hidden></div>
+  <div id="xlsUit"></div>
+ </div>
+</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B=window.Bel,E0=B.E0,E2=B.E2,dk=B.dk;
+const DW=new Intl.DateTimeFormat('nl-NL',{weekday:'short',day:'numeric',month:'short'}),TJ=new Intl.DateTimeFormat('nl-NL',{hour:'2-digit',minute:'2-digit'});
+const today=()=>B.iso(new Date());
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200);}
+let store=null,R=null,logF='week',logQ='',stF='alle',red=null,imp=null,opr=null;
+const KL=Object.assign({'belofte gemist':'r','belofte nagekomen':'g',uitzondering:'a','betaalt vandaag':'a',controle:'m'},Object.fromEntries(B.UIT.map(u=>[u.t,u.kl])));
+
+/* alle regels die de administratie heeft vastgelegd, nieuwste eerst */
+function logboek(){const uit=[];store.list('actie/').forEach(a=>(a.log||[]).forEach((l,k)=>{if(l.door==='administratie')uit.push({...l,nr:a.nr||a._id,naam:a.naam||a._id,k});}));
+ return uit.sort((x,y)=>x.datum<y.datum?1:x.datum>y.datum?-1:y.k-x.k);}
+const maandag=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return B.iso(d);};
+
+function render(){
+ if(!store||!store.geladen)return;
+ R=B.lijst(store);const L=logboek(),I=R.inst;
+ if(!R.ok){$('#strip').innerHTML='';$('#wacht').innerHTML='<div class="leeg">Er is nog geen ouderdomsanalyse bewaard. <a href="ouderdom.html">Laad eerst de export in</a>; daarna verschijnt hier de belronde.</div>';$('#logK').innerHTML='';$('#stand').innerHTML='';return;}
+ /* stand */
+ const hb=store.get('hub/bel')||{},wk=L.filter(l=>l.datum>=maandag()),bel=wk.filter(l=>B.TELT.includes(l.t)),op=wk.filter(l=>['gebeld','regeling toegezegd','betaalt vandaag','uitzondering'].includes(l.t)).length,mis=wk.filter(l=>['niet bereikt','verkeerd nummer'].includes(l.t)).length,nAf=wk.filter(l=>l.t==='regeling toegezegd'||l.t==='uitzondering').length;
+ const keur=R.c.afs.filter(Afspraak.wachtOpQ),door=R.items.filter(i=>i.st==='door'),nW=keur.length+door.length;
+ const nieuw=R.c.afs.filter(Afspraak.nieuw).sort((a,b)=>(b.uitzondering?1:0)-(a.uitzondering?1:0)||((a.gemaakt||'')<(b.gemaakt||'')?1:-1));
+ const lijst=R.items.filter(i=>i.geschorst),boven=lijst.reduce((s,i)=>s+Math.max(0,i.saldoNa-R.grens),0);
+ const dots=R.weken.map(w=>`<i class="${w.pauze?'p':w.gehaald?'g':w.nu?'n':''}" title="Week van ${dk(w.ma)}: ${w.pauze?'pauze':w.gedaan+' van '+w.doel}"></i>`).join('');
+ $('#strip').innerHTML=`<div class="kaart"><span class="lbl">Deze week${R.pauze?' · pauze':''}</span><b class="groot">${R.gedaanWeek} van ${I.perWeek}</b><div class="voort"><i style="width:${Math.min(100,R.gedaanWeek/Math.max(1,I.perWeek)*100)}%"></i></div><span class="klein mut">gesprekken en belpogingen · ${R.pauze?'geen weekdoel deze week':R.gedaanWeek>=I.perWeek?'weekdoel gehaald':R.achter?`<b class="rood">loopt ${R.achter} achter</b>`:'op schema'} · vandaag ${R.gedaan}${hb.t&&hb.dag===today()?` · laatst actief ${TJ.format(new Date(hb.t))}`:hb.t?` · laatst actief ${dk(B.iso(new Date(hb.t)))}`:' · nog niet ingelogd geweest'}</span>
+   <div class="reeks"><span>${R.reeks?`<b style="color:var(--inkt)">${R.reeks}</b> ${R.reeks===1?'week':'weken'} op rij gehaald`:'nog geen reeks'}</span><span class="stip8" aria-hidden="true">${dots}</span></div>
+   <div class="doel"><button class="btn sm" data-doel="-5" aria-label="Weekdoel 5 lager">− 5</button><span class="klein">weekdoel <b>${I.perWeek}</b></span><button class="btn sm" data-doel="5" aria-label="Weekdoel 5 hoger">+ 5</button><button class="btn sm stil" id="pauzeNu">${R.pauze?'Pauze opheffen':'Week op pauze'}</button></div></div>
+  <div class="kaart"><span class="lbl">Opgenomen deze week</span><b class="groot">${op+mis?Math.round(op/(op+mis)*100)+'%':'–'}</b><span class="klein mut">${bel.length?`${op} keer gesproken · ${mis} keer geen gehoor · ${nAf} ${nAf===1?'afspraak':'afspraken'} gemaakt`:'nog geen gesprekken vastgelegd'}</span></div>
+  <div class="kaart"><span class="lbl">Op de bellijst</span><b class="groot">${lijst.length}</b><span class="klein mut">geschorste leden · samen ${E0.format(boven)} boven de grens · ${R.telling.nu} nu te doen${R.telling.teLaat?` · <b class="rood">${R.telling.teLaat} te laat</b>`:''}${R.telling.bericht||R.telling.wachtreactie?` · eerst een bericht: ${R.telling.bericht} te sturen, ${R.telling.wachtreactie} wacht op betaling`:''}${R.telling.regeling||R.telling.regcheck?` · ${R.telling.regeling+R.telling.regcheck} met een regeling`:''}</span></div>
+  <div class="kaart"><span class="lbl">Wacht op jou</span><b class="groot${nW?' rood':''}">${nW}</b><span class="klein mut">${nW?`${keur.length} ${keur.length===1?'voorstel':'voorstellen'} · ${door.length} doorgezet`:'niets: je bent bij'}${nieuw.length?` · ${nieuw.length} nieuw ter info`:''}</span></div>`;
+ /* wacht op jou: alleen wat een besluit vraagt */
+ const lidI=nr=>R.items.find(x=>x.nr===String(nr))||B.lid(R.c,nr);
+ const gd=nr=>{const i=lidI(nr);return i?`<span class="gd g-${i.gedrag.cat}" title="Betaalgedrag: ${esc(i.gedrag.catNaam)}">${i.gedrag.score}</span><span class="klein mut">saldo ${E0.format(i.saldoNa)}${i.saldoNa>R.grens?` · ${E0.format(i.saldoNa-R.grens)} boven de grens`:''}${i.gedrag.beloftes.niet?` · <b class="rood">${i.gedrag.beloftes.niet}× afspraak niet nagekomen</b>`:''}</span>`:'';};
+ const kopAf=a=>`<div class="boven"><b>${esc(a.lid)}</b><span class="geld">${Number(a.bedrag)?E2.format(Number(a.bedrag)):'bedrag n.t.b.'}</span><span class="klein mut">debiteur ${esc(a.nr)} · ${esc(a.soort||'Afspraak')} · vastgelegd ${a.gemaakt?dk(a.gemaakt):''}</span><span class="klein mut" style="text-align:right">uiterlijk ${dk(a.datum)}</span></div>`;
+ $('#wacht').innerHTML=`<div class="hd"><h2>Wacht op jou</h2><small>${nW?'jouw besluit is nodig':'niets te doen'}</small></div>`+
+  (keur.length?`<div class="kopje"><span class="lbl">Voorstellen buiten de spelregels · ${keur.length}</span></div>`+keur.sort((a,b)=>a.datum<b.datum?-1:1).map(a=>`<div class="zk">${kopAf(a)}
+    <div class="ch"><span class="chip adm">Administratie</span><span class="chip r">Geldt pas na jouw akkoord</span>${gd(a.nr)}</div>${a.notitie?`<q>${esc(a.notitie)}</q>`:''}
+    <div class="kn"><button class="btn sm pri" data-akk="${esc(a._id)}">Akkoord</button><button class="btn sm" data-afk="${esc(a._id)}">Afkeuren</button><a class="btn sm stil" href="afspraken.html#${esc(a._id)}">Wijzigen in Afspraken</a></div></div>`).join(''):'')+
+  (door.length?`<div class="kopje"><span class="lbl">Doorgezet door de administratie · ${door.length}</span></div>`+door.sort((a,b)=>b.score-a.score).map(i=>{const a=B.sommatie(i,R.c),som=a.advies==='sommatie';
+   return `<div class="zk"><div class="boven"><b>${esc(i.naam)}</b><span class="geld">${E0.format(i.saldoNa)}</span><span class="klein mut">debiteur ${esc(i.nr)} · geschorst sinds ${dk(i.sinds)}</span><span class="klein mut" style="text-align:right">${E0.format(Math.max(0,i.a[3]||0))} ouder dan 90 dagen</span></div>
+    <div class="ch"><span class="chip r">Doorgezet</span><span class="gd g-${i.gedrag.cat}" title="Betaalgedrag: ${esc(i.gedrag.catNaam)}">${i.gedrag.score}</span>${i.gemist?'<span class="chip r">Afspraak niet nagekomen</span>':''}${i.consumeert?'<span class="chip a">Consumeert nog</span>':''}</div><q>${esc(i.uitleg)}</q>
+    <div class="adv adv-${a.advies}" data-advies="${a.advies}"><b>Advies: ${esc(a.kop)}</b><span>${esc(a.tekst)}</span><ul>${a.feiten.map(f=>`<li class="${f.ok===true?'ja':f.ok===false?'nee':''}">${esc(f.t)}</li>`).join('')}</ul></div>
+    <div class="kn">${som?`<button class="btn sm pri" data-som="${esc(i.nr)}">Sommatie opstellen</button><button class="btn sm" data-somklaar="${esc(i.nr)}">Sommatie is verstuurd</button><button class="btn sm" data-opr="${esc(i.nr)}">Laatste oproep</button>`
+      :`<button class="btn sm pri" data-opr="${esc(i.nr)}">Laatste oproep klaarzetten</button><button class="btn sm stil" data-som="${esc(i.nr)}">Toch een sommatie</button><button class="btn sm stil" data-somklaar="${esc(i.nr)}">Sommatie is verstuurd</button>`}<button class="btn sm" data-her="${esc(i.nr)}">Terug naar de bellijst</button></div></div>`;}).join(''):'')+
+  (nW?'':'<div class="leeg">Geen voorstellen te beoordelen en niemand doorgezet.</div>');
+ /* ter info: wat de administratie heeft afgesproken. Geldt direct; afkeuren kan, hoeft niet. */
+ $('#info').innerHTML=`<div class="hd"><h2>Afgesproken door de administratie</h2><small>ter info · geldt direct</small>${nieuw.length>1?'<span class="sp"><button class="btn sm" id="allesGezien">Alles gezien</button></span>':''}</div>`+
+  (nieuw.map(a=>`<div class="zk">${kopAf(a)}
+    <div class="ch"><span class="chip adm">Administratie</span>${a.uitzondering?'<span class="chip r">Uitzondering · tweede termijn</span>':''}${a.status==='betaald'?'<span class="chip g">Al nagekomen</span>':a.status==='niet'?'<span class="chip r">Niet nagekomen</span>':''}${gd(a.nr)}</div>
+    ${a.uitzondering&&a.reden?`<q><b>Reden van de uitzondering:</b> ${esc(a.reden)}</q>`:a.notitie?`<q>${esc(a.notitie)}</q>`:''}
+    <div class="kn"><button class="btn sm pri" data-gezien="${esc(a._id)}">Gezien</button>${a.status==='open'?`<button class="btn sm" data-afk="${esc(a._id)}">Afkeuren</button>`:''}<a class="btn sm stil" href="afspraken.html#${esc(a._id)}">Wijzigen in Afspraken</a></div></div>`).join('')
+   ||'<div class="leeg">Geen nieuwe afspraken sinds je laatste keer. Alle afspraken staan in Afspraken, met het label Administratie.</div>');
+ /* niet nagekomen: wat er na de misser gebeurt */
+ const mis2=R.c.afs.filter(a=>a.status==='niet').sort((a,b)=>(b.afgerond||0)-(a.afgerond||0)),VERV={regeling:'Regeling vastgelegd door de administratie',regcheck:'Regeling: saldo daalt niet, de administratie belt',nabel:'De administratie belt één keer na: vandaag betalen of naar jou',wachtbetaling:'Zei bij de nabel dezelfde dag te betalen; de volgende werkdag controle',controle2:'De administratie controleert of het na de nabel binnen is',door:'Doorgezet naar jou',afspraak:'Tweede termijn loopt (uitzondering)',controle:'Tweede termijn wordt gecontroleerd',quaestor:'Ligt bij jou',onder:'Staat inmiddels onder de grens'};
+ $('#gemistK').innerHTML=`<div class="hd"><h2>Niet nagekomen</h2><small>${mis2.length?'afspraken die niet zijn nagekomen, nieuwste eerst':'geen gemiste afspraken'}</small></div>`+
+  (mis2.map(a=>{const i=lidI(a.nr);return `<div class="zk">${kopAf(a)}<div class="ch"><span class="chip r">Niet nagekomen${a.afgerond?' · '+dk(B.iso(new Date(a.afgerond))):''}</span>${Afspraak.vanAdmin(a)?'<span class="chip adm">Administratie</span>':'<span class="chip m">Jouw afspraak</span>'}${a.uitzondering?'<span class="chip r">Was al een tweede termijn</span>':''}${i&&i.gedrag.beloftes.niet>1?`<span class="chip r">${i.gedrag.beloftes.niet}e keer</span>`:''}</div>
+    <span class="klein"><b>Vervolg:</b> ${esc(i?(VERV[i.st]||i.stNaam):'lid staat niet meer in de ouderdomsanalyse')}</span></div>`;}).join('')
+   ||'<div class="leeg">Hier verschijnt elke afspraak die niet is nagekomen, met wat er daarna gebeurt. De telling per lid blijft bewaard in het betaalgedrag.</div>')+
+  (mis2.length?'<p class="klein mut" style="padding:10px 18px;border-top:1px solid var(--lijn)">Een gemiste afspraak staat hier 14 dagen. In het logboek en het betaalgedrag van het lid blijft hij altijd staan.</p>':'');
+ /* logboek */
+ const z=logQ.trim().toLowerCase(),lf=L.filter(l=>(logF==='alles'||(logF==='vandaag'?l.datum===today():l.datum>=maandag()))&&(!z||String(l.naam).toLowerCase().includes(z)||String(l.nr).includes(z)));
+ const heeftFocus=document.activeElement&&document.activeElement.id==='lq',pos=heeftFocus?document.activeElement.selectionStart:0;
+ $('#logK').innerHTML=`<div class="hd"><h2>Logboek</h2><small>wat de administratie heeft vastgelegd</small></div>
+  <div class="zk" style="grid-template-columns:auto minmax(0,1fr);align-items:center"><div class="fl">${[['vandaag','Vandaag'],['week','Deze week'],['alles','Alles']].map(([k,n])=>`<button data-lf="${k}" aria-pressed="${logF===k}">${n}</button>`).join('')}</div><input class="in" id="lq" type="search" placeholder="Zoek lid" value="${esc(logQ)}" aria-label="Zoek in het logboek" style="min-height:36px;padding:5px 10px"></div>
+  <ul class="log">${lf.slice(0,200).map(l=>`<li><time>${esc(DW.format(B.pd(l.datum)))}</time><span><b>${esc(l.naam)}</b> <span class="chip ${KL[l.t]||'m'}">${esc((B.UIT.find(u=>u.t===l.t)||{}).kort||B.UITNAAM[l.t]||l.t)}</span>${l.notitie?`<small>${esc(l.notitie)}</small>`:''}</span></li>`).join('')||'<li style="grid-template-columns:1fr"><span class="mut">Nog niets vastgelegd in deze periode.</span></li>'}</ul>`;
+ if(heeftFocus&&$('#lq')){$('#lq').focus();try{$('#lq').setSelectionRange(pos,pos);}catch(e){}}
+ /* stand per lid */
+ const groepen=[['alle','Alles'],['taak','Te bellen'],['bericht','Eerst een bericht'],['afspraak','Afspraak loopt'],['regeling','Regeling'],['door','Doorgezet'],['nvt','Niet van toepassing'],['quaestor','Bij jou']];
+ const inG=(i,g)=>g==='alle'||(g==='taak'?!!i.taak&&i.st!=='bericht':g==='bericht'?['bericht','wachtreactie'].includes(i.st):g==='afspraak'?['afspraak','voorstel','wachtbetaling'].includes(i.st):g==='regeling'?['regeling','regcheck'].includes(i.st):i.st===g);
+ const rijen=R.items.filter(i=>inG(i,stF)).sort((a,b)=>(a.taak?0:1)-(b.taak?0:1)||b.score-a.score);
+ $('#stand').innerHTML=`<div class="hd"><h2>Stand per lid</h2><small>dezelfde lijst en volgorde als de administratie ziet · peildatum ${dk(R.peil)}</small><span class="sp"><div class="fl">${groepen.map(([k,n])=>`<button data-sf="${k}" aria-pressed="${stF===k}">${n} · ${R.items.filter(i=>inG(i,k)).length}</button>`).join('')}</div></span></div>
+  <div class="tw"><table class="st"><thead><tr><th scope="col">Lid</th><th scope="col" class="r">Saldo</th><th scope="col">Stand</th><th scope="col">Toelichting</th><th scope="col">Volgende actie</th><th scope="col" class="r">Voorrang</th></tr></thead><tbody>
+  ${rijen.map(i=>`<tr><td><b>${esc(i.naam)}</b><small>${esc(i.nr)} · betaalgedrag ${esc(i.gedrag.catNaam.toLowerCase())} (${i.gedrag.score})</small></td><td class="r">${E0.format(i.saldoNa)}<small>${i.saldoNa>R.grens?E0.format(i.saldoNa-R.grens)+' boven':'onder de grens'}</small></td>
+   <td><span class="chip ${i.stKl}">${esc(i.stNaam)}</span>${i.pogingen?`<small>${i.pogingen} ${i.pogingen===1?'poging':'pogingen'} zonder gehoor</small>`:''}</td><td>${esc(i.uitleg||'')}${i.st==='nvt'?` <button class="btn sm stil" data-her="${esc(i.nr)}">Terug naar de bellijst</button>`:''}</td>
+   <td class="nw">${i.taak?(i.taak.nu?(i.taak.teLaat?`<span class="chip r">te laat</span><small>sinds ${dk(i.taak.op)}</small>`:'vandaag'):esc(DW.format(B.pd(i.taak.op)))):i.op?esc(dk(i.op)):'–'}</td>
+   <td class="r" title="${esc(i.waarom.map(w=>w.pt+' · '+w.t).join('\n'))}">${i.taak?i.score:'–'}<small>${i.taak&&i.waarom[0]?esc(i.waarom.slice().sort((a,b)=>b.pt-a.pt)[0].t):''}</small></td></tr>`).join('')||'<tr><td colspan="6" class="mut">Niemand in deze selectie.</td></tr>'}</tbody></table></div>
+  <p class="klein mut" style="padding:10px 18px">Voorrang (0 tot 100): bedrag boven de grens (35), aandeel ouder dan 90 dagen (20), consumeert nog (15), betaalgedrag (15), duur van de schorsing (10), stond eerder gepland (5). Wat aan een datum vastzit gaat altijd voor: terugbellen, de nabel na een gemiste afspraak, controles en wat jij terugzet. Wie hooguit ${E0.format(I.licht)} boven de grens zit en meestal goed betaalt, krijgt eerst een bericht.</p>`;}
+
+/* ---------- instellingen: samenvoegen, en onthouden vanaf welke week een ander weekdoel geldt ---------- */
+function zetInst(patch){const d=store.get('bel/instellingen')||{},I=B.instellingen(store),n=Object.assign({},d,patch);
+ if(patch.perWeek&&patch.perWeek!==I.perWeek){const l=(Array.isArray(d.doelen)?d.doelen:[]).filter(x=>x&&x.vanaf!==R.week0);if(!l.length)l.push({vanaf:'2000-01-01',perWeek:I.perWeek});l.push({vanaf:R.week0,perWeek:patch.perWeek});n.doelen=l.slice(-60);}
+ store.set('bel/instellingen',n,0);}
+const pauzeMet=(ma,aan)=>{const l=(B.instellingen(store).pauze||[]).filter(x=>x!==ma);if(aan)l.push(ma);return l.sort().slice(-60);};
+
+/* ---------- handelingen ---------- */
+const afs=id=>store.get('afspraak/'+id);
+function vraag(o){red=o;$('#redT').textContent=o.titel;$('#redWie').textContent=o.wie;$('#redL').textContent=o.vraag;$('#redR').value='';$('#redR').placeholder=o.voorbeeld||'';$('#redOk').textContent=o.knop;$('#redErr').textContent='';$('#redOv').hidden=false;$('#redR').focus();}
+function logQ_(nr,regel){const i=R.items.find(x=>x.nr===nr)||B.lid(R.c,nr);if(!i)return;const op=B.logRegel(store,i,Object.assign({datum:today(),door:'Quaestor'},regel));store.set(op.pad,op.data,0);}
+function sommatie(nr){const i=R.items.find(x=>x.nr===nr);if(!i)return;const ac=i.actie||{};
+ try{localStorage.setItem('kluis_prefill',JSON.stringify({soort:'sommatie',voornaam:ac.voornaam||'',nr:i.nr,bedrag:i.saldoNa,datum:B.plus(today(),14),lid:i.naam}));}catch(e){}
+ location.href='index.html#schrijftafel';}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,a.btn');
+ if(e.target.classList&&e.target.classList.contains('ov')){e.target.hidden=true;return;}
+ if(!b)return;
+ if(b.dataset.akk){store.set('afspraak/'+b.dataset.akk,{...afs(b.dataset.akk),controle:'akkoord',controleOp:today(),controleNotitie:''},0);render();toast('Akkoord. De administratie ziet het direct.');}
+ else if(b.dataset.gezien){store.set('afspraak/'+b.dataset.gezien,{...afs(b.dataset.gezien),controle:'akkoord',controleOp:today(),controleNotitie:''},0);render();}
+ else if(b.id==='allesGezien'){const l=R.c.afs.filter(Afspraak.nieuw);store.batch(l.map(a=>({op:'set',pad:'afspraak/'+a._id,data:{...afs(a._id),controle:'akkoord',controleOp:today(),controleNotitie:''}}))).then(()=>{render();toast(`${l.length} afspraken als gezien gemarkeerd`);}).catch(x=>toast('Opslaan lukte niet: '+x.message));}
+ else if(b.dataset.afk){const a=afs(b.dataset.afk);vraag({soort:'afk',id:b.dataset.afk,titel:'Afspraak afkeuren',wie:`${a.lid} · ${a.soort||'Afspraak'} · ${Number(a.bedrag)?E2.format(Number(a.bedrag)):'bedrag niet vastgelegd'} op ${dk(a.datum)}`,vraag:'Wat moet er anders? De administratie ziet dit en belt het lid terug.',voorbeeld:'Bijvoorbeeld: te laag, minimaal het bedrag boven de grens',knop:'Afkeuren en terug naar de administratie'});}
+ else if(b.dataset.her){const i=R.items.find(x=>x.nr===b.dataset.her);vraag({soort:'her',nr:b.dataset.her,titel:'Terug naar de bellijst',wie:i?i.naam:'',vraag:'Wat moet de administratie doen of weten?',voorbeeld:'Bijvoorbeeld: probeer het nog één keer, ander nummer in de ledenadministratie',knop:'Terugzetten'});}
+ else if(b.dataset.som){sommatie(b.dataset.som);}
+ else if(b.dataset.doel){zetInst({perWeek:Math.max(5,B.instellingen(store).perWeek+Number(b.dataset.doel))});render();toast('Weekdoel aangepast. De administratie ziet het direct.');}
+ else if(b.id==='pauzeNu'){zetInst({pauze:pauzeMet(R.week0,!R.pauze)});render();toast(R.pauze?'Deze week telt weer mee.':'Deze week staat op pauze. De reeks blijft staan.');}
+ else if(b.dataset.opr){const i=R.items.find(x=>x.nr===b.dataset.opr);if(!i)return;opr=i.nr;$('#oprWie').textContent=`${i.naam} · saldo ${E2.format(i.saldoNa)}${i.voornaam?'':' · de voornaam is nog niet ingevuld: pas de aanhef zo nodig aan'}`;$('#oprTekst').textContent=B.tekstOproep(i,R.c,(store.get('hub/meta')||{}).naam);$('#oprOv').hidden=false;}
+ else if(b.id==='oprKopie'){const t=$('#oprTekst').textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(x){}a.remove();}).then(()=>toast('Tekst gekopieerd.'));}
+ else if(b.id==='oprOk'){logQ_(opr,{t:'laatste oproep',notitie:`Laatste oproep verstuurd; reageren kan tot ${dk(B.plus(today(),B.instellingen(store).oproep))}`});$('#oprOv').hidden=true;render();toast('Genoteerd. Na de termijn komt het lid terug onder "Wacht op jou".');}
+ else if(b.dataset.somklaar){logQ_(b.dataset.somklaar,{t:'sommatie',notitie:'Sommatie verstuurd na doorzetten door de administratie'});render();toast('Genoteerd. De betaaltermijn van 14 dagen loopt.');}
+ else if(b.id==='redOk'){const r=$('#redR').value.trim();if(r.length<5){$('#redErr').textContent='Schrijf een korte toelichting';return;}
+  if(red.soort==='afk'){store.set('afspraak/'+red.id,{...afs(red.id),controle:'afgekeurd',controleOp:today(),controleTs:Date.now(),controleNotitie:r},0);toast('Afgekeurd. Het lid staat bovenaan de bellijst van de administratie.');}
+  else{logQ_(red.nr,{t:'heropend',notitie:r});toast('Teruggezet op de bellijst.');}
+  $('#redOv').hidden=true;render();}
+ else if(b.dataset.lf){logF=b.dataset.lf;render();}
+ else if(b.dataset.sf){stF=b.dataset.sf;render();}
+ else if(b.id==='inst'){const d=store.get('bel/instellingen')||{},I=B.instellingen(store);$('#iNaam').value=d.naam||'';$('#iWeek').value=I.perWeek;$('#iTus').value=I.tussen;$('#iPog').value=I.pogingen;$('#iOpv').value=I.opvolgen;$('#iGes').value=I.gesprekken;$('#iLicht').value=I.licht;$('#iRea').value=I.reactie;$('#iOpr').value=I.oproep;$('#iP0').checked=I.pauze.includes(R.week0);$('#iP1').checked=I.pauze.includes(B.plus(R.week0,7));$('#iErr').textContent='';$('#xlsUit').innerHTML='';$('#instOv').hidden=false;}
+ else if(b.id==='iOk'){const g=(id,a,z)=>{const v=Math.round(Number($(id).value));return v>=a&&v<=z?v:null;},n={naam:$('#iNaam').value.trim().slice(0,40),perWeek:g('#iWeek',1,500),tussen:g('#iTus',1,20),pogingen:g('#iPog',1,10),opvolgen:g('#iOpv',1,60),gesprekken:g('#iGes',1,10),licht:g('#iLicht',0,5000),reactie:g('#iRea',1,30),oproep:g('#iOpr',1,30)};
+  if(Object.values(n).some(v=>v===null)){$('#iErr').textContent='Vul bij elk veld een geldig getal in.';return;}
+  n.pauze=pauzeMet(B.plus(R.week0,7),$('#iP1').checked).filter(x=>x!==R.week0).concat($('#iP0').checked?[R.week0]:[]).sort();
+  zetInst(n);$('#instOv').hidden=true;render();toast('Instellingen opgeslagen');}
+ else if(b.id==='impOk'){importeer();}
+ else if(b.hasAttribute('data-sluit')){b.closest('.ov').hidden=true;}});
+document.addEventListener('input',e=>{if(e.target.id==='lq'){logQ=e.target.value;render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.ov').forEach(o=>o.hidden=true);});
+
+/* ---------- Excel 'Controle debiteuren' overnemen (alleen in deze browser gelezen) ---------- */
+const EXCEL=Object.assign({'verkeerd nummer':'niet bereikt'},Object.fromEntries(B.UIT.map(u=>[u.excel.toLowerCase().replace(/\s+/g,' '),u.t])));
+const datum=v=>{if(v instanceof Date&&!isNaN(v))return B.iso(new Date(v.getTime()+12*36e5));const m=String(v||'').match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:'';};
+$('#xls').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const uit=$('#xlsUit');uit.innerHTML='<p class="klein mut">Bestand lezen…</p>';
+ try{const X=await Kluis.lib('XLSX'),wb=X.read(await f.arrayBuffer(),{cellDates:true});
+  const naam=wb.SheetNames.find(n=>/be+l+ijst/i.test(n))||wb.SheetNames.find(n=>X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).some(r=>r.some(c=>String(c).trim()==='Lidnr.')));
+  if(!naam)throw new Error('Ik vind geen tabblad met de bellijst (kolom "Lidnr.").');
+  const rows=X.utils.sheet_to_json(wb.Sheets[naam],{header:1,defval:'',raw:true}),kop=rows.findIndex(r=>r.some(c=>String(c).trim()==='Lidnr.'));
+  const c=rows[kop].findIndex(x=>String(x).trim()==='Lidnr.');
+  const leden=R&&R.ok?R.c.leden:new Map(),ops=[],voor=[];let nLog=0,nAfs=0,nOver=0;
+  rows.slice(kop+1).forEach(r=>{const nr=String(r[c]||'').trim();if(!/^\d{4,}$/.test(nr))return;
+   const pog=[[r[c+5],r[c+6]],[r[c+7],r[c+8]],[r[c+9],r[c+10]]].map(([d,u])=>{const k=String(u||'').trim().toLowerCase().replace(/\s+/g,' ');return {d:datum(d),t:EXCEL[k],fout:k==='verkeerd nummer'};}).filter(p=>p.t);
+   if(!pog.length)return;
+   const lidNaam=String(r[c+1]||'').trim()||(leden.get(nr)||{}).naam||nr,not=String(r[c+11]||'').trim(),ctrl=datum(r[c+12]),houdt=String(r[c+13]||'').trim().toLowerCase();
+   const ac=store.get('actie/'+nr)||{},log=(ac.log||[]).slice(),had=new Set(log.map(l=>l.id));let erbij=0,af=false;
+   pog.forEach((p,k)=>{const id='xl-'+nr+'-'+(k+1);if(had.has(id)){nOver++;return;}const laatste=k===pog.length-1;
+    log.push({id,t:p.t,datum:p.d||today(),notitie:[p.fout?'Verkeerd nummer':'',laatste?not:'',p.d?'':'(datum niet ingevuld in de Excel)'].filter(Boolean).join(' '),door:'administratie',bron:'Excel'});erbij++;
+    if(p.t==='regeling toegezegd'&&!store.get('afspraak/xl'+nr)){const d0=p.d||today(),dc=ctrl||(()=>{const d=B.pd(d0);d.setMonth(d.getMonth()+1);return B.iso(d);})();
+     ops.push({op:'set',pad:'afspraak/xl'+nr,data:{lid:lidNaam,voornaam:'',nr,soort:'Toezegging (telefonisch)',bedrag:0,datum:dc,openstaand:Math.round((Number(r[c+2])||0)*100)/100||'',notitie:not||'Overgenomen uit de Excel, geen toelichting ingevuld',status:houdt==='ja'?'betaald':houdt==='nee'?'niet':'open',...(houdt==='ja'||houdt==='nee'?{afgerond:Date.now()}:{}),keer:houdt==='nee'?1:0,gemaakt:d0,door:'administratie',controle:'open',bron:'Excel Controle debiteuren'}});af=true;nAfs++;}});
+   if(erbij){ops.push({op:'set',pad:'actie/'+nr,data:{...ac,nr,naam:lidNaam,voornaam:ac.voornaam||'',tel:ac.tel||'',log}});nLog+=erbij;
+    voor.push(`<div><span>${esc(nr)}</span><span>${esc(lidNaam)}${leden.has(nr)?'':' <span class="chip a">niet in de ouderdomsanalyse</span>'}</span><span>${pog.map(p=>esc((B.UIT.find(u=>u.t===p.t)||{}).kort)).join(', ')}${af?' · <b>afspraak</b>':''}${not?`<br><span class="mut">${esc(not)}</span>`:''}</span></div>`);}});
+  imp=ops;
+  uit.innerHTML=ops.length?`<p><b>${voor.length} leden</b> · ${nLog} gesprekken en pogingen · ${nAfs} ${nAfs===1?'afspraak':'afspraken'} (komen in je afspraken met het label Administratie, zonder bedrag: de Excel noemt geen bedragen).${nOver?` ${nOver} regels stonden er al en worden overgeslagen.`:''}</p><div class="voorb">${voor.join('')}</div><div style="margin-top:8px"><button class="btn pri" id="impOk">Overnemen in De Kluis</button></div>`
+   :`<div class="melding">${nOver?'Alles uit dit bestand staat al in De Kluis.':'In dit bestand zijn geen ingevulde gesprekken gevonden.'}</div>`;
+ }catch(x){uit.innerHTML=`<div class="melding">Inlezen lukte niet: ${esc(x.message)}</div>`;}});
+async function importeer(){if(!imp||!imp.length)return;const b=$('#impOk');b.disabled=true;b.textContent='Bezig…';
+ try{for(let k=0;k<imp.length;k+=100)await store.batch(imp.slice(k,k+100));store.set('bel/import',{op:today(),n:imp.length},0);imp=null;$('#xlsUit').innerHTML='<div class="melding" style="background:var(--ok-zacht);color:#1f4d35;border-color:rgba(44,106,74,.3)">Overgenomen. De gesprekken staan in het logboek en de afspraken staan onder "Afgesproken door de administratie".</div>';render();toast('Excel overgenomen');}
+ catch(x){b.disabled=false;b.textContent='Overnemen in De Kluis';toast('Overnemen lukte niet: '+x.message);}}
+
+(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=Kluis.thuis(rol);return;}
+ store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','betaling/','bel/','hub/bel','hub/meta'],{interval:8000,onStatus:s=>{$('#opslag').textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen':'';},onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+ store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}$('#note').hidden=true;if($('#redOv').hidden&&$('#instOv').hidden&&$('#oprOv').hidden)render();});
+ await store.start();render();})();
+}
+</script>
+</body>
+</html>

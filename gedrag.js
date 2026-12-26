@@ -18,7 +18,9 @@
     D.L.forEach(x => m.set(String(x[0]), {
       nr: String(x[0]), naam: x[1], saldo: x[2], a: [x[3], x[4], x[5], x[6]], boetes: x[7], oud: x[8] || '',
       incasso: !!x[9], consN: x[10] || 0, nt: x[11] || 0,
-      nPeil: x[12] == null ? null : x[12], nGesch: x[13] == null ? null : x[13], saldo4w: x[14] == null ? null : x[14], mr: x[15] == null ? null : x[15]
+      nPeil: x[12] == null ? null : x[12], nGesch: x[13] == null ? null : x[13], saldo4w: x[14] == null ? null : x[14], mr: x[15] == null ? null : x[15],
+      /* wat in Exact onder 'Afbetalingsregeling' staat (betalingsreferentie): bedrag, oudste post, deel ouder dan 90 dagen */
+      reg: x[16] || 0, regOud: x[17] || '', reg90: x[18] || 0
     }));
     return m;
   }
@@ -45,8 +47,15 @@
       if (s > grens && lid.consN > 0 && s - (lid.a[0] || 0) > grens) af(-10, 'Kreeg consumpties terwijl al geschorst');
       if (lid.saldo4w != null && s - lid.saldo4w > 250) af(-5, `Saldo steeg ${E0.format(s - lid.saldo4w)} in ongeveer 4 weken`);
       if (lid.incasso) af(5, 'Betaalt via incasso');
+      if (lid.reg > 0) redenen.push({ pt: 0, t: `${E0.format(lid.reg)} staat in Exact onder 'Afbetalingsregeling'${lid.reg90 >= .99 * lid.reg ? ', volledig ouder dan 90 dagen' : ''}` });
     }
-    const niet = afs.filter(a => a.status === 'niet').length, wel = afs.filter(a => a.status === 'betaald').length;
+    /* Afgeronde afspraken worden na 14 dagen opgeruimd. De server legt daarom bij elke afgeronde afspraak een blijvende regel
+       vast in het logboek van het lid ('belofte gemist' of 'belofte nagekomen'). Zolang de afspraak zelf nog bestaat, telt die;
+       daarna telt de regel in het logboek. Zo telt elke afspraak precies één keer, ook jaren later. */
+    const stat = {}; afs.forEach(a => { stat[a._id || a.id] = 1; });
+    const oud = {}; log.forEach(l => { if ((l.t === 'belofte gemist' || l.t === 'belofte nagekomen') && l.afspraak && !stat[l.afspraak]) oud[l.afspraak] = l.t; });
+    const niet = afs.filter(a => a.status === 'niet').length + Object.values(oud).filter(t => t === 'belofte gemist').length;
+    const wel = afs.filter(a => a.status === 'betaald').length + Object.values(oud).filter(t => t === 'belofte nagekomen').length;
     if (niet) af(-Math.min(30, 15 * niet), `${niet} ${niet === 1 ? 'afspraak' : 'afspraken'} niet nagekomen`);
     if (wel) af(Math.min(15, 5 * wel), `${wel} ${wel === 1 ? 'afspraak' : 'afspraken'} netjes nagekomen`);
     if (log.some(l => l.t === 'deurwaarder')) af(-25, 'Deurwaarder ingeschakeld');
@@ -57,7 +66,7 @@
     score = Math.max(0, Math.min(100, Math.round(score)));
     const cat = CAT.find(c => score >= c.min);
     const weinig = !lid || (lid.nPeil != null && lid.nPeil < 3 && !afs.length && !log.length);
-    return { score, cat: cat.id, catNaam: cat.naam, redenen, weinigData: weinig, mr: lid ? lid.mr : null, lid };
+    return { score, cat: cat.id, catNaam: cat.naam, redenen, weinigData: weinig, mr: lid ? lid.mr : null, lid, beloftes: { wel, niet } };
   }
 
   window.Gedrag = { CAT, uitDoc, bereken };
@@ -78,4 +87,18 @@
     return id;
   }
   window.Betaling = { WAAR, lijst, som, nieuw };
+
+  /* Afspraken van de administratie (2.0).
+     door = 'administratie' : gemaakt door de administratie tijdens het bellen
+     controle = 'open' | 'akkoord' | 'afgekeurd' : wat de Quaestor ermee deed (open = nog niet gezien)
+     voorstel = true : valt buiten de spelregels en geldt pas na akkoord van de Quaestor
+     uitzondering = true : tweede termijn na een gemiste afspraak (één keer per lid, met reden)
+     Een gewone afspraak van de administratie geldt direct; de Quaestor ziet hem ter info en kan hem afkeuren.
+     Alleen een voorstel wacht op de Quaestor.
+     Een afspraak telt als lopend zolang hij open staat, niet is afgekeurd en geen onbeslist voorstel is. */
+  const vanAdmin = a => !!a && a.door === 'administratie';
+  const actief = a => !!a && a.status === 'open' && a.controle !== 'afgekeurd' && !(a.voorstel && a.controle !== 'akkoord');
+  const wachtOpQ = a => vanAdmin(a) && a.status === 'open' && !!a.voorstel && (a.controle || 'open') === 'open';
+  const terInfo = a => vanAdmin(a) && !a.voorstel && (a.controle || 'open') === 'open';
+  window.Afspraak = { vanAdmin, actief, wachtOpQ, nieuw: terInfo };
 })();

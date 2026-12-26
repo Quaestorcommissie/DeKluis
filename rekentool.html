@@ -6,7 +6,9 @@
 <title>Rekentool afbetalingsregeling · De Kluis</title>
 <meta name="theme-color" content="#f3eadd">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="outfit-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="kluis.css">
 <script src="config.js"></script>
 <script src="api.js"></script>
@@ -24,6 +26,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .lbl{font-size:13px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{body{background:#fff;color:#000}.bar,.inp,.opts,.acts,.fig,.demo,#rules{display:none!important}.pn{border:0!important;background:#fff!important}}
+/* administratie: rekenen mag, de spelregels en uitzonderingen zijn van de Quaestor */
+body.admin #openRules,body.admin #exc,body.admin #toMail,body.admin #qBody a{display:none}
+#admBox{display:none}body.admin #admBox{display:grid;gap:6px;margin-top:12px}
+#admBox textarea{min-height:64px}#admBox small{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -127,6 +133,7 @@ button,input,select,textarea{font:inherit;color:inherit}
    <div class="g2"><label class="f">Reden<span class="box"><input id="excR" placeholder="Bijzondere omstandigheden, besproken op 10 dec"></span></label>
    <div class="tg"><span>Regeling toch goedkeuren</span><label class="sw"><input type="checkbox" id="excOn" aria-label="Uitzondering toepassen"><i></i></label></div></div>
   </details>
+  <label class="f" id="admBox">Toelichting voor de Quaestor<span class="box"><textarea id="admNot" placeholder="Wat is er besproken? Bij een voorstel buiten de spelregels: waarom zou de Quaestor dit moeten goedkeuren?"></textarea></span><small id="admHint"></small></label>
   <div class="acts"><button class="btn pri" id="toAfspr">Zet in afspraken</button><button class="btn" id="toMail">Bevestigingsmail opstellen</button><button class="btn" id="copy">Schema kopiëren</button><button class="btn" id="print">Afdrukken</button></div>
  </section>
 </div>
@@ -282,7 +289,7 @@ function opties(){const t=num('#schuld'),m=num('#maand'),nr=$('#nr').value.trim(
  return R.opties.map(o=>({naam:o.naam,bedrag:Math.min(cap,up(p+(o.vast||o.pct?Math.max(o.vast,up(t*o.pct/100)):0)))}))
   .filter(o=>o.bedrag<t&&!seen.has(o.bedrag)&&seen.add(o.bedrag)).map(o=>({...o,terms:n>0?Math.ceil((t-o.bedrag)/n):Infinity}));}
 
-let last=null;
+let last=null,ADMIN=false;
 function render(){
  const o=calc();last=o;
  const B={incomplete:['','Onvolledig'],green:['green',o.exc?'Groen · uitzondering':'Groen · akkoord'],orange:['orange','Oranje · aanpassen'],red:['red','Rood · geen regeling']}[o.status];
@@ -296,6 +303,8 @@ function render(){
   $('#sched').innerHTML=`<div class="sc"><table><thead><tr><th>Betaling</th><th>Uiterlijk</th><th>Beginsaldo</th>${e?'<th>Erbij</th>':''}<th>Betaling</th><th>Eindsaldo</th></tr></thead><tbody>${o.sched.map(r=>`<tr><td>${r.f}</td><td>${DF.format(r.d)}</td><td>${Q.format(r.o)}</td>${e?`<td>${r.e?'+ '+Q.format(r.e):''}</td>`:''}<td>${Q.format(r.p)}</td><td>${Q.format(r.c)}</td></tr>`).join('')}</tbody></table></div>`;}
  else{$('#sSub').textContent='';$('#sched').innerHTML=`<div class="empty">${o.status==='orange'?'Pas de regeling aan, of kies een startbedragoptie.':'Het verloop verschijnt bij een goedgekeurde regeling.'}</div>`;}
  $('#toAfspr').disabled=$('#toMail').disabled=$('#copy').disabled=!o.sched;
+ if(ADMIN){const v=o.status==='orange'&&num('#start')>0&&num('#maand')>0;$('#toAfspr').disabled=!o.sched&&!v;$('#toAfspr').textContent=v?'Leg voor aan de Quaestor':'Zet in afspraken';
+  $('#admHint').textContent=o.status==='green'?'Binnen de spelregels. De regeling geldt direct; de Quaestor ziet hem in zijn overzicht. Zeg erbij dat dit een echte afspraak is: komt het lid hem niet na, dan bel je één keer en moet het bedrag dezelfde dag binnen zijn.':v?'Buiten de spelregels: je kunt dit alleen als voorstel voorleggen. Het geldt pas als de Quaestor akkoord is.':o.status==='red'?'Voor dit bedrag is geen afbetalingsregeling mogelijk.':'';}
  $('#comHint').textContent=`startbedrag hooguit dat van ${(R.groepen.find(g=>g.id===R.commissie)||{}).naam||'–'}`;
  const gs=$('#grp'),cur=gs.value;gs.innerHTML='<option value="">Automatisch'+(o.g&&!cur&&$('#nr').value?` (${esc(o.g.naam)})`:'')+'</option>'+R.groepen.map(g=>`<option value="${g.id}"${g.id===cur?' selected':''}>${esc(g.naam)}</option>`).join('');
  const p=R.groepen.map(g=>g.jaar).filter(Boolean).join(' / ');$('#nrHint').textContent=`Jaarlagen: ${p}`;
@@ -303,7 +312,7 @@ function render(){
  toonQ(o);mrHint();
  draw(o);}
 function toonQ(o){const C=o.C||ctx(),g=C.gedrag,P=C.P;
- $('#qSum').textContent=g?`Quaestor · betaalgedrag ${g.catNaam.toLowerCase()}${C.corr?` · ${C.corr>0?'strenger':'soepeler'}`:''}`:'Quaestor · betaalgedrag en strengheid';
+ $('#qSum').textContent=g?`${ADMIN?'Betaalgedrag':'Quaestor · betaalgedrag'} ${g.catNaam.toLowerCase()}${C.corr?` · ${C.corr>0?'strenger':'soepeler'}`:''}`:'Quaestor · betaalgedrag en strengheid';
  $('#qBody').innerHTML=`${g?`<div class="qg"><span class="qs g-${g.cat}">${g.score}</span><div><b>Betaalgedrag: ${g.catNaam}</b><small>${g.weinigData?'Nog weinig gegevens: telt niet mee voor de strengheid.':R.gedrag?(C.corr?`Daarom ${Math.abs(C.corr)} ${Math.abs(C.corr)===1?'stap':'stappen'} ${C.corr>0?'strenger':'soepeler'} dan de schuif.`:'Geen aanpassing op de schuif.'):'Betaalgedrag weegt niet mee (spelregels).'}</small></div></div>
   <div class="qr">${g.redenen.slice(0,6).map(r=>`<div><span>${esc(r.t)}</span><span class="${r.pt<0?'pt-min':r.pt>0?'pt-plus':''}">${r.pt>0?'+':''}${r.pt||''}</span></div>`).join('')}</div>
   <a href="ouderdom.html" class="lbl" style="color:var(--rood)">Volledig profiel in de Ouderdomsanalyse</a>`:`<p class="lbl" style="margin:0">${$('#nr').value.trim()?'Dit lid staat niet in de bewaarde ouderdomsanalyse, of die is nog niet geladen.':'Vul een debiteurennummer in.'}</p>`}
@@ -383,17 +392,34 @@ const schedText=()=>last.sched.map(r=>`${r.f}\t${DF.format(r.d)}\t${Q.format(r.p
 $('#copy').addEventListener('click',async()=>{if(!last.sched)return;try{await navigator.clipboard.writeText(schedText());toast('Schema gekopieerd');}catch(e){toast('Kopiëren lukte niet');}});
 $('#print').addEventListener('click',()=>window.print());
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-$('#toAfspr').addEventListener('click',async()=>{if(!last.sched||!store)return;const naam=$('#naam').value.trim();if(!naam){toast('Vul eerst de naam van het lid in');$('#naam').focus();return;}
+$('#toAfspr').addEventListener('click',async()=>{if(ADMIN)return admAfspraak();if(!last.sched||!store)return;const naam=$('#naam').value.trim();if(!naam){toast('Vul eerst de naam van het lid in');$('#naam').focus();return;}
  const nr=$('#nr').value.trim(),vn=naam.split(/\s+/)[0],base=Date.now().toString(36),exc=last.exc?' · uitzondering: '+($('#excR').value.trim()||'zonder reden'):'';
  const r0=last.sched[0],ops=[{op:'set',pad:'afspraak/'+base+'s',data:{lid:naam,voornaam:vn,nr,bedrag:Math.round(r0.p*100)/100,openstaand:Math.round(last.t*100)/100,datum:isoD(r0.d),soort:'Afbetalingsregeling',notitie:`Startbedrag van de regeling · daarna ${Q.format(last.m)} per maand (het enige wat het lid per maand betaalt) tot de rekening volledig is betaald · rekening bij start ${Q.format(last.t)}${R.meenemen?` · gem. maandrekening ${Q.format(last.mr)}`:''} · strengheid ${last.P.S}/10${exc}`,status:'open',keer:0,gemaakt:isoD(new Date())}}];
  const b=$('#toAfspr');b.disabled=true;try{await store.batch(ops);toast(`Startbedrag van ${Q.format(r0.p)} op ${DF.format(r0.d)} in je afspraken gezet`);}catch(e){toast('Opslaan lukte niet: '+e.message);}b.disabled=false;});
+/* administratie: de regeling gaat altijd ter controle naar de Quaestor; buiten de spelregels alleen als voorstel */
+async function admAfspraak(){if(!store)return;const o=last,voorstel=!o.sched,naam=$('#naam').value.trim(),nr=$('#nr').value.trim(),not=$('#admNot').value.trim();
+ if(!naam||!nr){toast('Vul eerst de naam en het debiteurnummer in');return;}
+ if(voorstel&&!(o.status==='orange'&&num('#start')>0&&num('#maand')>0))return;
+ if(voorstel&&not.length<10){toast('Schrijf erbij waarom de Quaestor dit voorstel zou moeten goedkeuren');$('#admNot').focus();return;}
+ /* na een niet nagekomen afspraak geen nieuwe regeling via deze weg: eerst de nabel (vandaag betalen of naar de Quaestor) */
+ if(store.list('afspraak/').some(a=>String(a.nr||'').trim()===nr&&a.status==='niet')){toast('Dit lid is een afspraak niet nagekomen. Een nieuwe regeling kan alleen via de Quaestor.');return;}
+ const nu=new Date(),d0=voorstel?new Date(nu.getFullYear(),nu.getMonth()+1,R.startDag):o.sched[0].d,s0=Math.round((voorstel?num('#start'):o.sched[0].p)*100)/100,m=voorstel?num('#maand'):o.m,t=voorstel?num('#schuld'):o.t;
+ const id=Date.now().toString(36)+'s',vandaag=isoD(nu),kort=`start ${Q.format(s0)} op ${DF.format(d0)}, daarna ${Q.format(m)} per maand`;
+ const eis=voorstel?` · de spelregels vragen ${o.reqS!=null?`${Q.format(o.reqS)} start bij dit maandbedrag, of `:''}${Q.format(o.reqM)} per maand bij dit startbedrag`:'';
+ const ac=store.get('actie/'+nr)||{},regel={id:id+'l',ts:Date.now(),t:'regeling toegezegd',datum:vandaag,door:'administratie',afspraak:id,notitie:`${voorstel?'Voorstel buiten de spelregels':'Afbetalingsregeling'}: ${kort}${not?' · '+not:''}`};
+ const ops=[{op:'set',pad:'afspraak/'+id,data:{lid:naam,voornaam:ac.voornaam||'',nr,bedrag:s0,openstaand:Math.round(t*100)/100,datum:isoD(d0),soort:'Afbetalingsregeling',notitie:`Startbedrag van de regeling · daarna ${Q.format(m)} per maand tot de rekening volledig is betaald · rekening bij start ${Q.format(t)}${eis}${not?' · '+not:''}`,status:'open',keer:0,gemaakt:vandaag,door:'administratie',controle:'open',...(voorstel?{voorstel:true}:{})}},
+  {op:'set',pad:'actie/'+nr,data:{...ac,nr,naam,voornaam:ac.voornaam||'',tel:ac.tel||'',log:(ac.log||[]).concat(voorstel?[regel]:[regel,{id:id+'r',ts:Date.now()+1,t:'regeling',datum:vandaag,door:'administratie',maand:m,saldo0:Math.round(t*100)/100,notitie:`${Q.format(m)} per maand, via de rekentool`}])}}];
+ /* een afspraak die de Quaestor heeft afgekeurd, vervalt zodra er een nieuwe voor in de plaats komt */
+ store.list('afspraak/').filter(a=>String(a.nr||'').trim()===nr&&a.door==='administratie'&&a.status==='open'&&a.controle==='afgekeurd').forEach(a=>{const d={...a};delete d._id;delete d._pad;ops.unshift({op:'set',pad:'afspraak/'+a._id,data:{...d,status:'vervallen',afgerond:Date.now()}});});
+ const b=$('#toAfspr');b.disabled=true;try{await store.batch(ops);toast(voorstel?'Voorstel ligt bij de Quaestor':'Regeling vastgelegd. Hij geldt direct.');setTimeout(()=>location.href='bellen.html?lid='+encodeURIComponent(nr),900);}catch(e){toast('Opslaan lukte niet: '+e.message);b.disabled=false;}}
 $('#toMail').addEventListener('click',()=>{if(!last.sched)return;const naam=$('#naam').value.trim();
  const r0=last.sched[0],r1=last.sched[1];
  const extra=`Afbetalingsregeling goedgekeurd${last.exc?' (als uitzondering)':''} voor debiteur ${$('#nr').value.trim()}. De rekening staat nu op ${Q.format(last.t)}. Het lid betaalt een startbedrag van ${Q.format(r0.p)} uiterlijk ${DF.format(r0.d)}. Daarna betaalt het lid iedere maand een vast bedrag van ${Q.format(last.m)}${r1?`, voor het eerst uiterlijk ${DF.format(r1.d)}`:''}, tot de volledige rekening is betaald. Het vaste maandbedrag is het enige wat het lid per maand betaalt: de nieuwe maandrekeningen komen op dezelfde rekening en worden binnen de regeling meegenomen, dus het lid betaalt die niet apart. Noem geen aantal termijnen en geen looptijd. Noem art. 4.2.7: met een regeling geen boetes en toegang tot de Sociëteit, zolang de afspraken worden nagekomen. Bij een gemiste betaling volgt een laatste waarschuwing.`;
  try{localStorage.setItem('kluis_prefill',JSON.stringify({soort:'Afbetalingsregeling',voornaam:naam.split(/\s+/)[0],extra}));}catch(e){}location.href='index.html#schrijftafel';});
 render();
-(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=rol==='zaal'?'zaal.html':'reunistenavond.html';return;}
- store=Kluis.Store(['reken/','ouderdom/laatste','afspraak/','actie/']);store.on(p=>{if(p[0]==='!'){toast('Geen verbinding met de server');return;}const d=store.get('reken/regels');if(d&&d.R&&!store.isDirty('reken/regels')){R=vulAan(d.R);hist=d.hist||hist;render();}else if(p[0]==='*'||p.some(x=>/^(ouderdom|afspraak|actie)\//.test(x)))render();});
+(async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'&&rol!=='admin'){location.href=Kluis.thuis(rol);return;}
+ if(rol==='admin'){ADMIN=true;document.body.classList.add('admin');$('#excOn').checked=false;const b=document.querySelector('.bar .back');b.textContent='← Bellen';b.href='bellen.html'+($('#nr').value.trim()?'?lid='+encodeURIComponent($('#nr').value.trim()):'');$('#qSum').textContent='Betaalgedrag en strengheid';render();}
+ store=Kluis.Store(['reken/regels','ouderdom/laatste','afspraak/','actie/']);store.on(p=>{if(p[0]==='!'){toast('Geen verbinding met de server');return;}const d=store.get('reken/regels');if(d&&d.R&&!store.isDirty('reken/regels')){R=vulAan(d.R);hist=d.hist||hist;render();}else if(p[0]==='*'||p.some(x=>/^(ouderdom|afspraak|actie)\//.test(x)))render();});
  await store.start();})();
 }
 </script>
