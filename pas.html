@@ -180,7 +180,7 @@ body[data-omg="zaal"] .lint{background:linear-gradient(180deg,#1c3257,#0a1322);m
  <div class="stand"><div><div class="lbl">Nog te verwerken</div><div class="som" id="som">€0,00</div><div class="sub" id="somSub">laden…</div></div>
   <button class="klok" id="naarVerw" type="button"><div class="ring"><svg viewBox="0 0 56 56"><circle class="b" cx="28" cy="28" r="24"/><circle class="v" id="ringV" cx="28" cy="28" r="24" stroke-dasharray="150.8" stroke-dashoffset="150.8"/></svg><div class="in"><div><b id="dagen">–</b><small id="dagenT">dagen</small></div></div></div><div><strong id="klokT">Verwerken</strong><span id="klokP"></span></div></button></div>
 
- <nav class="seg" role="tablist"><button role="tab" aria-selected="true" data-tab="reg">Invoeren</button><button role="tab" aria-selected="false" data-tab="verw">Verwerken</button><button role="tab" aria-selected="false" data-tab="arch">Verwerkt</button><button role="tab" aria-selected="false" data-tab="mede" id="tabMede" hidden>Mede-quaestor</button></nav>
+ <nav class="seg" role="tablist"><button role="tab" aria-selected="true" data-tab="reg">Invoeren</button><button role="tab" aria-selected="false" data-tab="verw">Verwerken</button><button role="tab" aria-selected="false" data-tab="arch">Verwerkt</button><button role="tab" aria-selected="false" data-tab="mede" id="tabMede" hidden>Quaestor Collo</button></nav>
 
  <!-- ============ invoeren ============ -->
  <section id="tReg">
@@ -233,12 +233,12 @@ body[data-omg="zaal"] .lint{background:linear-gradient(180deg,#1c3257,#0a1322);m
   <div class="lijst" id="arch"></div>
  </section>
 
- <!-- ============ mede-quaestor: alleen inzage (voor de Quaestor) ============ -->
+ <!-- ============ Quaestor Collo: alleen inzage (voor de Quaestor) ============ -->
  <section id="tMede" hidden>
-  <h2 class="t"><span>Mede-quaestor — Pasbetalingen</span><span id="medeSub"></span></h2>
-  <p class="inz">Alleen inzage. De mede-quaestor registreert en verwerkt deze betalingen zelf; jij kunt hier niets wijzigen.</p>
+  <h2 class="t"><span>Quaestor Collo — Pasbetalingen</span><span id="medeSub"></span></h2>
+  <p class="inz">Alleen inzage. De Quaestor Collo registreert en verwerkt deze betalingen zelf; jij kunt hier niets wijzigen.</p>
   <div class="lijst" id="medeOpen"></div>
-  <h2 class="t"><span>Verwerkt door de mede-quaestor</span></h2>
+  <h2 class="t"><span>Verwerkt door de Quaestor Collo</span></h2>
   <div class="lijst" id="medeArch"></div>
  </section>
 </div>
@@ -264,13 +264,13 @@ function toonTab(n){document.querySelectorAll('.seg button').forEach(t=>t.setAtt
  try{history.replaceState(null,'',n==='reg'?location.pathname+location.search:'#'+n);}catch(e){}}
 $('#naarVerw').addEventListener('click',()=>toonTab('verw'));
 
-/* ---------- mede-quaestor ---------- */
-let MEDE=false;   // deze sessie is van de mede-quaestor: eigen, gescheiden pasbetalingen
+/* ---------- Quaestor Collo ---------- */
+let MEDE=false;   // deze sessie is van de Quaestor Collo: eigen, gescheiden pasbetalingen
 async function laadMede(){
  const rij=(b,arch)=>`<div class="reg"><div class="d"><b>${Number(b.datum.slice(8,10))}</b>${MND[Number(b.datum.slice(5,7))-1]}</div><div class="w"><b>${esc(b.locatie)}</b><small>${esc(B.boekingTekst(b.boeking)||'zonder boeking')}${b.tijd?' · '+esc(b.tijd):''}</small>${arch?`<small style="color:var(--mut)">${b.verwerkt?'verwerkt '+dKort(b.verwerkt):''}${b.ref?' · ref. '+esc(b.ref):''}</small>`:b.notitie?`<small style="color:var(--mut)">${esc(b.notitie)}</small>`:''}</div><div class="b">${B.eur(b.bedrag)}</div></div>`;
  try{const j=await B.call('pasMede');const tot=j.open.reduce((s,b)=>s+Number(b.bedrag),0);
   $('#medeSub').textContent=j.open.length?`${j.open.length} open · ${B.eur(tot)}`:'';
-  $('#medeOpen').innerHTML=j.open.length?j.open.map(b=>rij(b,false)).join(''):'<div class="leeg">De mede-quaestor heeft geen open pasbetalingen.</div>';
+  $('#medeOpen').innerHTML=j.open.length?j.open.map(b=>rij(b,false)).join(''):'<div class="leeg">De Quaestor Collo heeft geen open pasbetalingen.</div>';
   $('#medeArch').innerHTML=j.verwerkt.length?j.verwerkt.map(b=>rij(b,true)).join(''):'<div class="leeg">Nog niets verwerkt.</div>';}
  catch(x){if(x.code!=='auth'){$('#medeOpen').innerHTML=`<div class="leeg">${esc(/Onbekende actie/.test(x.message)?'De Bonnenbak-server is nog niet bijgewerkt naar versie 1.2. Zie de handleiding, stap “Bonnenbak bijwerken”.':x.message)}</div>`;$('#medeArch').innerHTML='';}}}
 
@@ -461,8 +461,8 @@ function renderArch(){$('#arch').innerHTML=verwerkt.length?verwerkt.map(b=>`<div
  const rol=await B.ingelogd('Pasbetalingen · jouw wachtwoord');
  if(rol!=='quaestor'&&rol!=='mede'){location.href='bon.html';return;}
  MEDE=rol==='mede';
- if(MEDE){document.body.dataset.omg='zaal';$('.kop .terug').href='mq.html';$('.kop .terug').textContent='‹ Start';$('.lint').textContent='Mede-quaestor';document.title='Pasbetalingen · mede-quaestor';
-  const p=$('#pasVan');if(p)p.textContent='pas mede-quaestor';const tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#101c33';}
+ if(MEDE){document.body.dataset.omg='zaal';$('.kop .terug').href='mq.html';$('.kop .terug').textContent='‹ Start';$('.lint').textContent='Quaestor Collo';document.title='Pasbetalingen · Quaestor Collo';
+  const p=$('#pasVan');if(p)p.textContent='pas Quaestor Collo';const tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#101c33';}
  else $('#tabMede').hidden=false;
  try{const c=await B.call('config');cfg=c;gbAlle=[].concat(...(c.grootboeken||[]).map(g=>g[1]));$('#cijfers').value=c.pasCijfers||'';}catch(x){if(x.code!=='auth')note(x.message);return;}
  leegForm();await laad();if(B.demo)note('Proefmodus: voorbeeldbetalingen, er wordt niets opgeslagen.');

@@ -11,7 +11,7 @@
 
   /* ---------- dit apparaat ----------
      Elk apparaat heeft een eigen geheime code, die blijft staan na uitloggen. Staat de apparaatkoppeling aan, dan laat de
-     server de Quaestor, de mede-quaestor en de administratie alleen binnen op een apparaat dat de Quaestor heeft
+     server de Quaestor, de Quaestor Collo en de administratie alleen binnen op een apparaat dat de Quaestor heeft
      goedgekeurd. De server bewaart van de code alleen een afdruk. De naam is alleen bedoeld om het apparaat te herkennen. */
   let apGeh = '';
   const apparaat = () => {
@@ -89,7 +89,7 @@
     };
     f.addEventListener('submit', e => { e.preventDefault(); wN = 0; pwVast = d.querySelector('#bpw').value; poging(false); });
   };
-  /* Stil proberen met een wachtwoord dat net is ingevuld (mede-quaestor: zelfde wachtwoord als De Kluis).
+  /* Stil proberen met een wachtwoord dat net is ingevuld (Quaestor Collo: zelfde wachtwoord als De Kluis).
      Lukt het niet, dan gebeurt er niets en vraagt de Bonnenbak later zelf om het wachtwoord. */
   B.probeer = async function (pw) {
     if (B.demo || B.sessie() || !window.BONNEN_API || !/^https:\/\/script\.google\.com\//.test(window.BONNEN_API)) return false;

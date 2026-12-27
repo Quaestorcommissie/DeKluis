@@ -7,13 +7,13 @@
   const api = {};
   api.sessie = () => { try { return JSON.parse(localStorage.getItem(TK) || 'null'); } catch (e) { return null; } };
   api.rol = () => (api.sessie() || {}).rol || '';
-  /* waar hoort een rol thuis? beheer = Quaestor, avond = bedienden, zaal = mede-quaestor, admin = administratie (bellen) */
+  /* waar hoort een rol thuis? beheer = Quaestor, avond = bedienden, zaal = Quaestor Collo, admin = administratie (bellen) */
   api.thuis = rol => ({ avond: 'reunistenavond.html', zaal: 'mq.html', admin: 'bellen.html' })[rol] || 'index.html';
   const bewaar = s => { try { s ? localStorage.setItem(TK, JSON.stringify(s)) : localStorage.removeItem(TK); } catch (e) {} };
 
   /* ---------- dit apparaat ----------
      Elk apparaat heeft een eigen geheime code, die blijft staan na uitloggen. Staat de apparaatkoppeling aan, dan laat de
-     server de Quaestor, de mede-quaestor en de administratie alleen binnen op een apparaat dat de Quaestor heeft
+     server de Quaestor, de Quaestor Collo en de administratie alleen binnen op een apparaat dat de Quaestor heeft
      goedgekeurd. De server bewaart van de code alleen een afdruk. De naam is alleen bedoeld om het apparaat te herkennen. */
   let apGeh = '';
   const apparaat = () => {
@@ -55,7 +55,7 @@
   };
   api.uitloggen = async () => {
     try { await api.call('logout'); } catch (e) {}
-    /* de mede-quaestor logt in één keer ook uit bij de eigen pasbetalingen */
+    /* de Quaestor Collo logt in één keer ook uit bij de eigen pasbetalingen */
     try { const b = JSON.parse(localStorage.getItem('bonnen_sessie') || 'null'); if (b && b.rol === 'mede') { if (window.Bonnen) { try { await window.Bonnen.call('logout'); } catch (e) {} } localStorage.removeItem('bonnen_sessie'); } } catch (e) {}
     bewaar(null); kopie.wis(); location.reload();
   };
@@ -87,7 +87,7 @@
       clearTimeout(wT);
       if (!auto) { b.disabled = true; b.textContent = 'Bezig…'; er.textContent = ''; }
       try { const pw = pwVast, j = await api.call('login', { pw }); bewaar({ token: j.token, rol: j.rol, ap: j.apOk ? 1 : 0 });
-        /* mede-quaestor: met hetzelfde wachtwoord meteen ook bij de eigen pasbetalingen (Bonnenbak), zodat één keer inloggen genoeg is */
+        /* Quaestor Collo: met hetzelfde wachtwoord meteen ook bij de eigen pasbetalingen (Bonnenbak), zodat één keer inloggen genoeg is */
         if (j.rol === 'zaal' && window.Bonnen && window.Bonnen.probeer) { try { await window.Bonnen.probeer(pw); } catch (e) {} }
         d.remove(); if (wacht) { const w = wacht; wacht = null; w(j.rol); } else location.reload(); }
       catch (x) {

@@ -15,7 +15,7 @@
   --font:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;--kap:'Marcellus','Outfit',serif;
 }
 @font-face{font-family:'Marcellus';font-style:normal;font-weight:400;font-display:swap;src:url(marcellus-400.woff2) format('woff2')}
-/* mede-quaestor: marineblauw in plaats van zegelrood */
+/* Quaestor Collo: marineblauw in plaats van zegelrood */
 body[data-omg="zaal"]{--rood:#101c33;--rood-hel:#27467a;--rood-diep:#0a1322;--hoofd:#101c33;--hoofd-diep:#0a1322;--acc:#1c3257;--acc2:#27467a;--focus:#1c3257}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--bg)}

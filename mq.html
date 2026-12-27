@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mede-quaestor · De Kluis</title>
+<title>Quaestor Collo · De Kluis</title>
 <meta name="theme-color" content="#101c33">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-64.png" type="image/png">
@@ -15,7 +15,7 @@
 <script src="bonnen-api.js"></script>
 <script src="rondleiding.js"></script>
 <style>
-/* Startscherm van de mede-quaestor: marineblauw en ivoor, met de pijlen. Gemaakt voor de telefoon. */
+/* Startscherm van de Quaestor Collo: marineblauw en ivoor, met de pijlen. Gemaakt voor de telefoon. */
 body{background:var(--ivoor);padding-bottom:calc(env(safe-area-inset-bottom) + 24px)}
 .hd{background:linear-gradient(180deg,#16284a,#0a1322);color:#f6f0e4;text-align:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 26px;position:relative}
 .hd .bov{display:flex;justify-content:space-between;align-items:center;max-width:560px;margin:0 auto}
@@ -42,7 +42,7 @@ main{max-width:560px;margin:0 auto;padding:18px 16px 0;display:grid;gap:12px}
 <body data-omg="zaal">
 <header class="hd"><div class="bov"><button class="lnk" id="uit">Uitloggen</button><button class="vr" id="hulp" aria-label="Uitleg en rondleiding">?</button></div>
  <img src="pijlen-ivoor.png" alt="Embleem van de Quaestores: drie pijlen" width="104" height="100">
- <h1>Mede-quaestor</h1>
+ <h1>Quaestor Collo</h1>
  <div class="dev">Virtus · Concordia · Fides</div>
 </header>
 <div class="rand"></div>
@@ -88,7 +88,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#hulpOv').hidden=
 $('#uit').addEventListener('click',()=>Kluis.uitloggen());
 (async function(){
  $('#dag').textContent=new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
- const rol=await Kluis.ingelogd('Mede-quaestor · Sociëteit Minerva');
+ const rol=await Kluis.ingelogd('Quaestor Collo · Sociëteit Minerva');
  if(rol!=='zaal'){location.href=Kluis.thuis(rol);return;}
  store=Kluis.Store(['reu/avond','reu/groep/'],{interval:20000});
  store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}$('#note').hidden=true;render();});

@@ -226,6 +226,7 @@
 .bevLog td:first-child{white-space:nowrap;color:var(--mut);font-variant-numeric:tabular-nums}
 .bevLog td.d{color:var(--mut);word-break:break-word}
 .bevIn a{color:var(--rood)}
+.bevIn p.bevF{color:#8a1002}.bevIn p.bevF b{color:#8a1002}
 @media (max-width:560px){.apR{grid-template-columns:1fr}.apR .k{grid-row:auto;grid-column:1;justify-content:flex-start}.bevLog th:nth-child(3),.bevLog td:nth-child(3){display:none}.bevLog th:nth-child(1){width:74px}.bevLog th:nth-child(2){width:84px}.bevLog th:nth-child(4){width:30%}.bevLog td:first-child{white-space:normal}}
 </style>
 </head>
@@ -271,7 +272,7 @@
    </div>
    <aside class="zij in" style="--d:.3" aria-label="Meekijken en koppelingen">
     <section class="krt adm" id="kKen" aria-label="Administratie"></section>
-    <section class="krt mq" id="kMq" aria-label="Mede-quaestor"></section>
+    <section class="krt mq" id="kMq" aria-label="Quaestor Collo"></section>
     <section class="krt" id="kStand" aria-labelledby="stH"><header><h2 id="stH">Stand van zaken</h2><span class="kap">live</span></header>
   <div class="ro calm" id="rA"><div class="lbl"><span>Afspraken te controleren</span><a href="afspraken.html">alle</a></div><div class="big dim" id="aN">–</div><div class="sub" id="aS">laden…</div></div>
   <div class="ro calm" id="rB"><div class="lbl"><span>Bus Minerva</span><a id="busLink" href="https://quaestorcommissie.github.io/Busminerva/#beheer" target="_blank" rel="noopener">beheer</a></div><div class="big dim" id="bN">–</div><div class="sub" id="bS">laden…</div></div>
@@ -423,7 +424,7 @@ const VAST=[
  ['Vandaag',[['Overzicht','','./','huis','hier'],['Werkmodus','Eén voor één afhandelen wat op je wacht','werk.html','werk','werk']]],
  ['Debiteuren',[['Leden','Dossier per lid','lid.html','leden',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','oud'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],
   ['Belronde','Meekijken met de administratie','belronde.html','telefoon','bel'],['Acties geschorsten','Bellen en opvolgen','acties.html','lijst','act'],['Rekentool','Afbetalingsregeling','rekentool.html','reken',''],['Schrijftafel','Brieven en mails','#schrijftafel','pen','']]],
- ['Administratie',[['Bonnen','Voorgeschoten door bestuur','bonnen.html','munt','bon'],['Pasbetalingen','Tussenrekening','pas.html','kaart','pas'],['Mede-quaestor','Pasbetalingen van de mede-quaestor, alleen inzage','pas.html#mede','pijlen','mq']]],
+ ['Administratie',[['Bonnen','Voorgeschoten door bestuur','bonnen.html','munt','bon'],['Pasbetalingen','Tussenrekening','pas.html','kaart','pas'],['Quaestor Collo','Pasbetalingen van de Quaestor Collo, alleen inzage','pas.html#mede','pijlen','mq']]],
  ['Sociëteit',[['Reünistenavond','Bonnen en afrekening','reunistenavond.html','glas','reu'],['Bus Minerva','Reserveringen','https://quaestorcommissie.github.io/Busminerva/','bus','bus'],['Zaalscherm','Snel opzoeken op zaal','zaal.html','zoek','']]]];
 function tools(){const eigen=store?store.list('hub/tool/').sort((a,b)=>(a.volg||0)-(b.volg||0)):[];
  return [].concat(...VAST.map(g=>g[1])).map(([n,s,u,i,k])=>({naam:n,sub:s,url:u,ico:i,k})).concat(eigen.map(t=>({naam:t.naam,sub:t.sub,url:t.url,ico:'link',id:t._id})));}
@@ -442,7 +443,7 @@ function tel(k){
   if(n)return [n,''];if(nw)return [nw+' nieuw','g'];return hb.week===weekMa()?[`${hb.gedaan}/${hb.plan}`,'g']:null;}
  if(k==='afs'){const n=afspraken().filter(isDue).length;return n?[n,'']:null;}
  return null;}
-const telTitel={werk:'wachten op jou',bus:'open aanvragen',reu:'nog open',pas:'geregistreerd',mq:'pasbetalingen van de mede-quaestor',bon:'bonnen',act:'te doen',oud:'financieel geschorst',bel:'belronde',afs:'te controleren'};
+const telTitel={werk:'wachten op jou',bus:'open aanvragen',reu:'nog open',pas:'geregistreerd',mq:'pasbetalingen van de Quaestor Collo',bon:'bonnen',act:'te doen',oud:'financieel geschorst',bel:'belronde',afs:'te controleren'};
 function navRegel(t){const ext=/^https:/.test(t.url),u=ext?safe(t.url):t.url,b=tel(t.k);
  return `<a href="${esc(u)}"${ext?' target="_blank" rel="noopener"':''}${t.id?` data-tool="${esc(t.id)}" title="${esc((t.sub?t.sub+' · ':'')+'Alt-klik om te wijzigen')}"`:t.sub?` title="${esc(t.sub)}"`:''}${t.k==='hier'?' aria-current="page"':''}${t.k?` data-nav="${t.k}"`:''}>${svgIco(t.ico)}<span class="n">${esc(t.naam)}</span>${b?`<span class="tel ${b[1]}" title="${esc(telTitel[t.k]||'')}">${esc(b[0])}</span>`:''}</a>`;}
 function renderTools(){const eigen=tools().filter(t=>t.id);
@@ -548,7 +549,7 @@ function renderKpi(){
   `<a class="kp" href="afspraken.html"><span class="kap">Lopende regelingen</span><b>${reg.length}</b><span></span><small${mis?' class="op"':''}>${mis?`${mis} ${mis===1?'afspraak':'afspraken'} niet nagekomen (30 dagen)`:'geen gemiste afspraken in 30 dagen'}</small></a>`].join('');
  const oud=l.datum<plus(-7);$('#standX').className='stand'+(oud?' oud':'');$('#standT').textContent=`Exact · ${kort(l.datum)}`+(oud?' (ouder dan een week)':'');}
 
-/* ---------- meekijken, mede-quaestor, logboek ---------- */
+/* ---------- meekijken, Quaestor Collo, logboek ---------- */
 function renderZij(){
  if(!store||!store.geladen){$('#kKen').innerHTML=$('#kMq').innerHTML='<div class="zk"><p>Laden…</p></div>';return;}
  const hb=store.get('hub/bel'),dezeWeek=hb&&hb.week===weekMa();
@@ -557,7 +558,7 @@ function renderZij(){
   <div class="cijf"><div><b>${hb.open||0}</b><span>te bellen</span></div><div><b>${hb.wacht||0}</b><span>wacht op jou</span></div><div><b>${hb.door||0}</b><span>doorgezet</span></div><div><b>${hb.gemist||0}</b><span>gemist</span></div></div>`
   :'<p>De administratie heeft de bellijst nog niet geopend. Zodra er gebeld wordt, zie je hier de voortgang.</p>'}</div>`;
  const bt=store.list('betaling/'),mqB=bt.filter(b=>b.door==='mede-quaestor'),som=mqB.reduce((s,b)=>s+num(b.bedrag),0);
- $('#kMq').innerHTML=`<div class="zk"><div class="rg"><h3>Mede-quaestor</h3><a href="pas.html#mede">Inzien</a></div>
+ $('#kMq').innerHTML=`<div class="zk"><div class="rg"><h3>Quaestor Collo</h3><a href="pas.html#mede">Inzien</a></div>
   <p>${mqB.length?`<b>${mqB.length}</b> ${mqB.length===1?'afbetaling':'afbetalingen'} op zaal sinds de laatste export, samen <b>${eur(som)}</b>`:'Geen afbetalingen op zaal sinds de laatste export'}</p>
   <p>${bonTel&&('medeOpen' in bonTel)?`Eigen pas: <b>${bonTel.medeOpen}</b> ${bonTel.medeOpen===1?'betaling':'betalingen'} · ${eur(bonTel.medeBedrag)} <span style="color:var(--mut)">(alleen inzage)</span>`:'<span style="color:var(--mut)">Eigen pasbetalingen: log in bij de Bonnenbak om ze te zien</span>'}</p></div>`;
  renderLog();}
@@ -569,7 +570,7 @@ function renderLog(){
   if(a.gemaakt&&/^\d{4}-\d\d-\d\d$/.test(a.gemaakt))ev.push({t:dts(a.gemaakt),uur:false,wie:adm?'k':'q',tx:`Nieuwe afspraak ${a.lid}: ${String(a.soort||'').toLowerCase()}${num(a.bedrag)?' '+eur(num(a.bedrag)):''} op ${kort(a.datum)}`});});
  store.list('betaling/').forEach(b=>{if(b.gemaakt)ev.push({t:b.gemaakt,uur:true,wie:b.door==='mede-quaestor'?'m':'q',tx:`Afbetaling ${eur(num(b.bedrag))} · ${b.naam||b.nr} · ${String(b.waar||'').toLowerCase()}`});});
  oudHist().slice(-3).forEach(h=>{if(h.gemaakt)ev.push({t:h.gemaakt,uur:true,wie:'s',tx:`Ouderdomsanalyse van ${kort(h.datum)} ingeladen`});});
- const NM={q:'Q',k:'Adm',m:'MQ',s:'Kluis'},DG=['zo','ma','di','wo','do','vr','za'],hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ const NM={q:'Q',k:'Adm',m:'QC',s:'Kluis'},DG=['zo','ma','di','wo','do','vr','za'],hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
  const tijd=e=>{const d=new Date(e.t);if(iso(d)===today())return e.uur?hm(d):'vandaag';if(Date.now()-e.t<6*864e5)return DG[d.getDay()]+(e.uur?' '+hm(d):'');return kort(iso(d));};
  $('#logb').innerHTML=ev.sort((a,b)=>b.t-a.t).slice(0,8).map(e=>`<div class="lg"><time>${tijd(e)}</time><span class="wie ${e.wie}">${NM[e.wie]}</span><span>${esc(e.tx)}</span></div>`).join('')||'<div class="lg" style="grid-template-columns:1fr;color:var(--mut)">Nog niets vastgelegd.</div>';}
 
@@ -687,13 +688,18 @@ function bevApparaten(){const m=new Map();
 function bevTeken(){const el=$('#bevIn');
  if(!bevD.k){el.innerHTML=`<p>De beveiliging kon niet worden opgehaald${bevD.fout?': '+esc(bevD.fout):''}. Staat de nieuwste servercode al in de Google Sheet?</p>`;$('#bevKort').textContent='niet beschikbaar';return;}
  const st=d=>d.koppel.aan?`<b>aan</b> voor ${esc(d.koppel.rollen.join(', '))} · meldingen naar ${esc(d.koppel.adres)}`:(d.koppel.adres?`<b>uit</b> · alleen meldingen, naar ${esc(d.koppel.adres)}`:'<b>uit</b>');
+ /* uitkomst van de laatste mail per server: verstuurd (door Google aangenomen) of mislukt met de melding van Google */
+ const ml=(d,app)=>{const m=d&&d.meld;if(!m)return '';return m.ok?`<p>Laatste melding ${app}: <b>verstuurd</b> op ${bevTijd(m.t)} (${esc(m.wat||'')})</p>`
+  :`<p class="bevF">Laatste melding ${app}: <b>niet verstuurd</b> op ${bevTijd(m.t)}. Google meldt: ${esc(m.fout||'onbekende fout')}</p>`
+   +(/send_mail|MailApp\.sendEmail/.test(m.fout||'')?`<p class="bevF">De toestemming om e-mail te versturen ontbreekt bij ${app}. Open de Google Sheet van ${app} en kies in het menu <b>Beveiliging: proefbericht sturen</b>. Google toont dan het toestemmingsscherm: vink daar alle vakjes aan, ook "E-mail verzenden". Kies daarna het menu-onderdeel nog een keer.</p>`:'');};
+ const mlK=ml(bevD.k,'De Kluis'),mlB=ml(bevD.b,'Bonnenbak'),mlUit=(mlK||mlB)?mlK+mlB+`<p>"Verstuurd" betekent dat Google de mail heeft aangenomen. Komt hij niet aan, kijk dan in de spam van het meldadres, of stuur een proefbericht via het menu in de Sheet (Beveiliging: proefbericht sturen). Goedkeuren kan altijd hier of via dat menu.</p>`:'';
  const aps=bevApparaten(),wacht=aps.filter(a=>a.status==='wacht'),goed=aps.filter(a=>a.status==='goed');
  const rij=a=>`<div class="apR${a.status==='wacht'?' w':''}"><span class="n">${esc(a.naam)}${a.dit?' <span class="tag g">dit apparaat</span>':''}</span>
   <span class="s">${esc(a.rolNaam)} · ${esc(a.waar.join(' en '))} · ${a.status==='wacht'?'aangevraagd '+bevTijd(a.sinds):(a.bestaand?'was al ingelogd, opgenomen ':'goedgekeurd ')+bevTijd(a.goed||a.sinds)+(a.gezien?' · laatst ingelogd '+bevTijd(a.gezien):'')}</span>
   <span class="k">${a.status==='wacht'?`<button class="btn sm pri" data-bev="keur" data-ids="${esc(a.ids.join(','))}">Goedkeuren</button><button class="btn sm" data-bev="weg" data-ids="${esc(a.ids.join(','))}">Weigeren</button>`:`<button class="btn sm" data-bev="weg" data-ids="${esc(a.ids.join(','))}"${a.dit?' data-dit="1"':''}>Intrekken</button>`}</span></div>`;
  const log=[].concat((bevD.k.logboek||[]).map(l=>Object.assign({app:'De Kluis'},l)),((bevD.b&&bevD.b.logboek)||[]).map(l=>Object.assign({app:'Bonnenbak'},l))).sort((a,b)=>b.t-a.t).slice(0,200);
  const uitleg=!bevD.k.koppel.aan?'<p>Aanzetten doe je in de Google Sheet van De Kluis: menu <b>De Kluis → 8. Beveiliging instellen</b>. Voor de Bonnenbak: menu <b>Bonnenbak → 5</b>. Het meldadres is alleen daar te wijzigen, niet hier.</p>':'<p>Het meldadres en aan of uit wijzig je alleen in de Google Sheet (menu De Kluis → 8, menu Bonnenbak → 5).</p>';
- el.innerHTML=`<div><h3>Apparaatkoppeling</h3><p>De Kluis: ${st(bevD.k)}</p><p>Bonnenbak: ${bevD.b?st(bevD.b):(bevBon()?'niet beschikbaar (staat de nieuwste servercode er al?)':'<a href="bonnen.html">log eerst in bij Bonnen</a> om dit te zien')}</p>${uitleg}</div>
+ el.innerHTML=`<div><h3>Apparaatkoppeling</h3><p>De Kluis: ${st(bevD.k)}</p><p>Bonnenbak: ${bevD.b?st(bevD.b):(bevBon()?'niet beschikbaar (staat de nieuwste servercode er al?)':'<a href="bonnen.html">log eerst in bij Bonnen</a> om dit te zien')}</p>${uitleg}${mlUit}</div>
  ${wacht.length?`<div><h3>Wacht op goedkeuring (${wacht.length})</h3>${wacht.map(rij).join('')}<p>Keur alleen goed als je weet van wie het apparaat is. Ken je het niet: weiger, en wijzig het wachtwoord van die rol.</p></div>`:''}
  <div><h3>Goedgekeurde apparaten (${goed.length})</h3>${goed.length?goed.map(rij).join(''):'<p>Nog geen apparaten. Zodra de koppeling aanstaat, komen ze hier te staan.</p>'}</div>
  <div><h3>Beveiligingslogboek</h3>${log.length?`<div class="bevLog"><table><thead><tr><th>Tijd</th><th>Wie</th><th>Apparaat</th><th>Gebeurtenis</th><th>Detail</th></tr></thead><tbody>${log.map(l=>`<tr><td>${bevTijd(l.t)}</td><td>${esc(l.wie)}${l.app==='Bonnenbak'?' <span class="tag">Bonnen</span>':''}</td><td>${esc(l.ap)}</td><td>${esc(l.wat)}</td><td class="d">${esc(l.detail)}</td></tr>`).join('')}</tbody></table></div><p>De laatste ${log.length} regels. Het volledige logboek staat in het tabblad <b>logboek</b> van beide Google Sheets. Er staat nooit inhoud in: geen namen, bedragen of notities.</p>`:'<p>Nog geen regels.</p>'}</div>`;
@@ -732,15 +738,15 @@ const HOOFD=[
   {sel:'#kpi',titel:'Kerncijfers',tekst:'Het openstaande saldo, het aantal financieel geschorsten, het deel ouder dan negentig dagen en de lopende regelingen. Het lijntje is het verloop over de bewaarde peildata; de regel eronder is het verschil met de vorige export.'},
   {sel:'.srch',titel:'Zoeken',tekst:'Zoek op naam, debiteurennummer, afspraak of functie. Met Ctrl K sta je er meteen in. De laatste regel zoekt verder in de leden en opent het dossier.'}]},
  {titel:'Het menu',kort:'Alle functies op één plek',stappen:[
-  {sel:'#rail',voor:openMenu,titel:'Het menu',tekst:'Links staan alle schermen, in vier groepen. Een rood getal wacht op jou, een groen getal is van de administratie, blauw van de mede-quaestor en goud is ter info.'},
+  {sel:'#rail',voor:openMenu,titel:'Het menu',tekst:'Links staan alle schermen, in vier groepen. Een rood getal wacht op jou, een groen getal is van de administratie, blauw van de Quaestor Collo en goud is ter info.'},
   {sel:'[data-nav=werk]',voor:openMenu,titel:'Werkmodus',tekst:'Eén zaak tegelijk, groot in beeld, met sneltoetsen. De Kluis onthoudt waar je was, dus je kunt tussendoor stoppen.'},
   {sel:'[data-nav=bel]',voor:openMenu,titel:'Belronde',tekst:'Hier kijk je mee met de administratie: wat er is afgesproken, wie is doorgezet en welke voorstellen op jouw akkoord wachten.'},
   {sel:'#eigenT',voor:openMenu,titel:'Eigen tools',tekst:'Zet hier je eigen links neer, bijvoorbeeld een sheet. Met Alt en een klik wijzig of verwijder je een link.'}]},
- {titel:'Meekijken',kort:'Administratie en mede-quaestor',stappen:[
+ {titel:'Meekijken',kort:'Administratie en Quaestor Collo',stappen:[
   {sel:'#kKen',titel:'De administratie belt',tekst:'De voortgang van het weekdoel en vier getallen: nog te bellen, wacht op jou, doorgezet en gemiste afspraken. Namen staan hier bewust niet; die zie je in de Belronde.'},
-  {sel:'#kMq',titel:'De mede-quaestor',tekst:'Afbetalingen die op zaal zijn ingevoerd en de eigen pasbetalingen van de mede-quaestor. Die laatste kun je alleen inzien, niet wijzigen.'},
+  {sel:'#kMq',titel:'De Quaestor Collo',tekst:'Afbetalingen die op zaal zijn ingevoerd en de eigen pasbetalingen van de Quaestor Collo. Die laatste kun je alleen inzien, niet wijzigen.'},
   {sel:'#kStand',titel:'Stand van zaken',tekst:'Drie uitlezingen die vanzelf verversen: afspraken om te controleren, de bus en de reünistenavond.'},
-  {sel:'#kLog',titel:'Logboek',tekst:'De laatste gebeurtenissen met erbij wie het deed: jij (Q), de administratie (Adm), de mede-quaestor (MQ) of De Kluis zelf.'}]},
+  {sel:'#kLog',titel:'Logboek',tekst:'De laatste gebeurtenissen met erbij wie het deed: jij (Q), de administratie (Adm), de Quaestor Collo (QC) of De Kluis zelf.'}]},
  {titel:'Brieven en veiligheid',kort:'Schrijftafel, ongedaan maken, instellingen',stappen:[
   {sel:'#schrijftafel',titel:'Schrijftafel',tekst:'Sommatie en deurwaarderbrief zijn vaste brieven volgens de Wetten. Andere mails schrijft Claude als concept. Er wordt nooit iets verstuurd: jij kopieert de tekst en verstuurt zelf.'},
   {sel:'#vtd',titel:'Ongedaan maken',tekst:'Na het afvinken van een afspraak staat onderin vijftien seconden een knop <b>Ongedaan maken</b>, ook als je de pagina ververst. Heeft iemand anders intussen iets gewijzigd, dan zet De Kluis niets terug.'},

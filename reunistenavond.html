@@ -596,7 +596,7 @@ function sync(){
   if(!formFocused()||(prevSel!==nowSel&&!store.isDirty('reu/groep/'+S.sel)))renderForm();updateLive();
 }
 /* ---------- twee mensen tegelijk ---------- */
-const WIE={beheer:'de Quaestor',zaal:'de mede-quaestor',avond:'een bediende'};
+const WIE={beheer:'de Quaestor',zaal:'de Quaestor Collo',avond:'een bediende'};
 const VELD={club:'Naam van de groep',locatie:'Locatie',pers:'Aantal personen',dinerprijs:'Dinerprijs',pas:'Groepspas',wijnen:'Wijnen',sr:'Sourcy Rood',sb:'Sourcy Blauw',extraOms:'Extra kosten (omschrijving)',extraBedrag:'Extra kosten (bedrag)',contact:'Contactpersoon',bediende:'Bediende',betaald:'Betaald',volg:'Volgorde',datum:'Datum van de avond',vast:'Vaste prijzen',locaties:'Locaties',bedienden:'Bedienden',logoData:'Logo'};
 function toonW(k,v){if(k==='betaald')return v?'ja':'nee';if(k==='wijnen'&&Array.isArray(v)){const t=v.filter(r=>r&&(r.w||has(r.n))).map(r=>{const w=(S.cfg.wijnen||[]).find(x=>x.id===r.w);return (r.n||'?')+'× '+(w?w.naam:r.w?'wijn':'(geen wijn gekozen)');});return t.join(', ')||'geen';}
   if(v==null||v==='')return 'leeg';if(typeof v==='object')return 'gewijzigd';return String(v);}
@@ -626,11 +626,11 @@ function setSave(s){const e=$('#save');e.className='save'+(s==='fout'?' err':'')
 async function start(){
   renderForm();drawPreview();renderStats();
   rol=await Kluis.ingelogd();if(rol==='admin'){location.href=Kluis.thuis(rol);return;}
-  /* de mede-quaestor (rol zaal) kan hier alles wat de Quaestor kan; bedienden alleen groepen invullen */
+  /* de Quaestor Collo (rol zaal) kan hier alles wat de Quaestor kan; bedienden alleen groepen invullen */
   const vol=rol==='beheer'||rol==='zaal';canPrices=vol;
   document.body.classList.toggle('avond',!vol);document.body.classList.toggle('ro',!canPrices);
   if(rol==='zaal'){document.body.classList.add('mq');const t=document.querySelector('.brand a');if(t){t.href='mq.html';t.textContent='← Start';}const tm=document.querySelector('meta[name=theme-color]');if(tm)tm.content='#101c33';}
-  $('#rolTxt').textContent=rol==='beheer'?'Je bent ingelogd als beheer (Quaestor Commissie).':rol==='zaal'?'Je bent ingelogd als mede-quaestor. Je kunt hier alles wat de Quaestor ook kan. Werken jullie tegelijk, dan voegt De Kluis de wijzigingen samen.':'Je bent ingelogd als bediende. Je kunt groepen invullen en bonnen maken; prijzen en archief beheert de Quaestor Commissie.';
+  $('#rolTxt').textContent=rol==='beheer'?'Je bent ingelogd als beheer (Quaestor Commissie).':rol==='zaal'?'Je bent ingelogd als Quaestor Collo. Je kunt hier alles wat de Quaestor ook kan. Werken jullie tegelijk, dan voegt De Kluis de wijzigingen samen.':'Je bent ingelogd als bediende. Je kunt groepen invullen en bonnen maken; prijzen en archief beheert de Quaestor Commissie.';
   store=Kluis.Store('reu/',{interval:4000,onStatus:setSave,onFout:e=>toast('Opslaan lukte niet: '+e.message),
     veilig:['reu/groep/','reu/config','reu/avond'],stil:['volg'],onSamengevoegd:samengevoegd,onConflict:botsing});
   store.on(p=>{if(p[0]==='!'){const b=$('#banner');b.hidden=false;b.textContent='Geen verbinding met de server. Wijzigingen worden opnieuw geprobeerd zodra de verbinding terug is.';return;}$('#banner').hidden=true;sync();});
