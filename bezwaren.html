@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bezwaren · De Kluis</title>
+<meta name="theme-color" content="#8a1002">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kluis2.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="bezwaar.js"></script>
+<style>
+/* Bezwaren: hier plak je de mails van het ledenportaal in. Afhandelen gebeurt één voor één in de Werkmodus. */
+main{padding-block:18px 40px;display:grid;gap:16px}
+.twee{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.kol{display:grid;gap:16px}
+.kaart .in{padding:14px 18px 18px;display:grid;gap:10px}
+#plak{width:100%;min-height:170px;padding:11px 13px;border:1px solid var(--lijn2);border-radius:10px;background:#fff;font-size:15px;line-height:1.45;resize:vertical}
+.rijtje{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 18px;border-top:1px solid var(--lijn);align-items:center}
+.rg:first-child{border-top:0}.rg b{font-weight:600}.rg small{display:block;color:var(--mut);font-size:14px}
+.rg .kn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rg textarea{grid-column:1/-1;width:100%;min-height:90px;padding:10px 12px;border:1px solid var(--lijn2);border-radius:10px;background:#fff}
+.nw{display:grid;grid-template-columns:minmax(0,1fr) 170px auto;gap:8px}
+.nw input,.nw select{min-height:42px;padding:8px 12px;border:1px solid var(--lijn2);border-radius:10px;background:#fff}
+@media (max-width:960px){.twee{grid-template-columns:minmax(0,1fr)}.nw{grid-template-columns:minmax(0,1fr)}.rg{grid-template-columns:minmax(0,1fr)}.rg .kn{justify-content:flex-start}}
+</style>
+</head>
+<body data-omg="quaestor">
+<header class="kop"><div class="wrap">
+ <img class="zegel" src="zegel-ivoor.svg" alt="" width="42" height="42">
+ <div class="titel"><b>De Kluis · Quaestor</b><span>Bezwaren</span></div>
+ <nav aria-label="Navigatie"><a href="index.html">← De Kluis</a><a href="bezwaren.html" aria-current="page">Bezwaren</a><a href="werk.html">Werkmodus</a><a href="lid.html">Leden</a></nav>
+ <div class="rechts"><span id="opslag" aria-live="polite"></span></div>
+</div></header>
+<div class="band"></div>
+<main class="wrap">
+ <div class="melding" id="note" hidden></div>
+ <div class="twee">
+  <div class="kol">
+   <section class="kaart"><div class="hd"><h2>Nieuwe bezwaren plakken</h2></div><div class="in">
+    <p class="klein mut">Open de mail “Nieuw bezwaar” in Outlook, selecteer alles (Ctrl+A), kopieer (Ctrl+C) en plak hier (Ctrl+V). Meerdere mails achter elkaar plakken mag. De Kluis haalt er zelf naam, debiteurennummer, regels en toelichting uit.</p>
+    <textarea id="plak" aria-label="Tekst van de bezwaarmail of -mails" placeholder="Lid: … (debiteur …)&#10;Factuur: …&#10;Categorie: …&#10;…&#10;Toelichting lid: …&#10;Bezwaar-ID: …"></textarea>
+    <div class="rijtje"><button class="btn pri" id="voeg" disabled>Zet in de werkrij</button><span class="klein mut" id="plakT" role="status"></span></div>
+   </div></section>
+   <section class="kaart"><div class="hd"><h2>Wachten op jou</h2><small id="openN"></small><div class="sp"><a class="btn sm pri" href="werk.html" id="start" hidden>Start Werkmodus</a></div></div><div id="open"><div class="leeg">Laden…</div></div></section>
+   <section class="kaart"><div class="hd"><h2>Afgehandeld</h2><small>de laatste twintig</small></div><div id="klaar"><div class="leeg">Laden…</div></div></section>
+  </div>
+  <div class="kol">
+   <section class="kaart"><div class="hd"><h2>Jouw vaste regels</h2><small id="regN"></small></div>
+    <div class="in" style="padding-bottom:6px"><p class="klein mut" id="regT">Deze regels gaan bij elk voorstel van Claude mee en gaan voor op zijn eigen inschatting. Je voegt er een toe door in de Werkmodus een aanpassing te bevestigen met “Altijd”, of hieronder.</p></div>
+    <div id="regels"></div>
+    <div class="in"><div class="nw"><input id="rTekst" maxlength="300" placeholder="Nieuwe regel, bijvoorbeeld: bij een eerste keer coulant zijn" aria-label="Nieuwe regel"><select id="rVoor" aria-label="Geldt bij"><option value="">Altijd</option><option>Pasmisbruik</option><option>Drank</option><option>Boete over saldo</option><option>Overig</option></select><button class="btn" id="rBij">Toevoegen</button></div>
+    <div class="rijtje"><button class="btn sm stil" id="rStd">Terug naar de beginregels</button></div></div>
+   </section>
+   <section class="kaart"><div class="hd"><h2>Zo werkt het</h2></div><div class="in klein">
+    <p><b>1. Plakken.</b> De Kluis leest geen mailbox. Wat je plakt, staat daarna in je werkrij.</p>
+    <p><b>2. Voorstel.</b> Claude leest de toelichting en stelt een besluit en een antwoord voor. Naam, debiteurennummer, e-mailadressen en telefoonnummers worden weggehaald voordat de tekst naar Claude gaat. Jij beslist en past aan.</p>
+    <p><b>3. Outlook.</b> Met één knop opent Outlook met onderwerp en tekst. Het adres vul je zelf in en jij verstuurt. Bij toekennen staat ook de correctie voor de administratie klaar.</p>
+    <p><b>4. Leren.</b> Elk afgerond antwoord wordt zonder naam een voorbeeld voor het volgende voorstel (De Kluis bewaart er veertig). <span id="vbN"></span></p>
+    <p class="mut">Reageert een lid op je besluit? Kies bij het afgehandelde bezwaar “Reactie plakken”. Zonder nieuwe informatie stelt De Kluis een korte afsluiting voor.</p>
+   </div></section>
+  </div>
+ </div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+const $=s=>document.querySelector(s),Z=window.Bezwaar;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200);}
+const dag=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});};
+let store=null,info=null,reactie='',weg='';
+const UIT={nee:['Afgewezen','r'],ja:['Toegekend','g'],deels:['Deels toegekend','a'],info:['Informatie gevraagd','b'],over:['Overgeboekt','g'],dicht:['Gesloten','m'],open:['Opnieuw bekijken','a']};
+
+function peil(){const stukken=Z.splits($('#plak').value),n=stukken.map(Z.lees).filter(q=>q.zegt||q.regels.length);
+ $('#voeg').disabled=!n.length;
+ $('#plakT').textContent=!$('#plak').value.trim()?'':!n.length?'Hier staat geen bezwaar in.':n.length===1?(n[0].volledig?`1 bezwaar herkend: ${n[0].volledig}${n[0].regels.length?', '+Z.euro(Z.som(n[0].regels)):''}`:'1 bericht zonder de vaste opbouw: naam en nummer vul je in de Werkmodus in'):`${n.length} bezwaren herkend`;}
+function render(){
+ if(!store||!store.geladen)return;
+ const O=Z.wacht(store,true),K=Z.klaar(store).slice(0,20),vandaag=new Date().toISOString().slice(0,10);
+ $('#openN').textContent=O.length?`${O.length} open`:'';$('#start').hidden=!O.length;
+ $('#open').innerHTML=O.map(d=>`<div class="rg"><div><b>${esc(d.volledig||'Naam nog invullen')}</b>${d.reactie?' <span class="chip a">Reactie</span>':''}${d.later&&d.later>vandaag?' <span class="chip m">Morgen</span>':''}
+   <small>${[d.deb?'debiteur '+esc(d.deb):'',esc(d.cat),(d.regels||[]).length?Z.euro(Z.som(d.regels)):'',d.id?'bezwaar '+esc(d.id):'','geplakt '+dag(d.binnen)].filter(Boolean).join(' · ')}</small></div>
+   <div class="kn"><a class="btn sm" href="werk.html?zaak=bz_${encodeURIComponent(d._id)}">Afhandelen</a><button class="btn sm stil" data-weg="${esc(d._id)}">${weg===d._id?'Zeker weten?':'Verwijderen'}</button></div></div>`).join('')||'<div class="leeg">Er wacht geen bezwaar op jou.</div>';
+ $('#klaar').innerHTML=K.map(d=>{const u=UIT[d.soort]||['Afgerond','m'];return `<div class="rg"><div><b>${esc(d.volledig||'')}</b> <span class="chip ${u[1]}">${u[0]}</span>
+   <small>${[d.deb?'debiteur '+esc(d.deb):'',esc(d.cat),d.id?'bezwaar '+esc(d.id):'',dag(d.afgerond)].filter(Boolean).join(' · ')}</small></div>
+   <div class="kn">${d.deb?`<a class="btn sm stil" href="lid.html?nr=${encodeURIComponent(d.deb)}">Dossier</a>`:''}<button class="btn sm" data-reactie="${esc(d._id)}">Reactie plakken</button></div>
+   ${reactie===d._id?`<textarea id="reaT" aria-label="Reactie van het lid" placeholder="Plak hier de reactie van het lid"></textarea><div class="kn" style="grid-column:1/-1;justify-content:flex-start"><button class="btn pri sm" data-reaok="${esc(d._id)}">Zet in de werkrij</button><button class="btn sm" data-reactie="">Annuleren</button></div>`:''}</div>`;}).join('')||'<div class="leeg">Nog niets afgehandeld.</div>';
+ const rg=Z.regels(store,info);
+ $('#regN').textContent=rg.lijst.length?`${rg.lijst.length}`:'';
+ $('#regels').innerHTML=rg.lijst.map((r,i)=>`<div class="rg"><div>${esc(r.tekst)}<small>${r.voor?'Bij '+esc(String(r.voor).toLowerCase()):'Altijd'}</small></div><div class="kn"><button class="btn sm stil" data-rweg="${i}">Verwijder</button></div></div>`).join('')||'<div class="leeg">Nog geen regels.</div>';
+ const vb=store.get('bezwaar/voorbeelden'),n=(vb&&vb.lijst||[]).length;$('#vbN').textContent=n?`Nu bewaard: ${n}.`:'';
+ if(info&&!info.server){$('#note').hidden=false;$('#note').textContent='De server kent de bezwaren nog niet. Vervang eerst Code.gs in Apps Script en implementeer een nieuwe versie; tot dan kun je plakken en zelf antwoorden, maar leest Claude niet mee.';}
+ else if(info&&!info.claude){$('#note').hidden=false;$('#note').textContent='Claude staat uit: er is geen sleutel ingesteld (Sheet › menu De Kluis › 4). Je kunt bezwaren wel afhandelen met de standaardteksten.';}}
+const zetRegels=(lijst,tekst)=>{const rg=Z.regels(store,info);store.metUndo(tekst,()=>store.set('bezwaar/regels',{lijst,tel:rg.tel||{}},0));render();};
+
+$('#plak').addEventListener('input',peil);
+$('#voeg').addEventListener('click',()=>{const r=Z.voegToe(store,$('#plak').value);
+ if(r.nieuw){$('#plak').value='';peil();}
+ toast((r.nieuw?`${r.nieuw} ${r.nieuw===1?'bezwaar':'bezwaren'} in je werkrij gezet`:'Niets toegevoegd')+(r.dubbel?` · ${r.dubbel} had${r.dubbel===1?'':'den'} je al geplakt`:''));Z.telBij(store);render();});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if('weg' in b.dataset){const id=b.dataset.weg;if(weg!==id){weg=id;render();return;}weg='';const d=store.get(Z.PRE+id);store.metUndo('Bezwaar van '+((d&&d.volledig)||'lid')+' verwijderd',()=>store.set(Z.PRE+id,null,0));Z.telBij(store);render();}
+ else if('reactie' in b.dataset){reactie=b.dataset.reactie;render();const t=$('#reaT');if(t)t.focus();}
+ else if('reaok' in b.dataset){const t=$('#reaT').value.trim();if(t.length<3){toast('Plak eerst de reactie van het lid');return;}const d=store.get(Z.PRE+b.dataset.reaok);if(!d)return;Z.voegReactie(store,d,t);reactie='';Z.telBij(store);render();toast('Reactie in je werkrij gezet');}
+ else if('rweg' in b.dataset){const rg=Z.regels(store,info);zetRegels(rg.lijst.filter((_,i)=>i!==Number(b.dataset.rweg)),'Regel verwijderd');}
+ else if(b.id==='rBij'){const t=$('#rTekst').value.trim();if(t.length<8){toast('Schrijf de regel iets uitgebreider');return;}const rg=Z.regels(store,info);zetRegels(rg.lijst.concat([{tekst:t,voor:$('#rVoor').value}]).slice(-80),'Regel toegevoegd');$('#rTekst').value='';}
+ else if(b.id==='rStd'){if(!info||!info.regels.length){toast('De beginregels staan op de server; die is nog niet bijgewerkt');return;}zetRegels(info.regels,'Terug naar de beginregels');}});
+
+(async function(){
+ const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=Kluis.thuis(rol);return;}
+ try{info=await Z.info();}catch(e){info=null;}
+ store=Kluis.Store(['bezwaar/','hub/bezwaar'],{interval:10000,onStatus:s=>{$('#opslag').textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen':'';},onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+ store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}
+  Z.telBij(store);const a=document.activeElement;if(a&&(a.id==='reaT'||a.id==='rTekst'))return;render();});
+ await store.start();peil();
+})();
+})();
+</script>
+</body>
+</html>
