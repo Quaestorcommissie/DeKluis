@@ -56,6 +56,11 @@ body.admin #openRules,body.admin #exc,body.admin #toMail,body.admin #qBody a{dis
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:480px){.g2{grid-template-columns:minmax(0,1fr)}}
 .f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+/* lid kiezen uit de laatste ouderdomsanalyse (29 dec 2026) */
+.kies{position:relative}.kies .box{border-width:1.5px}.kiesL{position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:4px;background:var(--pnl,#fff);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.16);max-height:320px;overflow:auto}
+.kiesL button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:9px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}.kiesL button:last-child{border-bottom:0}
+.kiesL button:hover,.kiesL button.act{background:var(--pnl2)}.kiesL b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kiesL small{color:var(--mut);font-size:12.5px}.kiesL .leeg{padding:10px 12px;color:var(--mut);font-size:13px}
+@media print{.kies{display:none}}
 .f small{font-size:12px}
 .f .box{display:flex;align-items:center;background:var(--pnl2);border:1px solid var(--line);border-radius:8px;padding:0 12px}
 .f .box:focus-within{border-color:var(--focus)}
@@ -80,6 +85,7 @@ body.admin #openRules,body.admin #exc,body.admin #toMail,body.admin #qBody a{dis
 <div class="top">
  <section class="pn inp" aria-labelledby="iH">
   <h2 id="iH" style="font-size:16px;font-weight:600;margin:0">Invoer</h2>
+  <div class="kies" id="kiesBox"><label class="f">Kies een lid uit het bestand<span class="box"><input id="kiesQ" type="search" placeholder="Zoek op naam of debiteurennummer" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="kiesL"></span><small id="kiesHint">Nummer, naam, rekening en maandrekening worden meteen ingevuld</small></label><div class="kiesL" id="kiesL" role="listbox" hidden></div></div>
   <div class="g2">
    <label class="f">Debiteurennummer<span class="box"><input id="nr" inputmode="numeric" placeholder="260123" autocomplete="off"></span><small id="nrHint">De eerste twee cijfers bepalen de jaarlaag</small></label>
    <label class="f">Naam lid <span style="font-size:12px">(voor schema en afspraken)</span><span class="box"><input id="naam" placeholder="J. de Vries" autocomplete="off"></span></label>
@@ -387,6 +393,21 @@ $('#mr').addEventListener('input',()=>{mrHand=$('#mr').value!=='';});
 $('#nr').addEventListener('input',()=>{if(!$('#mr').value)mrHand=false;});
 document.querySelectorAll('.inp input,.inp select,#exc input').forEach(i=>i.addEventListener('input',render));
 {const u=new URLSearchParams(location.search);if(u.get('nr'))$('#nr').value=u.get('nr');if(u.get('naam'))$('#naam').value=u.get('naam');if(u.get('schuld'))$('#schuld').value=u.get('schuld');}
+/* lid kiezen uit het bestand: vult nummer, naam en rekening; de maandrekening volgt uit het nummer, zoals bij handmatig invullen */
+{const q=$('#kiesQ'),L=$('#kiesL'),EK=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:0});let act=0,res=[];
+ const leden=()=>{const D=store&&store.get('ouderdom/laatste');if(!D||!window.Gedrag)return null;if(!gedragCache||gedragCache.datum!==D.datum)gedragCache={datum:D.datum,map:Gedrag.uitDoc(D)};return [...gedragCache.map.values()];};
+ const dicht=()=>{L.hidden=true;q.setAttribute('aria-expanded','false');};
+ const toon=()=>{const z=q.value.trim().toLowerCase(),A=leden();if(!z){dicht();return;}
+  if(!A){L.innerHTML='<div class="leeg">Er is nog geen ouderdomsanalyse ingeladen. Vul de gegevens hieronder met de hand in.</div>';L.hidden=false;return;}
+  res=A.filter(x=>String(x.naam||'').toLowerCase().includes(z)||x.nr.includes(z)).sort((a,b)=>(b.saldo||0)-(a.saldo||0)).slice(0,8);act=0;
+  L.innerHTML=res.map((x,k)=>`<button type="button" role="option" data-k="${k}" class="${k?'':'act'}"><b>${esc(x.naam)}</b><b>${EK.format(x.saldo||0)}</b><small>debiteur ${esc(x.nr)}</small><small>${x.mr!=null?'maandrekening '+EK.format(x.mr):''}</small></button>`).join('')||'<div class="leeg">Niemand gevonden in het bestand.</div>';
+  L.hidden=false;q.setAttribute('aria-expanded','true');};
+ const kies=x=>{if(!x)return;$('#nr').value=x.nr;$('#naam').value=x.naam||'';$('#schuld').value=String(Math.max(0,Math.round(x.saldo||0)));mrHand=false;$('#mr').value='';$('#start').value='';$('#maand').value='';q.value='';dicht();render();
+  $('#kiesHint').textContent=`Ingevuld: ${x.naam} (${x.nr}), rekening ${EK.format(x.saldo||0)}. Kies nu een startbedrag en maandbedrag.`;const b=document.querySelector('.bar .back');if(ADMIN&&b)b.href='bellen.html?lid='+encodeURIComponent(x.nr);$('#maand').focus();};
+ q.addEventListener('input',e=>{e.stopPropagation();toon();});q.addEventListener('focus',toon);
+ q.addEventListener('keydown',e=>{if(L.hidden||!res.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();act=(act+(e.key==='ArrowDown'?1:res.length-1))%res.length;L.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('act',k===act));}else if(e.key==='Enter'){e.preventDefault();kies(res[act]);}else if(e.key==='Escape')dicht();});
+ L.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)kies(res[Number(b.dataset.k)]);});
+ document.addEventListener('click',e=>{if(!e.target.closest('#kiesBox'))dicht();});}
 $('#clear').addEventListener('click',()=>{mrHand=false;document.querySelectorAll('.inp input,#exc input').forEach(i=>i.type==='checkbox'?i.checked=false:i.value='');$('#grp').value='';render();});
 const schedText=()=>last.sched.map(r=>`${r.f}\t${DF.format(r.d)}\t${Q.format(r.p)}`).join('\n');
 $('#copy').addEventListener('click',async()=>{if(!last.sched)return;try{await navigator.clipboard.writeText(schedText());toast('Schema gekopieerd');}catch(e){toast('Kopiëren lukte niet');}});

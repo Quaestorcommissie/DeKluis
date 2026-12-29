@@ -12,7 +12,10 @@
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script src="bezwaar.js"></script>
+<script src="schil.js" defer></script>
 <style>
+.kop .wrap{max-width:none;min-height:84px;padding-inline:32px}.kop .titel span{font:400 30px/1.1 var(--kap);letter-spacing:0}.kop nav{display:none}main.wrap{max-width:none;padding-inline:32px;width:100%}
+@media (max-width:900px){.kop .wrap,main.wrap{padding-inline:16px}.kop .wrap{min-height:64px}.kop .titel span{font-size:23px}}
 /* Bezwaren: hier plak je de mails van het ledenportaal in. Afhandelen gebeurt één voor één in de Werkmodus. */
 main{padding-block:18px 40px;display:grid;gap:16px}
 .twee{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -29,7 +32,7 @@ main{padding-block:18px 40px;display:grid;gap:16px}
 @media (max-width:960px){.twee{grid-template-columns:minmax(0,1fr)}.nw{grid-template-columns:minmax(0,1fr)}.rg{grid-template-columns:minmax(0,1fr)}.rg .kn{justify-content:flex-start}}
 </style>
 </head>
-<body data-omg="quaestor">
+<body data-omg="quaestor" data-schil="bezwaren">
 <header class="kop"><div class="wrap">
  <img class="zegel" src="zegel-ivoor.svg" alt="" width="42" height="42">
  <div class="titel"><b>De Kluis · Quaestor</b><span>Bezwaren</span></div>
@@ -115,7 +118,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  try{info=await Z.info();}catch(e){info=null;}
  store=Kluis.Store(['bezwaar/','hub/bezwaar'],{interval:10000,onStatus:s=>{$('#opslag').textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen':'';},onFout:e=>toast('Opslaan lukte niet: '+e.message)});
  store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}
-  Z.telBij(store);const a=document.activeElement;if(a&&(a.id==='reaT'||a.id==='rTekst'))return;render();});
+  Z.telBij(store);if(window.Schil){Schil.tel('bzw',Z.wacht(store).length);}const a=document.activeElement;if(a&&(a.id==='reaT'||a.id==='rTekst'))return;render();});
  await store.start();peil();
 })();
 })();

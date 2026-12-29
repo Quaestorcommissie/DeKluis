@@ -59,10 +59,15 @@
 .clock{color:var(--mut);font-size:13.5px}
 #hulp{width:44px;padding:0;border-radius:50%;font-weight:600}
 .main{padding:6px 32px 30px;display:grid;gap:22px}
-.groet{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 24px}
+.groet{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t d" "a d";align-items:center;gap:18px 32px;margin:0 -32px;padding:28px 56px 34px 44px;background:linear-gradient(160deg,#8a1002,#5e0a01 85%);color:#fbf3e2;border-bottom:1px solid rgba(176,138,74,.7);position:relative}
+.groet::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:url(band.svg) repeat-x center/auto 14px;opacity:.9}
+.groet .t{grid-area:t;align-self:end}.groet .gA{grid-area:a;align-self:start}
+#gDeur{grid-area:d}.deur{position:relative;width:clamp(150px,19vw,236px);aspect-ratio:1}.deur svg,.deur img{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.deur img{transform-origin:50% 50%;transition:transform 1.1s cubic-bezier(.7,0,.25,1)}.deur .gr{transition:transform .9s cubic-bezier(.7,0,.25,1)}
+.groet .kap{color:#e2c891}.groet #werkB{min-height:56px;padding:0 38px;font-size:19px;font-weight:600;background:#fbf5ea;border-color:#fbf5ea;color:#7a0e02;border-radius:12px}.groet #werkB:hover{background:#fff}.groet #werkB kbd{border-color:rgba(122,14,2,.4)}
+.groet #verder{background:none;border-color:rgba(251,243,226,.5);color:#fbf3e2;min-height:56px;border-radius:12px}.groet #verder:hover{background:rgba(255,255,255,.1)}
 .groet .t{flex:1 1 420px}
-.groet h1{font:400 32px/1.15 var(--kap);margin:4px 0 6px;letter-spacing:-.01em}
-.groet p{margin:0;color:var(--mut);font-size:15.5px}
+.groet h1{font:400 44px/1.1 var(--kap);margin:6px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+.groet p{margin:0;color:#f6e7c6;font-size:18px}
 .groet .gA{display:flex;gap:8px;flex-wrap:wrap}
 .kap{font:400 11px/1.3 var(--kap);letter-spacing:.2em;text-transform:uppercase;color:var(--mut)}
 .kap.cf{font:500 11.5px/1.3 var(--font);letter-spacing:.16em}
@@ -162,6 +167,7 @@
  .rail{position:static;height:auto;border-right:0;border-bottom:1px solid rgba(176,138,74,.5);padding:10px 12px;gap:10px;overflow:visible}
  .rail .kopR{display:flex;align-items:center}#menuB{display:inline-flex}
  .rail .nvg,.rail .onder{display:none}body.menu .rail .nvg,body.menu .rail .onder{display:grid}
+ .groet{margin:0 -16px;padding:20px 16px 30px;grid-template-columns:minmax(0,1fr);grid-template-areas:"d" "t" "a";justify-items:start;gap:12px}.groet h1{font-size:30px}.groet p{font-size:16px}.deur{width:132px}.groet .gA{width:100%}.groet #werkB{flex:1;justify-content:center}
  .tb{padding:12px 16px}.main{padding:4px 16px 24px}.voet{padding:6px 16px 24px}.clock{display:none}
  #sForm{grid-template-columns:minmax(0,1fr)}#sForm>#sOut,#sForm>#sActs{grid-column:1;grid-row:auto}
 }
@@ -263,7 +269,7 @@
  <div class="note" id="note" hidden><div id="noteT" style="padding:0 32px"></div></div>
  <main class="main">
   <section class="groet in" style="--d:.15" id="groet"><div class="t"><div class="kap cf" id="gDatum"></div><h1 id="gKop">De Kluis</h1><p id="gSub">Laden…</p></div>
-   <div class="gA"><a class="btn" id="verder" hidden></a><a class="btn pri" id="werkB" href="werk.html">Start Werkmodus <kbd>W</kbd></a></div></section>
+   <div class="gA"><a class="btn" id="verder" hidden></a><a class="btn pri" id="werkB" href="werk.html">Begin <kbd>W</kbd></a></div><div id="gDeur"></div></section>
   <section class="kpi in" style="--d:.2" id="kpi" aria-label="Kerncijfers debiteuren"></section>
   <div class="twee">
    <div style="display:grid;gap:22px">
@@ -418,12 +424,12 @@ Object.assign(ICO,{
  leden:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.5A6 6 0 0 1 21 20"/>',
  pen:'<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
  pijlen:'<path d="M12 21V8M12 8l-3 3M12 8l3 3M6 20 9.5 9M18 20 14.5 9M9 3h6"/>',
- lijst:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'});
+ lijst:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',bezwaar:'<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3.5M12 13.6v.1"/>'});
 /* Het menu links. Alle functies van 1.x staan erin; eigen tools blijven: toevoegen, wijzigen met Alt-klik, verwijderen. */
 const VAST=[
  ['Vandaag',[['Overzicht','','./','huis','hier'],['Werkmodus','Eén voor één afhandelen wat op je wacht','werk.html','werk','werk']]],
  ['Debiteuren',[['Leden','Dossier per lid','lid.html','leden',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','oud'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],
-  ['Belronde','Meekijken met de administratie','belronde.html','telefoon','bel'],['Acties geschorsten','Bellen en opvolgen','acties.html','lijst','act'],['Bezwaren','Plakken en afhandelen','bezwaren.html','pen','bzw'],['Rekentool','Afbetalingsregeling','rekentool.html','reken',''],['Schrijftafel','Brieven en mails','#schrijftafel','pen','']]],
+  ['Belronde','Meekijken met de administratie','belronde.html','telefoon','bel'],['Acties geschorsten','Bellen en opvolgen','acties.html','lijst','act'],['Bezwaren','Bezwaren van leden op hun rekening','bezwaren.html','bezwaar','bzw'],['Rekentool','Afbetalingsregeling','rekentool.html','reken',''],['Schrijftafel','Brieven en mails','#schrijftafel','pen','']]],
  ['Administratie',[['Bonnen','Voorgeschoten door bestuur','bonnen.html','munt','bon'],['Pasbetalingen','Tussenrekening','pas.html','kaart','pas'],['Quaestor Collo','Pasbetalingen van de Quaestor Collo, alleen inzage','pas.html#mede','pijlen','mq']]],
  ['Sociëteit',[['Reünistenavond','Bonnen en afrekening','reunistenavond.html','glas','reu'],['Bus Minerva','Reserveringen','https://quaestorcommissie.github.io/Busminerva/','bus','bus'],['Zaalscherm','Snel opzoeken op zaal','zaal.html','zoek','']]]];
 function tools(){const eigen=store?store.list('hub/tool/').sort((a,b)=>(a.volg||0)-(b.volg||0)):[];
@@ -489,6 +495,8 @@ function antwoord(id,ans){const a=store.get('afspraak/'+id);if(!a)return;const n
   toast(dw?`Mail over de deurwaarder klaargezet in de Schrijftafel`:`Sommatie klaargezet in de Schrijftafel`);}
  renderRd();renderToday();}
 
+function kluisdeur(d,n,dicht){const uit=n?Math.round(8*d/n):8;
+ return `<div class="deur${dicht?' dicht':''}" role="img" aria-label="Kluisdeur: ${d} van ${n} ${n===1?'zaak':'zaken'} geregeld"><svg viewBox="-44 10 700 700" aria-hidden="true"><defs><linearGradient id="mes" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f6dfaa"/><stop offset=".45" stop-color="#9b6f2a"/><stop offset=".7" stop-color="#e9c682"/><stop offset="1" stop-color="#8a5f22"/></linearGradient></defs><circle cx="306" cy="360" r="352" fill="#560800"/>${Array.from({length:8},(_,i)=>`<g transform="rotate(${i*45} 306 360)"><rect class="gr" x="288" y="10" width="36" height="72" rx="7" fill="url(#mes)" style="transform:translateY(${i*3%8<uit?0:36}px)"/></g>`).join('')}<circle cx="306" cy="360" r="354" fill="none" stroke="url(#mes)" stroke-width="9"/><circle cx="306" cy="360" r="318" fill="#fbf5ea" stroke="url(#mes)" stroke-width="6"/></svg><img src="zegel-tik.svg" alt="" style="transform:rotate(${n?-Math.round(180*d/n):0}deg)"><img src="zegel-ring.svg" alt="" style="transform:rotate(${n?Math.round(360*d/n):0}deg)"><img src="zegel-fig.svg" alt=""></div>`;}
 /* ---------- jouw werkrij ---------- */
 const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'];
 const WOORD=['Geen','Eén','Twee','Drie','Vier','Vijf','Zes','Zeven','Acht','Negen','Tien','Elf','Twaalf'];
@@ -527,7 +535,7 @@ function renderRij(){
  const tot=items.length,sp=items.filter(i=>i.spoed).length;
  $('#gKop').textContent=laad?'De Kluis':tot?`${woord(tot)} ${tot===1?'zaak':'zaken'} voor jou${sp?`, ${sp===tot?(tot===1?'met spoed':'allemaal met spoed'):woord(sp).toLowerCase()+' met spoed'}`:''}.`:'Er wacht niets op jou.';
  $('#vtdN').hidden=!tot;$('#vtdN').textContent=tot;
- const wn=werkAantal();$('#werkB').classList.toggle('pri',!!wn);$('#werkB').innerHTML=(wn?`Start Werkmodus · ${wn}`:'Werkmodus')+' <kbd>W</kbd>';
+ const wn=werkAantal();$('#werkB').innerHTML=(wn?`Begin · ${wn}`:'Open de Werkmodus')+' <kbd>W</kbd>';if(!laad&&$('#gDeur').dataset.n!==String(tot)){$('#gDeur').dataset.n=tot;$('#gDeur').innerHTML=kluisdeur(tot?0:1,tot||1,!tot);}
  renderGroet();}
 function renderGroet(){const d=new Date();$('#gDatum').textContent=d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  let v=null;try{v=JSON.parse(localStorage.getItem('kluis_verder')||'null');}catch(e){}
@@ -555,7 +563,7 @@ function renderKpi(){
 function renderZij(){
  if(!store||!store.geladen){$('#kKen').innerHTML=$('#kMq').innerHTML='<div class="zk"><p>Laden…</p></div>';return;}
  const hb=store.get('hub/bel'),dezeWeek=hb&&hb.week===weekMa();
- $('#kKen').innerHTML=`<div class="zk"><div class="rg"><h3>Administratie · belronde</h3><a href="belronde.html">Meekijken</a></div>${hb?`<p>${dezeWeek?`<b>${hb.gedaan}</b> van de ${hb.plan} gesprekken deze week`:'Deze week nog niet gebeld'}${hb.reeks?` · reeks van ${hb.reeks} ${hb.reeks===1?'week':'weken'}`:''}</p>
+ $('#kKen').innerHTML=`<div class="zk"><div class="rg"><h3>Administratie · belronde</h3><span><a href="belronde.html">Meekijken</a> · <a href="bellen.html?kijk">Zijn omgeving</a></span></div>${hb?`<p>${dezeWeek?`<b>${hb.gedaan}</b> van de ${hb.plan} gesprekken deze week`:'Deze week nog niet gebeld'}${hb.reeks?` · reeks van ${hb.reeks} ${hb.reeks===1?'week':'weken'}`:''}</p>
   <div class="balk" role="img" aria-label="Voortgang weekdoel"><i style="width:${dezeWeek&&hb.plan?Math.min(100,Math.round(hb.gedaan/hb.plan*100)):0}%"></i></div>
   <div class="cijf"><div><b>${hb.open||0}</b><span>te bellen</span></div><div><b>${hb.wacht||0}</b><span>wacht op jou</span></div><div><b>${hb.door||0}</b><span>doorgezet</span></div><div><b>${hb.gemist||0}</b><span>gemist</span></div></div>`
   :'<p>De administratie heeft de bellijst nog niet geopend. Zodra er gebeld wordt, zie je hier de voortgang.</p>'}</div>`;

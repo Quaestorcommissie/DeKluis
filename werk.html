@@ -16,6 +16,7 @@
 <script src="bonnen-config.js"></script>
 <script src="bonnen-api.js"></script>
 <script src="bezwaar.js"></script>
+<script src="schil.js" defer></script>
 <style>
 /* Werkmodus: één zaak tegelijk, groot in beeld, met sneltoetsen. De Kluis onthoudt waar je was. */
 body{background:var(--ivoor)}
@@ -67,19 +68,24 @@ kbd{font:600 11.5px var(--font);border:1px solid currentColor;border-radius:6px;
 .mailT{white-space:pre-wrap;font:15px/1.5 var(--font);background:#fff;border:1px solid var(--lijn);border-radius:10px;padding:12px 14px;margin:0;max-height:340px;overflow:auto}
 .zoomB{max-width:min(92vw,900px);max-height:90vh;border-radius:12px;background:#fff}
 @media (max-width:900px){.zaak.start{grid-template-columns:minmax(0,1fr);padding:20px 16px;justify-items:center}.deur{order:-1;width:min(190px,50vw)}.stT h1{font-size:28px}.stT .btn.pri{width:100%}.bon2{grid-template-columns:minmax(0,1fr);padding-inline:16px}.bonF{width:100%;height:200px}}
+/* de rode kop is de voortgang: welke zaak, hoe ver, en de kluisdeur die meedraait */
+.kop .wrap{max-width:none;min-height:84px;padding-inline:32px;gap:20px}.kop .titel span{font:400 30px/1.1 var(--kap);letter-spacing:0}
+.kvg{flex:1;max-width:420px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px;color:#ead9b8}.kvg .balk{height:8px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}.kvg .balk i{display:block;height:100%;background:#e2c891;border-radius:99px;transition:width .3s}
+#kopD .deur{width:64px}.kop .lnk{text-decoration:underline;text-underline-offset:3px}
+.wk{width:100%}
+@media (max-width:900px){.kop .wrap{padding-inline:16px;min-height:64px;flex-wrap:wrap;gap:8px 14px}.kop .titel span{font-size:23px}.kvg{order:5;flex-basis:100%;max-width:none}#kopD .deur{width:46px}}
 </style>
 </head>
-<body data-omg="quaestor">
+<body data-omg="quaestor" data-schil="werk">
 <header class="kop"><div class="wrap">
  <img class="zegel" src="zegel-ivoor.svg" alt="" width="42" height="42">
- <div class="titel"><b>De Kluis · Quaestor</b><span>Werkmodus</span></div>
- <nav aria-label="Navigatie"><a href="index.html" id="stop">← Stoppen</a></nav>
- <div class="rechts"><span id="opslag" aria-live="polite"></span><button class="lnk" id="hulp" aria-label="Uitleg">?</button></div>
+ <div class="titel"><b>De Kluis · Quaestor</b><span id="kopT">Werkmodus</span></div>
+ <div class="kvg" id="kvg" hidden><div class="balk" role="img" aria-label="Voortgang"><i id="vgB" style="width:0"></i></div><span id="vgN"></span></div>
+ <div class="rechts"><span id="opslag" aria-live="polite"></span><a class="lnk" href="index.html" id="stop">Stoppen</a><button class="lnk" id="hulp" aria-label="Uitleg">?</button><span id="kopD"></span></div>
 </div></header>
 <div class="band"></div>
 <main class="wk">
  <div class="oefenB" id="oefenB" hidden><b>Oefenen</b><span>Dit zijn verzonnen zaken. Er wordt niets opgeslagen.</span><span style="flex:1"></span><button class="btn sm" id="oefenUit">Oefenen stoppen</button></div>
- <div class="vg" id="vg" hidden><span class="lbl cf" id="vgT"></span><div class="balk" role="img" aria-label="Voortgang"><i id="vgB" style="width:0"></i></div><span class="klein mut" id="vgN"></span></div>
  <div class="melding" id="note" hidden></div>
  <div class="melding" id="tip" hidden role="status"></div>
  <div id="zaak" aria-live="polite"><div class="zaak"><div class="klaar"><p class="mut">Laden…</p></div></div></div>
@@ -141,7 +147,7 @@ function verderTekst(){const r=[];
  if(bon.fout)r.push('De Bonnenbak is niet bereikbaar: '+esc(bon.fout));
  r.push('Nieuwe bezwaren plak je in bij <a href="bezwaren.html">Bezwaren</a>');
  return `<p class="klein mut">${r.join(' · ')}</p>`;}
-function tekenStart(){const el=$('#zaak'),n=Q.length,min=Q.reduce((s,z)=>s+(MIN[z.soort]||2),0);el.dataset.k='';$('#vg').hidden=$('#onder').hidden=true;
+function tekenStart(){const el=$('#zaak'),n=Q.length,min=Q.reduce((s,z)=>s+(MIN[z.soort]||2),0);el.dataset.k='';$('#kvg').hidden=$('#onder').hidden=true;$('#kopT').textContent='Werkmodus';$('#kopD').innerHTML='';if(window.Schil)Schil.tel('werk',n);
  el.innerHTML=`<div class="zaak start"><div class="stT"><span class="lbl cf">${esc(new Date().toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'}))}</span><h1>${klaarN?'Nog '+n:(WRD[n]||n)} ${n===1?'zaak':'zaken'} voor vandaag</h1><p class="mut">Ongeveer ${min} ${min===1?'minuut':'minuten'}. Je handelt ze één voor één af, hier op dit scherm.</p><button class="btn pri" id="begin">${klaarN?'Verder':'Begin'}<kbd>Enter</kbd></button>
   <ol class="stL">${Q.slice(0,12).map(z=>`<li><b>${esc(zaakNaam(z))}</b><small>${SOORT[z.soort]||''}</small></li>`).join('')}</ol>${n>12?`<p class="klein mut">en nog ${n-12} ${n-12===1?'zaak':'zaken'}</p>`:''}${verderTekst()}</div>${deur(klaarN,klaarN+n)}</div>`;}
 function voet(z,toetsen){$('#toetsen').textContent=toetsen;$('#vorige').disabled=$('#volgende').disabled=Q.length<2;
@@ -254,7 +260,7 @@ function toon(){
  const z=Q[pos],el=$('#zaak');reden=null;
  const tot=klaarN+Q.length;
  if(!begonnen&&Q.length){tekenStart();return;}
- $('#vg').hidden=$('#onder').hidden=!Q.length;
+ $('#kvg').hidden=$('#onder').hidden=!Q.length;$('#kopT').textContent='Werkmodus';$('#kopD').innerHTML=!begonnen&&Q.length?'':deur(klaarN,klaarN+Q.length||1,!Q.length);if(window.Schil)Schil.tel('werk',Q.length);
  if(!Q.length){
   el.dataset.k='';
   el.innerHTML=`<div class="zaak start"><div class="stT"><h1>${klaarN?'Alles geregeld':'Er wacht niets op jou'}</h1><p class="mut">${klaarN?`${klaarN} ${klaarN===1?'zaak':'zaken'} gedaan in deze ronde. De Kluis is dicht.`:'De administratie belt, de rest loopt.'}${over?` ${over} ${over===1?'zaak is':'zaken zijn'} bewaard voor later.`:''}${oefen?' Dit was een oefening: er is niets opgeslagen.':''}</p>
@@ -262,7 +268,7 @@ function toon(){
    <div class="rijtje">${oefen?'<button class="btn pri" id="oefenUit2">Naar de echte werkrij</button>':'<a class="btn pri" href="index.html">Terug naar het hoofdscherm</a>'}</div>${oefen?'':verderTekst()}</div>${oefen?'':deur(1,1,true)}</div>`;
   if(!oefen)try{localStorage.removeItem('kluis_werk');localStorage.removeItem('kluis_verder');}catch(e){}
   return;}
- $('#vgT').textContent=`Zaak ${pos+1} van ${Q.length}`;$('#vgB').style.width=(tot?klaarN/tot*100:0)+'%';$('#vgN').textContent=klaarN?`${klaarN} gedaan`:'';
+ $('#kopT').textContent=`Zaak ${pos+1} van ${Q.length}`;$('#vgB').style.width=(tot?klaarN/tot*100:0)+'%';$('#vgN').textContent=klaarN?`${klaarN} gedaan`:'';
  if(MOD[z.soort]){if(el.dataset.k!==z.k){el.dataset.k=z.k;el.innerHTML='<div class="zaak" id="modZ"></div>';MOD[z.soort](el.firstChild,z);}
   voet(z,(z.soort==='bz'?'Ctrl+Enter open in Outlook · ':'')+'Esc stoppen');return;}
  el.dataset.k='';
@@ -353,7 +359,7 @@ document.addEventListener('keydown',e=>{
  store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','betaling/','bel/','hub/meta','hub/bezwaar','bezwaar/'],{interval:10000,onStatus:s=>{$('#opslag').textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen':'';},onFout:e=>toast('Opslaan lukte niet: '+e.message)});
  let eerste=true;
  store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}$('#note').hidden=true;
-  Z.telBij(store);
+  Z.telBij(store);if(window.Schil)Schil.tel('bzw',Z.wacht(store).length);
   if(reden||document.activeElement&&document.activeElement.id==='redR'||inZaak())return;   // niet verversen tijdens het typen van een toelichting
   if(eerste&&store.geladen){eerste=false;const q=bouwRij();let w=(location.search.match(/[?&]zaak=([\w-]+)/)||[])[1]||'';if(!w)try{w=localStorage.getItem('kluis_werk')||'';}catch(e){}const k=q.findIndex(z=>z.k===w);pos=k>0?k:0;}
   /* na 'Ongedaan maken' komt de zaak terug in de rij */
