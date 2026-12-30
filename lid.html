@@ -13,6 +13,7 @@
 <script src="api.js"></script>
 <script src="gedrag.js"></script>
 <script src="bel.js"></script>
+<script src="incasso.js"></script>
 <style>
 /* Lid-dossier: het hele verhaal van één lid op één scherm. Alleen lezen; handelen gebeurt in de schermen waar je naartoe springt. */
 main{padding-block:18px 40px}
@@ -96,13 +97,21 @@ const u=new URLSearchParams(location.search);
 if(u.get('q')){q=u.get('q');filt='alle';}
 if(u.get('nr'))sel=u.get('nr');
 
+/* Lopende commissieregeling (bel/commissie, bijgehouden op de pagina Commissies): zo'n lid telt tot en met de einddatum niet als
+   geschorst (besluit Quaestor, 30 dec 2026). Ontbreekt het document of klopt het niet, dan verandert er niets. */
+function vrijC(nr){try{const d=store&&store.get('bel/commissie'),v=d&&d.nrs&&d.nrs[nr];return v&&typeof v.tot==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.tot)&&v.tot>=today()?{c:String(v.c||'').trim(),tot:v.tot}:null;}catch(e){return null;}}
+const doetC=v=>v.c?'doet '+v.c:'heeft een commissieregeling';
+const gesch=l=>l.saldo>C.grens&&!vrijC(l.nr);
+/* Incasso: alleen wat de export laat zien (incasso.js). Geen oordeel, geen taak. */
+function incRegel(nr){let z=[];try{z=Incasso.zinnen(Incasso.vanLid(store,nr),{euro:E2.format,datum:dkj});}catch(e){console.error(e);}
+ return z.length?`<div id="dInc" class="klein"><span class="lbl">Incasso</span>${z.map(t=>`<p style="margin:2px 0 0">${esc(t)}</p>`).join('')}</div>`:'';}
 function leden(){
  if(!C||!C.ok)return[];
  const metAfs=new Set(C.afs.filter(a=>a&&a.status==='open').map(a=>String(a.nr||'').trim()));
  let L=[...C.leden.values()];
  const z=q.trim().toLowerCase();
  if(z){const delen=z.split(/\s+/);L=L.filter(l=>{const t=(l.naam+' '+l.nr).toLowerCase();return delen.every(d=>t.includes(d));});}
- else if(filt==='gesch')L=L.filter(l=>l.saldo>C.grens);
+ else if(filt==='gesch')L=L.filter(gesch);
  else if(filt==='afs')L=L.filter(l=>metAfs.has(l.nr));
  L.sort((a,b)=>z?(String(a.naam).toLowerCase().startsWith(z)?0:1)-(String(b.naam).toLowerCase().startsWith(z)?0:1)||String(a.naam).localeCompare(String(b.naam),'nl'):b.saldo-a.saldo);
  return L;}
@@ -110,10 +119,10 @@ function lijst(){
  const el=$('#lijst');
  if(!store||!store.geladen){el.innerHTML='<div class="leeg">Laden…</div>';return;}
  if(!C||!C.ok){el.innerHTML='<div class="leeg">Er is nog geen ouderdomsanalyse bewaard. <a href="ouderdom.html">Laad een export uit Exact in</a>; daarna kun je hier elk lid opzoeken.</div>';$('#flt').innerHTML='';return;}
- const n={gesch:[...C.leden.values()].filter(l=>l.saldo>C.grens).length,alle:C.leden.size};
+ const n={gesch:[...C.leden.values()].filter(gesch).length,alle:C.leden.size};
  $('#flt').innerHTML=q.trim()?`<button aria-pressed="true" data-wis>Zoekresultaat · wissen</button>`:[['gesch',`Geschorst ${n.gesch}`],['afs','Met een afspraak'],['alle',`Alle leden ${n.alle}`]].map(([k,t])=>`<button aria-pressed="${filt===k}" data-f="${k}">${t}</button>`).join('');
  const L=leden(),zien=L.slice(0,60);
- el.innerHTML=zien.map(l=>`<button data-nr="${esc(l.nr)}" aria-current="${l.nr===sel}"><b>${esc(l.naam)}</b><span class="s${l.saldo>C.grens?' r':''}">${E0.format(l.saldo)}</span><small>${esc(l.nr)}${l.saldo>C.grens?' · financieel geschorst':''}</small></button>`).join('')||`<div class="leeg">${q.trim()?'Geen lid gevonden met “'+esc(q.trim())+'”.':'Geen leden in deze groep.'}</div>`;
+ el.innerHTML=zien.map(l=>`<button data-nr="${esc(l.nr)}" aria-current="${l.nr===sel}"><b>${esc(l.naam)}</b><span class="s${gesch(l)?' r':''}">${E0.format(l.saldo)}</span><small>${esc(l.nr)}${gesch(l)?' · financieel geschorst':l.saldo>C.grens?' · boven de grens, '+esc(doetC(vrijC(l.nr))):''}</small></button>`).join('')||`<div class="leeg">${q.trim()?'Geen lid gevonden met “'+esc(q.trim())+'”.':'Geen leden in deze groep.'}</div>`;
  $('#lijstT').textContent=L.length>zien.length?`${zien.length} van de ${L.length} getoond. Typ een naam of nummer om verder te zoeken.`:'';}
 function afChips(a){
  const st=a.status==='betaald'?'<span class="chip g">Nagekomen</span>':a.status==='niet'?'<span class="chip r">Niet nagekomen</span>':a.status==='vervallen'?'<span class="chip m">Vervallen</span>':a.controle==='afgekeurd'?'<span class="chip r">Afgekeurd</span>':a.voorstel&&a.controle!=='akkoord'?'<span class="chip a">Voorstel · wacht op jou</span>':a.datum<=today()?'<span class="chip a">Te controleren</span>':'<span class="chip b">Loopt</span>';
@@ -132,9 +141,10 @@ function dossier(){
  const OUD=['0–30 dagen','31–60 dagen','61–90 dagen','ouder dan 90'];
  const afs=i.afs.slice().sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||(a.datum<b.datum?1:-1));
  const bet=Betaling.lijst(store,i.nr,C.peil);
- const adv=i.geschorst?B.sommatie(i,C):null;
+ const vc=vrijC(i.nr),gs=i.geschorst&&!vc,cNote=vc?(i.geschorst?'Boven de grens, '+doetC(vc)+', loopt '+dkj(vc.tot)+' af':doetC(vc)):'';
+ const adv=gs?B.sommatie(i,C):null;
  const rk=`rekentool.html?${new URLSearchParams({nr:i.nr,naam:i.naam,schuld:String(Math.max(0,Math.round(i.saldoNa)))}).toString()}`;
- const nwAf=`afspraken.html?${new URLSearchParams({nieuw:'1',lid:i.naam,nr:i.nr,vn:ac.voornaam||'',open:i.saldoNa>0?String(Math.round(i.saldoNa*100)/100):'',notitie:i.geschorst?`Financieel geschorst · saldo ${E0.format(i.saldoNa)} per ${dk(C.peil)}`:''}).toString()}`;
+ const nwAf=`afspraken.html?${new URLSearchParams({nieuw:'1',lid:i.naam,nr:i.nr,vn:ac.voornaam||'',open:i.saldoNa>0?String(Math.round(i.saldoNa*100)/100):'',notitie:gs?`Financieel geschorst · saldo ${E0.format(i.saldoNa)} per ${dk(C.peil)}`:''}).toString()}`;
  /* tijdlijn: gesprekken en acties uit het logboek, plus het maken van afspraken en tussentijdse afbetalingen */
  const T=[];
  (ac.log||[]).forEach(l=>T.push({d:l.datum||'',ts:l.ts||0,k:B.UITNAAM[l.t]||l.t,t:l.notitie||'',wie:l.door==='administratie'?'administratie':'Quaestor'}));
@@ -143,24 +153,24 @@ function dossier(){
  T.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(b.ts||0)-(a.ts||0));
  el.innerHTML=`<div class="dkop"><div class="rij geenprint"><button class="btn sm terug" data-dicht>← Lijst</button><span class="lbl">Dossier</span><span style="flex:1"></span><button class="btn sm stil" id="druk">Afdrukken</button></div>
    <h2>${esc(B.naamVoluit(i.naam))}</h2>
-   <div class="rij"><span class="klein mut">debiteur ${esc(i.nr)}${ac.voornaam?' · voornaam '+esc(ac.voornaam):''}</span>${i.geschorst?`<span class="chip r">Financieel geschorst sinds ${dkj(i.sinds)}</span>`:'<span class="chip g">Niet geschorst</span>'}${i.geschorst||i.afs.some(a=>Afspraak.vanAdmin(a)&&a.status==='open')?`<span class="chip ${i.stKl}">Belronde: ${esc(i.stNaam)}</span>`:''}${i.consumeert?'<span class="chip a">Consumeert nog</span>':''}${i.incasso?'<span class="chip m">Incasso</span>':''}</div>
-   ${i.geschorst&&i.uitleg?`<p class="klein">${esc(i.uitleg)}</p>`:''}
+   <div class="rij"><span class="klein mut">debiteur ${esc(i.nr)}${ac.voornaam?' · voornaam '+esc(ac.voornaam):''}</span>${gs?`<span class="chip r">Financieel geschorst sinds ${dkj(i.sinds)}</span>`:(vc&&i.geschorst?'':'<span class="chip g">Niet geschorst</span>')+(vc?`<span class="chip m" id="dComm" style="white-space:normal">${esc(cNote)}</span>`:'')}${gs||i.afs.some(a=>Afspraak.vanAdmin(a)&&a.status==='open')?`<span class="chip ${i.stKl}">Belronde: ${esc(i.stNaam)}</span>`:''}${i.consumeert?'<span class="chip a">Consumeert nog</span>':''}${i.incasso?'<span class="chip m">Incasso</span>':''}</div>
+   ${gs&&i.uitleg?`<p class="klein">${esc(i.uitleg)}</p>`:''}
    <div class="rij geenprint"><a class="btn pri" href="${esc(nwAf)}">Afspraak maken</a><a class="btn" href="${esc(rk)}">Regeling berekenen</a><button class="btn" data-brief="sommatie">Sommatie klaarzetten</button><a class="btn" href="belronde.html">Belronde</a></div></div>
   <section id="dSaldo"><span class="lbl">Saldo</span><div class="kern"><div><span class="lbl">Saldo nu</span><b>${E2.format(i.saldoNa)}</b>${i.betaald?`<small class="mut">na ${E2.format(i.betaald)} tussentijds betaald</small>`:''}</div>
-    <div><span class="lbl">Boven de grens</span><b style="${boven>0?'color:var(--fout)':''}">${boven>0?E2.format(boven):'–'}</b><small class="mut">grens ${E0.format(C.grens)}</small></div>
+    <div><span class="lbl">Boven de grens</span><b style="${boven>0&&!vc?'color:var(--fout)':''}">${boven>0?E2.format(boven):'–'}</b><small class="mut">grens ${E0.format(C.grens)}</small></div>
     <div><span class="lbl">Ouder dan negentig dagen</span><b>${E0.format(Math.max(0,i.a[3]||0))}</b><small class="mut">${Math.round(Math.max(0,i.a[3]||0)/tot*100)}% van het saldo</small></div>
     <div><span class="lbl">Oudste open post</span><b>${i.oud?dkj(i.oud):'–'}</b><small class="mut">${i.mr?'maandrekening gem. '+E0.format(i.mr):''}</small></div></div>
    <div class="oud" aria-hidden="true">${i.a.map((v,k)=>`<i class="o${k}" style="width:${Math.max(0,v||0)/tot*100}%"></i>`).join('')}</div>
    <div class="oudl">${i.a.map((v,k)=>`<span><i>${OUD[k]}</i><b>${E0.format(Math.max(0,v||0))}</b></span>`).join('')}</div>
    ${grafiek(i.nr)}
-   <p class="klein mut">Stand van de ouderdomsanalyse van ${dkj(C.peil)}.${i.reg>0?` In Exact staat ${E2.format(i.reg)} onder “Afbetalingsregeling”${i.regOud?', oudste post van '+dkj(i.regOud):''}.`:''}</p></section>
+   <p class="klein mut">Stand van de ouderdomsanalyse van ${dkj(C.peil)}.${i.reg>0?` In Exact staat ${E2.format(i.reg)} onder “Afbetalingsregeling”${i.regOud?', oudste post van '+dkj(i.regOud):''}.`:''}</p>${incRegel(i.nr)}</section>
   <div class="tweek">
   <section id="dGedrag"><span class="lbl">Betaalgedrag</span><div class="gedrag"><span class="gd g-${g.cat}">${g.score}<small>${esc(g.catNaam)}</small></span>
-    <ul class="red">${g.redenen.map(r=>`<li><span class="pt ${r.pt<0?'min':r.pt>0?'plus':'nul'}">${r.pt>0?'+':''}${r.pt||'·'}</span><span>${esc(r.t)}</span></li>`).join('')||'<li><span class="pt nul">·</span><span>Geen bijzonderheden</span></li>'}</ul></div>
+    <ul class="red">${g.redenen.map(r=>vc?Object.assign({},r,{t:String(r.t).replace(/^Nu financieel geschorst/,'Nu boven de grens')}):r).map(r=>`<li><span class="pt ${r.pt<0?'min':r.pt>0?'plus':'nul'}">${r.pt>0?'+':''}${r.pt||'·'}</span><span>${esc(r.t)}</span></li>`).join('')||'<li><span class="pt nul">·</span><span>Geen bijzonderheden</span></li>'}</ul></div>
    <p class="klein mut">Score van 0 tot 100: hoe hoger, hoe beter iemand betaalt.${g.weinigData?' Er zijn nog weinig gegevens over dit lid.':''}</p>
    <p class="klein"><b>Afspraken tot nu toe:</b> ${g.beloftes&&(g.beloftes.wel||g.beloftes.niet)?`${g.beloftes.wel} nagekomen · <span style="${g.beloftes.niet?'color:var(--fout);font-weight:600':''}">${g.beloftes.niet} niet nagekomen</span>`:'nog geen afgeronde afspraken'}.</p></section>
   ${adv?`<section id="dAdvies"><span class="lbl">Sommatie: advies</span><div class="adv${adv.advies==='sommatie'?' som':''}"><b>${esc(adv.kop)}</b><span>${esc(adv.tekst)}</span><ul>${adv.feiten.map(f=>`<li>${esc(f.t)}</li>`).join('')}</ul></div>
-   <p class="klein mut">Gebaseerd op art. 4.2.5 van de Wetten en op wat is vastgelegd. De datum op contant is een schatting; jij beslist.</p></section>`:`<section><span class="lbl">Sommatie</span><p class="klein mut">Dit lid is niet financieel geschorst; een sommatie is niet aan de orde.</p></section>`}
+   <p class="klein mut">Gebaseerd op art. 4.2.5 van de Wetten en op wat is vastgelegd. De datum op contant is een schatting; jij beslist.</p></section>`:`<section><span class="lbl">Sommatie</span><p class="klein mut">${vc&&i.geschorst?'Dit lid heeft een lopende commissieregeling en telt tot en met '+dkj(vc.tot)+' niet als geschorst; een sommatie is niet aan de orde.':'Dit lid is niet financieel geschorst; een sommatie is niet aan de orde.'}</p></section>`}
   </div>
   <section id="dAfs"><span class="lbl">Afspraken</span>${afs.map(a=>`<div class="afr"><b>${esc(a.soort||'Afspraak')} · ${Number(a.bedrag)?E2.format(Number(a.bedrag)):'bedrag niet vastgelegd'}</b><span>${dkj(a.datum)}</span><span class="ch">${afChips(a)}</span>${a.notitie?`<small class="mut" style="grid-column:1/-1">${esc(a.notitie)}</small>`:''}${a.controle==='afgekeurd'&&a.controleNotitie?`<small class="mut" style="grid-column:1/-1">Afgekeurd: ${esc(a.controleNotitie)}</small>`:''}</div>`).join('')||'<span class="klein mut">Geen afspraken.</span>'}
    <div class="geenprint"><a class="btn sm" href="afspraken.html">Naar het afsprakenregister</a></div></section>

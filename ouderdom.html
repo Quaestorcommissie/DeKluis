@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="kluis.css">
 <script src="config.js"></script>
 <script src="api.js"></script>
+<script src="incasso.js"></script>
 <style>
 /* Ouderdomsanalyse: wekelijkse export erin, geschorsten, automatische analyse en trends over de lange termijn eruit */
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -244,11 +245,11 @@ await Kluis.lib('XLSX');
   for(const n of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,blankrows:false});
    for(let i=0;i<Math.min(a.length,15);i++){const h=Array.from(a[i]||[],x=>String(x==null?'':x).trim().toLowerCase());
     const c={rel:h.indexOf('relatie'),naam:h.indexOf('naam'),cls:h.indexOf('classificatie'),bed:h.findIndex(x=>x.startsWith('bedrag')),dat:h.indexOf('datum'),
-     a0:h.indexOf('0-30'),a1:h.indexOf('31-60'),a2:h.indexOf('61-90'),a3:h.indexOf('>90'),om:h.indexOf('omschrijving'),bw:h.indexOf('betalingswijze'),st:h.indexOf('status:transactie'),so:h.indexOf('soort transactie'),ref:h.indexOf('betalingsreferentie')};
+     a0:h.indexOf('0-30'),a1:h.indexOf('31-60'),a2:h.indexOf('61-90'),a3:h.indexOf('>90'),om:h.indexOf('omschrijving'),bw:h.indexOf('betalingswijze'),st:h.indexOf('status:transactie'),so:h.indexOf('soort transactie'),ref:h.indexOf('betalingsreferentie'),fn:h.findIndex(x=>x.startsWith('onze ref'))};
     if(c.rel>=0&&c.naam>=0&&c.cls>=0&&c.bed>=0&&a.length-i>20){found={a,i,c};break;}}
    if(found)break;}
   if(!found){prog('');toast('Dit bestand heeft niet de kolommen Relatie, Naam, Classificatie en Bedrag.');return;}
-  const {a,i,c}=found;rows=[];let maxD=null;const ok=k=>c[k]>=0;
+  const {a,i,c}=found;rows=[];heeftFn=c.fn>=0&&c.st>=0;let maxD=null;const ok=k=>c[k]>=0;
   for(let k=i+1;k<a.length;k++){const r=a[k];if(!r)continue;const rel=String(r[c.rel]==null?'':r[c.rel]).trim();if(!rel)continue;
    const d=ok('dat')&&r[c.dat] instanceof Date?r[c.dat]:null,omr=ok('om')?r[c.om]:'';
    const om=omr instanceof Date?iso(omr):String(omr==null?'':omr).trim();
@@ -256,6 +257,8 @@ await Kluis.lib('XLSX');
    rows.push({nr:rel,naam:String(r[c.naam]==null?'':r[c.naam]).trim(),cls:String(r[c.cls]==null?'':r[c.cls]).trim(),b,
     a:ok('a0')?[num(r[c.a0]),num(r[c.a1]),num(r[c.a2]),num(r[c.a3])]:null,d,om,dag:omr instanceof Date||/^\d{4}-\d{2}-\d{2}/.test(om),
     inc:ok('bw')&&String(r[c.bw]||'').trim().toLowerCase()==='incasso',nt:ok('st')&&String(r[c.st]||'').trim().toLowerCase()==='niet toegewezen',soort:ok('so')?String(r[c.so]||''):'',
+    /* factuurnummer en status, alleen voor het incasso-overzicht (incasso.js) */
+    fn:ok('fn')?String(r[c.fn]==null?'':r[c.fn]).trim():'',stat:ok('st')?String(r[c.st]||'').trim().toLowerCase():'',
     /* posten die in Exact onder een afbetalingsregeling vallen, herken je aan de betalingsreferentie (ook met tikfouten) */
     reg:ok('ref')&&/afbe+talings?r?e?geling|regeling/i.test(String(r[c.ref]||''))});
    if(d&&(!maxD||d>maxD))maxD=d;}
@@ -376,6 +379,16 @@ function snapshot(A,sig){
   jaar:Object.fromEntries([...A.jls.entries()].map(([j,v])=>[j,{n:v.n,som:r2(v.som),gesch:v.gesch,o90:r2(v.o90)}])),
   klassen:Object.fromEntries([...A.kl.entries()].map(([k,v])=>[k,{rel:v.rel,tot:r2(v.tot),o90:r2(v.o90)}])),
   nt:{n:A.nt.length,som:r2(A.nt.reduce((s,r)=>s+r.b,0))},gemaakt:Date.now()};}
+/* Incasso: welke posten van leden met een regeling in de incasso-opdracht zitten en welke opnieuw open staan (incasso.js).
+   Alleen feiten uit de export. Gaat hier iets mis, dan blijft de rest van het inlezen gewoon werken. */
+function bewaarIncasso(A){
+ try{
+  if(!window.Incasso||!rows)return;
+  if(!heeftFn){setTimeout(()=>toast('Het incasso-overzicht is niet bijgewerkt: deze export heeft geen kolom Onze ref. of Status.'),900);return;}
+  const posten=[];let afg=false;
+  for(const r of rows){if(r.stat==='afgeletterd')afg=true;if(r.cls!==A.cls)continue;posten.push({nr:r.nr,fn:r.fn,b:r.b,afg:r.stat==='afgeletterd',gb:r.stat==='geboekt',reg:r.reg});}
+  Incasso.bewaar(store,A.datum,posten,afg);Incasso.telBij(store,new Date().toLocaleDateString('sv-SE').slice(0,7));
+ }catch(e){console.error(e);setTimeout(()=>toast('Het incasso-overzicht kon niet worden bijgewerkt. De analyse zelf is wel bewaard.'),900);}}
 function bewaar(A,snap,bestand){
  if(!store||A.cls!==($('#cls').defaultValue||'1'))return '';
  const oud=store.get('ouderdom/laatste');
@@ -385,10 +398,11 @@ function bewaar(A,snap,bestand){
  const s={},g={};A.L.forEach(p=>{if(Math.abs(p.saldo)>=0.01)s[p.nr]=p.reg?[p.saldo,r2(p.a[3]),r2(p.reg)]:[p.saldo,r2(p.a[3])];if(p.saldo>A.grens)g[p.nr]=p.naam;});
  store.set('ouderdom/historie/'+A.datum,snap,0);
  store.set('ouderdom/lid/'+A.datum,{datum:A.datum,cls:A.cls,grens:A.grens,s,g},0);
+ bewaarIncasso(A);
  return `Automatisch bewaard als momentopname van ${DF.format(A.P)}.`;}
 
 /* ---------- rekenen en tonen ---------- */
-let bron=null,bestand='';
+let bron=null,bestand='',heeftFn=false;
 function reken(){
  const grens=Number($('#grens').value)||0;let B=null;
  if(rows){const P=peil()||new Date();B=basisUitRows($('#cls').value.trim(),P);bron='bestand';}
@@ -414,11 +428,14 @@ function toonGeschorst(A){
  let prevG=null,prevD=null;
  if(ld){prevG=new Map(Object.entries(ld.s).filter(([,v])=>v[0]>grens).map(([nr,v])=>[nr,{nr,naam:(ld.g||{})[nr]||'',saldo:v[0]}]));prevD=pd(ld.datum);}
  else{const v=store&&store.get('ouderdom/vorige');if(v&&v.list&&v.datum<A.P.getTime()){prevG=new Map(v.list.map(x=>[x.nr,x]));prevD=new Date(v.datum);}}
- list=A.gs.map(p=>({nr:p.nr,naam:p.naam,saldo:p.saldo,nieuw:prevG?!prevG.has(p.nr):false}));A.peilBet=(store&&store.get('ouderdom/laatste')||{}).datum===A.datum?A.datum:null;
+ /* leden met een lopende commissieregeling staan niet op de lijst en niet in de Excel (besluit Quaestor, 29 dec 2026) */
+ const COMM=(store&&store.get('bel/commissie')||{}).nrs||{},NU_ISO=new Date().toLocaleDateString('sv-SE'),vrij=nr=>!!(COMM[nr]&&COMM[nr].tot>=NU_ISO);
+ A.commVrij=A.gs.filter(p=>vrij(p.nr));if(prevG)[...prevG.keys()].forEach(nr=>{if(vrij(nr))prevG.delete(nr);});
+ list=A.gs.filter(p=>!vrij(p.nr)).map(p=>({nr:p.nr,naam:p.naam,saldo:p.saldo,nieuw:prevG?!prevG.has(p.nr):false}));A.peilBet=(store&&store.get('ouderdom/laatste')||{}).datum===A.datum?A.datum:null;
  const cur=new Set(list.map(x=>x.nr)),nieuw=prevG?list.filter(x=>x.nieuw):[],weg=prevG?[...prevG.values()].filter(x=>!cur.has(x.nr)):[];
  const per=new Map(A.L.map(p=>[p.nr,p]));
  $('#resSub').textContent=`per ${DF.format(A.P)}`;
- $('#kN').textContent=list.length;$('#kNs').textContent=`van ${hl(A.L.length)} debiteuren in classificatie ${A.cls}`;
+ $('#kN').textContent=list.length;$('#kNs').textContent=`van ${hl(A.L.length)} debiteuren in classificatie ${A.cls}`+(A.commVrij.length?` · ${A.commVrij.length} met commissieregeling niet opgenomen`:'');
  $('#kB').textContent=E0.format(A.gsB);$('#kBs').textContent=`${PC(A.gsB/(A.tot||1))} van ${E0.format(A.tot)}`;
  $('#kIn').textContent=prevG?nieuw.length:'–';$('#kIns').textContent=prevG?`sinds ${DF.format(prevD)}`:'nog geen eerdere peildatum';
  $('#kOut').textContent=prevG?weg.length:'–';$('#kOuts').textContent=prevG?(weg.length?'betaald of regeling getroffen':'niemand eruit'):'laad volgende week de nieuwe export';
@@ -631,7 +648,7 @@ function toonInfo(){if(rows)return;const H=hist();if(!H.length)return;const l=H[
  $('#leegHist').hidden=false;$('#histInfo').innerHTML=`<b>${H.length} ${H.length===1?'peildatum':'peildatums'} bewaard</b>, de laatste van ${DF.format(pd(l.datum))}: ${l.gesch.n} geschorst (${E0.format(l.gesch.bedrag)}), ${E0.format(l.leden.tot)} openstaand bij de leden. Sleep de nieuwe export hierboven in voor de volledige analyse en de trends.`;}
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=Kluis.thuis(rol);return;}
  Kluis.libLater('XLSX');
- store=Kluis.Store(['ouderdom/','afspraak/','actie/','betaling/']);store.on(p=>{if(!A||(bron==='opgeslagen'&&store.get('ouderdom/laatste')&&store.get('ouderdom/laatste').datum!==A.datum))reken();else if(rows&&!A)reken();else if(A&&p.some&&p.some(x=>/^(betaling|afspraak|actie)\//.test(x))){if(lidOpen)toonLid(lidOpen);tabel();}});await store.start();if(!A)reken();if(!A)toonInfo();})();
+ store=Kluis.Store(['ouderdom/','afspraak/','actie/','betaling/','bel/commissie','bel/incasso/','incasso/','hub/incasso']);store.on(p=>{if(!A||(bron==='opgeslagen'&&store.get('ouderdom/laatste')&&store.get('ouderdom/laatste').datum!==A.datum))reken();else if(rows&&!A)reken();else if(A&&p.some&&p.some(x=>x==='bel/commissie')){/* commissies gewijzigd: lijst en Excel direct bijwerken, niet pas na herladen */toonGeschorst(A);if(lidOpen)toonLid(lidOpen);}else if(A&&p.some&&p.some(x=>/^(betaling|afspraak|actie)\//.test(x))){if(lidOpen)toonLid(lidOpen);tabel();}});await store.start();if(!A)reken();if(!A)toonInfo();})();
 }
 </script>
 </body>

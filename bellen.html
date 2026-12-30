@@ -13,6 +13,7 @@
 <script src="api.js"></script>
 <script src="gedrag.js"></script>
 <script src="bel.js"></script>
+<script src="incasso.js"></script>
 <script src="rondleiding.js"></script>
 <style>
 /* Administratie · bellen en debiteuren. Links de taken (eerst wat aan een datum vastzit, dan de week op voorrang),
@@ -164,6 +165,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const B=window.Bel,E0=B.E0,E2=B.E2,dk=B.dk;
 const DL=new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long'}),DW=new Intl.DateTimeFormat('nl-NL',{weekday:'short',day:'numeric',month:'short'});
 const today=()=>B.iso(new Date());
+/* Incasso: alleen wat de export laat zien (incasso.js). Geen oordeel, geen taak, geen invloed op de bellijst. */
+function incRegel(nr){let z=[];try{z=Incasso.zinnen(Incasso.vanLid(store,nr),{euro:E2.format,datum:s=>dk(s)+' '+B.pd(s).getFullYear()});}catch(e){console.error(e);}
+ return z.length?`<section id="dosInc" class="klein"><span class="lbl">Incasso</span>${z.map(t=>`<p style="margin:0">${esc(t)}</p>`).join('')}</section>`:'';}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200);}
 const TABS=[['start','Overzicht'],['werk','Werkmodus'],['vandaag','Te doen'],['gepland','Gepland'],['leden','Alle debiteuren'],['afspraken','Mijn afspraken']];
@@ -314,7 +318,7 @@ function dossier(){
     <ul class="red">${g.redenen.map(r=>`<li><span class="pt ${r.pt<0?'min':r.pt>0?'plus':'nul'}">${r.pt>0?'+':''}${r.pt||'·'}</span><span>${esc(r.t)}</span></li>`).join('')||'<li><span class="pt nul">·</span><span>Geen bijzonderheden</span></li>'}</ul></div>
    <p class="klein mut">Score van 0 tot 100: hoe hoger, hoe beter iemand betaalt.${g.weinigData?' Er zijn nog weinig gegevens over dit lid.':''}${i.mr?` Gemiddelde maandrekening ${E0.format(i.mr)}.`:''}</p>
    <p class="klein"><b>Afspraken tot nu toe:</b> ${g.beloftes&&(g.beloftes.wel||g.beloftes.niet)?`${g.beloftes.wel} nagekomen · <span style="${g.beloftes.niet?'color:var(--fout);font-weight:600':''}">${g.beloftes.niet} niet nagekomen</span>`:'nog geen afgeronde afspraken'}. Dit blijft bewaard.</p></section>
-  <section id="dosAfs"><span class="lbl">Afspraken</span>${afs.map(a=>`<div class="afr"><b>${esc(a.soort||'Afspraak')} · ${Number(a.bedrag)?E2.format(Number(a.bedrag)):'bedrag niet vastgelegd'}</b><span class="nw">${dk(a.datum)}</span><span class="ch">${afChips(a)}</span>${a.controle==='afgekeurd'&&a.controleNotitie?`<small class="mut" style="grid-column:1/-1">Quaestor: ${esc(a.controleNotitie)}</small>`:''}${a.notitie?`<small class="mut" style="grid-column:1/-1">${esc(a.notitie)}</small>`:''}</div>`).join('')||'<span class="klein mut">Geen afspraken.</span>'}
+  ${incRegel(i.nr)}<section id="dosAfs"><span class="lbl">Afspraken</span>${afs.map(a=>`<div class="afr"><b>${esc(a.soort||'Afspraak')} · ${Number(a.bedrag)?E2.format(Number(a.bedrag)):'bedrag niet vastgelegd'}</b><span class="nw">${dk(a.datum)}</span><span class="ch">${afChips(a)}</span>${a.controle==='afgekeurd'&&a.controleNotitie?`<small class="mut" style="grid-column:1/-1">Quaestor: ${esc(a.controleNotitie)}</small>`:''}${a.notitie?`<small class="mut" style="grid-column:1/-1">${esc(a.notitie)}</small>`:''}</div>`).join('')||'<span class="klein mut">Geen afspraken.</span>'}
    <div class="tip">Wat mag je afspreken? Een <b>betaalbelofte</b> (één bedrag op één datum) leg je hieronder vast. Voor een <b>afbetalingsregeling</b> laat de rekentool zien wat binnen de spelregels valt. Elke afspraak geldt direct; de Quaestor ziet hem in zijn overzicht.</div>
    ${['nabel','controle2','wachtbetaling'].includes(i.st)?'<p class="klein mut">Er is een afspraak niet nagekomen. Een nieuwe regeling kan nu niet; zie hieronder wat je doet.</p>':`<div><a class="btn" href="${i.nr==='oefen'?'#':rk}"${i.nr==='oefen'?' id="gNaarRk"':''}>Regeling doorrekenen in de rekentool</a></div>`}
    <div id="regBox" style="display:grid;gap:8px">${i.regeling?`<div class="afr"><b>Lopende regeling${Number(i.regeling.maand)?' · '+E0.format(Number(i.regeling.maand))+' per maand':''}</b><span class="nw">vastgelegd ${dk(i.regeling.datum)}</span><span class="ch"><span class="chip g">Van de bellijst zolang het saldo daalt</span></span>${i.regeling.notitie?`<small class="mut" style="grid-column:1/-1">${esc(i.regeling.notitie)}</small>`:''}</div><div><button class="btn sm" id="regStop">Regeling is gestopt</button></div>`

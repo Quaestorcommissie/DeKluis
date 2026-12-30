@@ -229,7 +229,9 @@
     if (!c.ok) return { ok: false, inst, items: [], opDatum: [], berichten: [], week: [], vandaag: [], later: [], gepland: [], telling: {}, gedaan: 0, gedaanWeek: 0, doel: inst.perWeek, achter: 0, pauze: false, reeks: 0, weken: [], c };
     const metAfspraak = new Set(c.afs.filter(a => a && window.Afspraak.vanAdmin(a) && a.status === 'open').map(a => String(a.nr || '').trim()));
     const items = [];
-    c.leden.forEach(l => { if (!(l.saldo > c.grens) && !metAfspraak.has(l.nr)) return; const i = lid(c, l.nr); if (i.geschorst || metAfspraak.has(l.nr)) items.push(i); });
+    /* Leden met een lopende commissieregeling staan niet op de bellijst (besluit Quaestor, 29 dec 2026). Een lopende afspraak van de administratie blijft wel zichtbaar. */
+    const comm = (store && store.get('bel/commissie') || {}).nrs || {}, vandaagIso = new Date().toLocaleDateString('sv-SE');
+    c.leden.forEach(l => { if (!(l.saldo > c.grens) && !metAfspraak.has(l.nr)) return; if (comm[l.nr] && comm[l.nr].tot >= vandaagIso && !metAfspraak.has(l.nr)) return; const i = lid(c, l.nr); if (i.geschorst || metAfspraak.has(l.nr)) items.push(i); });
     const RANG = { terug: 0, nabel: 1, controle2: 2, controle: 2 };
     const rang = i => RANG[i.st] != null ? RANG[i.st] : (i.taak && i.taak.vanQ ? 2.5 : 3);
     const volg = (x, y) => (rang(x) - rang(y)) || (y.score - x.score) || (y.saldoNa - x.saldoNa);

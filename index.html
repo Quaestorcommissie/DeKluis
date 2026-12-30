@@ -428,7 +428,7 @@ Object.assign(ICO,{
 /* Het menu links. Alle functies van 1.x staan erin; eigen tools blijven: toevoegen, wijzigen met Alt-klik, verwijderen. */
 const VAST=[
  ['Vandaag',[['Overzicht','','./','huis','hier'],['Werkmodus','Eén voor één afhandelen wat op je wacht','werk.html','werk','werk']]],
- ['Debiteuren',[['Leden','Dossier per lid','lid.html','leden',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','oud'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],
+ ['Debiteuren',[['Leden','Dossier per lid','lid.html','leden',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','oud'],['Commissies','Regelingen van commissieleden','commissies.html','lijst','com'],['Incasso terug','Incassoposten die opnieuw open staan','incasso.html','pijlen','inc'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],
   ['Belronde','Meekijken met de administratie','belronde.html','telefoon','bel'],['Acties geschorsten','Bellen en opvolgen','acties.html','lijst','act'],['Bezwaren','Bezwaren van leden op hun rekening','bezwaren.html','bezwaar','bzw'],['Rekentool','Afbetalingsregeling','rekentool.html','reken',''],['Schrijftafel','Brieven en mails','#schrijftafel','pen','']]],
  ['Administratie',[['Bonnen','Voorgeschoten door bestuur','bonnen.html','munt','bon'],['Pasbetalingen','Tussenrekening','pas.html','kaart','pas'],['Quaestor Collo','Pasbetalingen van de Quaestor Collo, alleen inzage','pas.html#mede','pijlen','mq']]],
  ['Sociëteit',[['Reünistenavond','Bonnen en afrekening','reunistenavond.html','glas','reu'],['Bus Minerva','Reserveringen','https://quaestorcommissie.github.io/Busminerva/','bus','bus'],['Zaalscherm','Snel opzoeken op zaal','zaal.html','zoek','']]]];
@@ -444,13 +444,14 @@ function tel(k){
  if(k==='mq'){if(!bonTel||!bonTel.medeOpen)return null;return [bonTel.medeOpen,'b'];}
  if(k==='bon'){if(!bonTel)return null;return bonTel.open?[bonTel.open,new Date().getDay()===4?'':'m']:null;}
  if(k==='act'){const a=store&&store.get('hub/acties');return a&&a.todo?[a.todo,'m']:null;}
+ if(k==='inc'){const h=store&&store.get('hub/incasso');return h&&h.open&&h.maand===today().slice(0,7)?[h.open,'m']:null;}
  if(k==='bzw'){const h=store&&store.get('hub/bezwaar');return h&&h.open?[h.open,'']:null;}
  if(k==='oud'){const h=oudHist();if(!h.length)return null;return [h[h.length-1].gesch.n,'m'];}
  if(k==='bel'){const hb=(store&&store.get('hub/bel'))||{},n=afspraken().filter(afKeur).length+(hb.door||0),nw=afspraken().filter(afNieuw).length;
   if(n)return [n,''];if(nw)return [nw+' nieuw','g'];return hb.week===weekMa()?[`${hb.gedaan}/${hb.plan}`,'g']:null;}
  if(k==='afs'){const n=afspraken().filter(isDue).length;return n?[n,'']:null;}
  return null;}
-const telTitel={bzw:'open bezwaren',werk:'wachten op jou',bus:'open aanvragen',reu:'nog open',pas:'geregistreerd',mq:'pasbetalingen van de Quaestor Collo',bon:'bonnen',act:'te doen',oud:'financieel geschorst',bel:'belronde',afs:'te controleren'};
+const telTitel={inc:'nog niet bekeken deze maand',bzw:'open bezwaren',werk:'wachten op jou',bus:'open aanvragen',reu:'nog open',pas:'geregistreerd',mq:'pasbetalingen van de Quaestor Collo',bon:'bonnen',act:'te doen',oud:'financieel geschorst',bel:'belronde',afs:'te controleren'};
 function navRegel(t){const ext=/^https:/.test(t.url),u=ext?safe(t.url):t.url,b=tel(t.k);
  return `<a href="${esc(u)}"${ext?' target="_blank" rel="noopener"':''}${t.id?` data-tool="${esc(t.id)}" title="${esc((t.sub?t.sub+' · ':'')+'Alt-klik om te wijzigen')}"`:t.sub?` title="${esc(t.sub)}"`:''}${t.k==='hier'?' aria-current="page"':''}${t.k?` data-nav="${t.k}"`:''}>${svgIco(t.ico)}<span class="n">${esc(t.naam)}</span>${b?`<span class="tel ${b[1]}" title="${esc(telTitel[t.k]||'')}">${esc(b[0])}</span>`:''}</a>`;}
 function renderTools(){const eigen=tools().filter(t=>t.id);

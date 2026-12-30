@@ -24,7 +24,7 @@ Object.assign(ICO,{
  lijst:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',bezwaar:'<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8v3.5M12 13.6v.1"/>'});
 const VAST=[
  ['Vandaag',[['Overzicht','','./','huis','hier'],['Werkmodus','Eén voor één afhandelen wat op je wacht','werk.html','werk','werk']]],
- ['Debiteuren',[['Leden','Dossier per lid','lid.html','leden',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','oud'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],
+ ['Debiteuren',[['Leden','Dossier per lid','lid.html','leden',''],['Ouderdomsanalyse','Financieel geschorsten','ouderdom.html','grafiek','oud'],['Commissies','Regelingen van commissieleden','commissies.html','lijst','com'],['Incasso terug','Incassoposten die opnieuw open staan','incasso.html','pijlen','inc'],['Afspraken','Beloften en regelingen','afspraken.html','agenda','afs'],
   ['Belronde','Meekijken met de administratie','belronde.html','telefoon','bel'],['Acties geschorsten','Bellen en opvolgen','acties.html','lijst','act'],['Bezwaren','Bezwaren van leden op hun rekening','bezwaren.html','bezwaar','bzw'],['Rekentool','Afbetalingsregeling','rekentool.html','reken',''],['Schrijftafel','Brieven en mails','#schrijftafel','pen','']]],
  ['Administratie',[['Bonnen','Voorgeschoten door bestuur','bonnen.html','munt','bon'],['Pasbetalingen','Tussenrekening','pas.html','kaart','pas'],['Quaestor Collo','Pasbetalingen van de Quaestor Collo, alleen inzage','pas.html#mede','pijlen','mq']]],
  ['Sociëteit',[['Reünistenavond','Bonnen en afrekening','reunistenavond.html','glas','reu'],['Bus Minerva','Reserveringen','https://quaestorcommissie.github.io/Busminerva/','bus','bus'],['Zaalscherm','Snel opzoeken op zaal','zaal.html','zoek','']]]];
@@ -40,6 +40,7 @@ const st=document.createElement('style');st.textContent=`
 .nvg a{display:flex;align-items:center;gap:11px;min-height:40px;padding:0 12px;border-radius:10px;color:#3d2a26;text-decoration:none;font-size:14.5px}
 .nvg a:hover{background:rgba(138,16,2,.06);color:var(--rood)}.nvg a[aria-current]{background:rgba(138,16,2,.09);color:var(--rood);font-weight:600}
 .nvg svg{width:18px;height:18px;flex:none}.nvg .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nvg .tel.m{background:rgba(42,26,23,.08);color:#4d3f3a}
 .nvg .tel{font-size:12px;line-height:1.5;padding:1px 9px;border-radius:999px;background:var(--rood);color:#fff7ea;font-weight:500}
 body[data-schil] .kop .zegel,body[data-schil] .kop .titel>b{display:none}
 @media (max-width:900px){.schil{grid-template-columns:minmax(0,1fr)}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid rgba(176,138,74,.5);padding:10px 12px;gap:10px;overflow:visible}
@@ -56,5 +57,5 @@ const schil=document.createElement('div'),vlak=document.createElement('div');sch
 schil.append(rail,vlak);document.body.prepend(schil);
 rail.querySelector('#menuB').addEventListener('click',e=>{const o=document.body.classList.toggle('menu');e.currentTarget.setAttribute('aria-expanded',o);});
 /* een getal achter een menuregel, bijvoorbeeld het aantal open bezwaren */
-window.Schil={tel(k,n){const e=rail.querySelector(`[data-tel="${k}"]`);if(e){e.hidden=!n;e.textContent=n||'';}}};
+window.Schil={tel(k,n,kl){const e=rail.querySelector(`[data-tel="${k}"]`);if(e){e.hidden=!n;e.textContent=n||'';if(kl)e.classList.add(kl);}}};
 })();

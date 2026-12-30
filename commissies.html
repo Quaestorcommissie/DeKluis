@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commissies · De Kluis</title>
+<meta name="theme-color" content="#8a1002">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kluis2.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="commissie.js"></script>
+<script src="schil.js" defer></script>
+<style>
+/* Commissies, "Het Jaar" (30 dec 2026): één tijdlijn over het commissiejaar, daaronder wat deze maand speelt, en een dossier per commissie.
+   Vorm draagt de betekenis: dicht = vaststaand, open rondje = gepland meldmoment, stippels en cursief = prognose. Kleur ondersteunt alleen. */
+:root{--lk:268px;--rk:158px;--messing-zacht:rgba(176,138,74,.16);--grijs:#8d817a}
+h4,h5,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}button{cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.kop .wrap{flex-wrap:wrap}
+.kop .titel{margin-right:auto}
+.zoek{position:relative;flex:0 1 290px}
+.zoek input{width:100%;min-height:42px;border-radius:21px;border:1px solid rgba(226,200,145,.5);background:rgba(0,0,0,.18);color:#fff7e8;padding:8px 16px;font-size:15px}
+.zoek input::placeholder{color:#e0c9a4}.zoek input:focus-visible{outline-color:#f6e7c6}
+.zoek ul{position:absolute;z-index:30;top:48px;right:0;left:0;min-width:270px;background:var(--papier);color:var(--inkt);border:1px solid var(--lijn2);border-radius:10px;box-shadow:0 18px 40px -18px rgba(40,15,8,.6);max-height:340px;overflow:auto}
+.zoek li button{display:grid;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--lijn);padding:9px 14px;line-height:1.3}
+.zoek li button:hover,.zoek li button:focus-visible{background:var(--messing-zacht)}
+.zoek li small{color:var(--mut);font-size:13px}.zoek li.leeg{padding:12px 14px;color:var(--mut);font-size:14px}
+.kop .rechts{margin-left:0}
+.btn.licht{background:#fbf3e2;border-color:#fbf3e2;color:var(--rood-diep)}.btn.licht:hover{background:#fff;border-color:#fff}
+.lnk2{background:none;border:0;padding:6px 2px;color:var(--rood);text-decoration:underline;text-underline-offset:3px;font-size:14.5px}.lnk2:hover{color:var(--rood-diep)}
+main{padding-bottom:70px}
+main>.melding{margin-top:18px}
+
+/* opening */
+.intro{padding:34px 0 20px;display:grid;grid-template-columns:1fr auto;gap:10px 30px;align-items:end}
+.intro h1{font:400 clamp(30px,3.6vw,44px)/1.08 var(--kap)}
+.intro p{max-width:62ch;margin-top:10px;font-size:17px;color:#43302b}.intro p b{font-weight:600;color:var(--inkt)}
+.intro .peil{font-size:14px;color:var(--mut);text-align:right;max-width:32ch}
+.intro .dubbel{display:block;font-size:14px;color:var(--mut);margin-top:6px}
+
+/* tijdlijn */
+.jaar{background:var(--papier);border:1px solid var(--lijn);border-top:3px double var(--messing);border-bottom:1px solid var(--lijn2);position:relative}
+.jaar-kop{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:14px 20px 12px;border-bottom:1px solid var(--lijn)}
+.jaar-kop h2{font:400 21px/1.2 var(--kap);margin-right:auto}
+.legenda{order:3;flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);align-items:center}
+.legenda span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.venster{display:inline-flex;gap:4px}
+.venster button{width:38px;height:38px;border-radius:50%;border:1px solid var(--lijn2);background:none;font-size:17px;line-height:1}
+.venster button.breed{width:auto;border-radius:19px;padding:0 14px;font-size:14px}.venster button:hover{background:var(--messing-zacht)}
+.t{display:inline-block;flex:none;position:relative}
+.t-ct{width:22px;height:10px;background:var(--rood)}
+.t-rg{width:22px;height:10px;border:1.5px solid var(--rood);background:repeating-linear-gradient(135deg,transparent 0 3px,rgba(138,16,2,.5) 3px 4.5px)}
+.t-cm{width:10px;height:10px;border-radius:50%;border:1.8px solid var(--inkt);background:var(--papier)}
+.t-gw{width:6px;height:6px;border-radius:50%;background:var(--inkt);margin:0 2px}
+.t-pr{width:10px;height:10px;border:1.8px dashed var(--inkt);transform:rotate(45deg);margin:0 2px}
+.t-ko{width:11px;height:11px;background:var(--messing);transform:rotate(45deg);margin:0 2px;box-shadow:0 0 0 2px var(--papier),0 0 0 3px var(--messing)}
+.t-ui{width:0;height:0;border-left:11px solid var(--blauw);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.t-dl{width:10px;height:10px;background:var(--inkt)}
+.mndrij{display:grid;grid-template-columns:var(--lk) 1fr var(--rk);border-bottom:1px solid var(--lijn2);font-size:13px;color:var(--mut)}
+.mndrij>span{padding:8px 20px;align-self:end}.mndrij>span:last-child{text-align:right}
+.mnds{position:relative;height:50px;overflow:hidden}
+.mnds i{position:absolute;bottom:7px;font:400 14px/1 var(--kap);font-style:normal;color:#4a3833;padding-left:5px;white-space:nowrap}
+.mnds b{position:absolute;top:8px;font:500 12.5px/1 var(--font);letter-spacing:.06em;color:var(--messing-tekst);padding-left:5px}
+.mnds .vlag{position:absolute;top:6px;transform:translateX(-50%);background:var(--inkt);color:#fbf3e2;font-size:12px;font-weight:500;line-height:1;padding:5px 8px;border-radius:2px;white-space:nowrap;z-index:3}
+.mnds .vlag::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:24px;background:var(--inkt);transform:translateX(-50%)}
+.baan{display:grid;grid-template-columns:var(--lk) 1fr var(--rk);border-bottom:1px solid var(--lijn);cursor:pointer;position:relative;transition:background .15s}
+.baan:hover{background:#fdf5e6}.baan.open{background:#fbefd9}
+.baan.open::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rood)}
+.bn-k{display:grid;gap:1px;align-content:center;text-align:left;background:none;border:0;padding:12px 12px 12px 20px;line-height:1.3}
+.bn-naam{font:400 20px/1.2 var(--kap);color:var(--inkt);overflow-wrap:anywhere}
+.bn-meta{font-size:13.5px;color:var(--mut)}
+.bn-sig{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;margin-top:3px}
+.bn-sig span{display:inline-flex;align-items:center;gap:6px}
+.bn-sig .aan{color:var(--rood);font-weight:500}.bn-sig .uz{color:var(--blauw)}
+.stip{width:8px;height:8px;border-radius:50%;background:var(--rood);flex:none}
+.bn-geld{display:grid;align-content:center;justify-items:end;padding:10px 20px 10px 8px;line-height:1.25;text-align:right}
+.bn-geld b{font-weight:600;font-size:18px;white-space:nowrap}.bn-geld span{font-size:12.5px;color:var(--mut)}
+.prog{font-style:italic;border-bottom:1.5px dashed var(--inkt);padding-bottom:1px;white-space:nowrap}
+.bn-geld .prog{font-size:13px;color:var(--inkt);margin-top:5px}
+.spoor{position:relative;height:84px;overflow:hidden}.spoor>*{position:absolute}
+.ml{top:0;bottom:0;width:1px;background:var(--lijn)}.ml.jr{background:var(--lijn2)}
+.vier{top:0;bottom:0;background:var(--messing-zacht)}
+.nu{top:0;bottom:0;width:2px;background:var(--inkt);transform:translateX(-1px);z-index:2}
+.ct{top:35px;height:14px;background:var(--rood)}
+.ct.vaag{background:linear-gradient(90deg,rgba(138,16,2,0),var(--rood) 46px)}
+.rg{top:35px;height:14px;border:1.5px solid var(--rood);border-left:0;background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(138,16,2,.42) 4px 5.5px)}
+.stop{top:29px;width:3px;height:26px;background:var(--rood);transform:translateX(-3px)}
+.ko{top:13px;width:11px;height:11px;background:var(--messing);transform:translateX(-50%) rotate(45deg);box-shadow:0 0 0 2px var(--papier),0 0 0 3px var(--messing);z-index:1}
+.cm{top:36.5px;width:11px;height:11px;border-radius:50%;border:1.8px solid var(--inkt);background:var(--papier);transform:translateX(-50%);z-index:1;box-shadow:0 0 0 1.5px rgba(255,250,241,.9)}
+.cm.wk{top:37.5px;width:9px;height:9px}
+.cm.gw{background:var(--inkt);border:0;top:39.5px;width:5px;height:5px}
+.pr{top:36px;width:11px;height:11px;border:1.8px dashed var(--inkt);background:var(--papier);transform:translateX(5px) rotate(45deg);z-index:1}
+.dt{z-index:3;background:rgba(255,250,241,.82);top:57px;padding:1px 3px 1px 0;font-size:11.5px;line-height:1;color:var(--mut);transform:translateX(-100%);white-space:nowrap}
+.uzl{top:27px;height:2px;background:var(--blauw)}
+.uzv{top:16px;width:0;height:0;border-left:10px solid var(--blauw);border-top:5.5px solid transparent;border-bottom:5.5px solid transparent;z-index:1}
+.uzs{top:16px;width:2px;height:19px;background:var(--blauw);transform:translateX(-2px);z-index:1}
+.baan.arch .ct{background:var(--grijs)}.baan.arch .ct.vaag{background:linear-gradient(90deg,rgba(141,129,122,0),var(--grijs) 46px)}
+.baan.arch .rg{border-color:var(--grijs);background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(120,105,98,.4) 4px 5.5px)}
+.baan.arch .stop{background:var(--grijs)}.baan.arch .bn-naam{color:var(--mut)}
+.buiten{top:33px;font-size:12.5px;color:var(--mut);white-space:nowrap;padding:0 10px}
+.baan.concept{cursor:default;background:#fbf2df}
+.baan.concept .ct{background:var(--messing)}.baan.concept .ct.vaag{background:linear-gradient(90deg,rgba(176,138,74,0),var(--messing) 46px)}
+.baan.concept .rg{border-color:var(--messing);background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(176,138,74,.6) 4px 5.5px)}.baan.concept .stop{background:var(--messing)}
+.cform{display:grid;grid-template-columns:2fr repeat(3,1.2fr) .8fr .8fr;gap:12px 14px;padding:18px 20px 20px;border-bottom:1px solid var(--lijn2);background:#fbf2df;align-items:start}
+.cform .acties{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cform .hulp{grid-column:1/-1;font-size:13.5px;color:var(--mut);max-width:80ch}
+.veld small.fout{font-weight:500}.veld input[aria-invalid=true],.veld textarea[aria-invalid=true]{border-color:var(--rood);box-shadow:0 0 0 2px rgba(138,16,2,.12)}
+.let,.cform .hulp.let{color:var(--waarsch);font-size:14px;font-weight:500}.let:empty{display:none}
+.jaar-voet{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center;padding:12px 20px;font-size:14px;color:var(--mut)}.jaar-voet .sp{margin-left:auto}
+
+/* deze maand */
+.sectie{padding:44px 0 0}
+.sectie>h2{font:400 28px/1.15 var(--kap)}.sectie>p{color:var(--mut);max-width:70ch;margin-top:6px}
+.groep{display:grid;grid-template-columns:var(--lk) 1fr;border-top:1px solid var(--lijn2);margin-top:22px;padding-top:16px}
+.groep+.groep{margin-top:26px}
+.groep h3{font:400 20px/1.2 var(--kap);padding-right:16px}
+.groep h3 button{background:none;border:0;padding:0;font:inherit;text-align:left;color:var(--inkt);text-decoration:underline;text-decoration-color:var(--messing);text-underline-offset:5px;text-decoration-thickness:1px}
+.groep h3 button:hover{color:var(--rood)}
+.groep h3+small{display:block;color:var(--mut);font-size:13.5px;margin-top:4px}
+.regel{display:grid;grid-template-columns:92px 22px 1fr auto;gap:0 12px;align-items:start;padding:11px 0;border-bottom:1px solid var(--lijn)}
+.regel:last-child{border-bottom:0}
+.regel .dag{font-size:14px;color:var(--mut);white-space:nowrap;padding-top:1px}.regel .dag b{display:block;color:var(--inkt);font-weight:600;font-size:15px}
+.regel .tk{display:grid;place-items:center;height:24px}
+.regel .wat b{font-weight:600}.regel .wat p{color:#4d3a35;font-size:14.5px;max-width:76ch}
+.soort{font-size:12.5px;color:var(--mut);display:block}.regel.fin .soort,.regel.actie .soort{color:var(--rood)}
+.punt-open{grid-column:3/-1;margin-top:12px;padding:16px 18px 18px;background:#fffdf8;border:1px solid var(--lijn2);border-left:3px solid var(--rood);display:grid;gap:14px}
+.punt-leden{font-size:14.5px}
+.punt-leden li{padding:8px 0;border-bottom:1px solid var(--lijn)}.punt-leden li b{font-weight:600}.punt-leden li p{color:#4d3a35}
+.rijknop{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.afg{margin-top:26px;border-top:1px solid var(--lijn2);padding-top:12px}
+.afg summary,.uitleg summary{cursor:pointer;font-weight:500;padding:6px 0;width:fit-content}
+.afg li{display:grid;grid-template-columns:var(--lk) 1fr auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--lijn);font-size:14.5px;align-items:start}
+.afg li p{color:var(--mut)}
+.dossier .afg li{grid-template-columns:150px 1fr auto}
+.leeg-blok{padding:26px 0;color:var(--mut);font-size:16px;max-width:60ch}
+.leeg-blok b{display:block;font:400 21px/1.3 var(--kap);color:var(--inkt);margin-bottom:4px}
+.uitleg{margin:44px 0 0;border-top:3px double var(--messing);padding-top:14px}
+.uitleg ul{display:grid;grid-template-columns:repeat(2,1fr);gap:12px 40px;margin-top:10px;font-size:14.5px;color:#4d3a35}.uitleg li b{color:var(--inkt)}
+
+/* dossier */
+.sluier{position:fixed;inset:0;background:rgba(36,14,8,.42);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.sluier.aan{opacity:1;pointer-events:auto}
+.dossier{position:fixed;z-index:41;top:0;right:0;bottom:0;width:min(820px,100vw);background:var(--papier);box-shadow:-30px 0 60px -30px rgba(40,15,8,.55);transform:translateX(104%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.7,.2,1),visibility 0s .26s;display:flex;flex-direction:column;border-left:3px double var(--messing)}
+.dossier.aan{transform:none;visibility:visible;transition:transform .26s cubic-bezier(.2,.7,.2,1)}
+.d-kop{padding:22px 28px 0;border-bottom:1px solid var(--lijn2);background:linear-gradient(180deg,#fbf2df,var(--papier))}
+.d-kop .boven{display:flex;gap:14px;align-items:flex-start}
+.d-kop h2{font:400 30px/1.1 var(--kap);overflow-wrap:anywhere}
+.d-kop .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--lijn2);background:#fffdf8;font-size:20px;line-height:1;flex:none}.d-kop .x:hover{border-color:var(--inkt)}
+.d-kop .sub{color:var(--mut);font-size:14.5px;margin-top:4px}
+.d-feiten{display:grid;grid-template-columns:repeat(4,auto);gap:4px 30px;justify-content:start;margin:16px 0 4px}
+.d-feiten div{display:grid;line-height:1.25}.d-feiten dt{font-size:12.5px;color:var(--mut)}.d-feiten dd{font-weight:600;font-size:17px}.d-feiten dd.prog{font-weight:500;width:fit-content}
+.d-feiten small{font-weight:400;color:var(--mut);font-size:12.5px}
+.d-spoor{margin:10px -28px 0;border-top:1px solid var(--lijn)}
+.d-spoor .spoor{height:70px}
+.d-spoor .spoor .ct,.d-spoor .spoor .rg{top:24px}.d-spoor .stop{top:18px}.d-spoor .cm{top:25.5px}.d-spoor .cm.wk{top:26.5px}.d-spoor .cm.gw{top:28.5px}.d-spoor .pr{top:25px}.d-spoor .dt{top:47px}.d-spoor .ko{top:4px}.d-spoor .uzl{top:16px}.d-spoor .uzv,.d-spoor .uzs{top:5px}
+.tabs{display:flex;gap:2px;margin:0 -8px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:12px 12px 10px;font-size:15px;font-weight:500;color:var(--mut);white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--inkt);border-bottom-color:var(--rood)}.tabs button:hover{color:var(--inkt)}
+.tabs .tel{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--rood);color:#fff7e8;font-size:12px;margin-left:5px;padding:0 5px}
+.d-lijf{flex:1;overflow-y:auto;padding:24px 28px 60px;overscroll-behavior:contain}
+.d-lijf h3{font:400 20px/1.2 var(--kap);margin-bottom:4px}
+.d-lijf h3+p{color:var(--mut);font-size:14.5px;margin-bottom:12px;max-width:68ch}
+.d-lijf .regel{grid-template-columns:74px 22px 1fr auto}.d-lijf .punt-open{grid-column:1/-1}
+.blok{margin-bottom:34px}
+.grafiek{display:block;width:100%;height:auto;overflow:visible}
+.grafiek text{font:12px var(--font);fill:var(--mut);paint-order:stroke;stroke:#fffcf5;stroke-width:4px;stroke-linejoin:round}
+.bij{font-size:13px;color:var(--mut);margin-top:8px;max-width:72ch}
+.ledenkop,.lidrij{display:grid;grid-template-columns:minmax(0,1.5fr) 92px 84px 88px 76px 96px;gap:0 12px;align-items:center}
+.ledenkop{font-size:12.5px;color:var(--mut);padding:0 8px 6px;border-bottom:1px solid var(--lijn2);align-items:end}
+.ledenkop span:nth-child(n+3),.lidrij>span:nth-child(n+3){text-align:right}
+.lid{border-bottom:1px solid var(--lijn)}
+.lidrij{width:100%;background:none;border:0;padding:10px 8px;text-align:left;line-height:1.3}
+.lidrij:hover{background:#fbf2df}.lid.open .lidrij{background:#fbefd9}
+.lidrij .nm b{font-weight:600;display:block;overflow-wrap:anywhere}.lidrij .nm small{color:var(--mut);font-size:13px;display:block}
+.lidrij .nm small.ook{color:var(--blauw)}
+.lidrij .rek{font-weight:600;white-space:nowrap}.lidrij .afw{color:var(--blauw);font-weight:600}
+.vlagje{display:inline-block;width:0;height:0;border-left:8px solid var(--blauw);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;margin-right:5px;vertical-align:1px}
+.vs{font-size:14px;color:#4d3a35}
+.lid-open{padding:16px 8px 22px;display:grid;gap:18px;background:#fffdf8;border-top:1px solid var(--lijn)}
+.feiten{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 24px}
+.feiten div{display:grid;line-height:1.35;align-content:start}.feiten dt{font-size:12.5px;color:var(--mut)}.feiten dd{font-weight:600}.feiten dd.prog{font-weight:500;width:fit-content}
+.feiten dd+dd{font-weight:400;font-size:13px;color:var(--mut);margin-top:2px}
+.incasso{border-top:1px solid var(--lijn);padding-top:12px;font-size:14.5px}.incasso h4{font-size:13px;font-weight:500;color:var(--mut);margin-bottom:2px}
+.uzform{display:grid;grid-template-columns:1.2fr 1fr 1.7fr;gap:12px;align-items:start;border:1px solid rgba(39,73,109,.35);border-left:3px solid var(--blauw);padding:14px 16px 16px;background:#f7f8f8}
+.uzform h4{grid-column:1/-1;font-size:15px;font-weight:600;color:var(--blauw)}
+.uzform p{grid-column:1/-1;font-size:13.5px;color:var(--mut)}.uzform .rijknop{grid-column:1/-1}
+.toevoeg{border:1px solid var(--lijn2);background:#fffdf8;padding:16px 18px 18px;display:grid;gap:12px;margin-bottom:22px}
+.toevoeg h4{font-size:16px;font-weight:600}.toevoeg p{font-size:14px;color:var(--mut);max-width:70ch}
+.ctrl h5{font-size:14px;font-weight:600;margin:10px 0 2px;display:flex;align-items:center;gap:8px}
+.ctrl li{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--lijn);font-size:14.5px}
+.ctrl li small{color:var(--mut);display:block;font-size:13px}.ctrl li small.ook{color:var(--blauw)}
+.ctrl input[type=checkbox]{width:20px;height:20px;accent-color:var(--rood);margin:0}
+.ctrl select{min-height:40px;border:1px solid var(--lijn2);border-radius:8px;background:#fff;padding:4px 8px;font-size:14.5px;max-width:100%;margin-top:4px}
+.ctrl .vorm{width:12px;height:12px;justify-self:center}
+.ctrl .v-ok{background:var(--inkt)}.ctrl .v-al{border:2px solid var(--blauw);border-radius:50%}.ctrl .v-nv{border:2px dashed var(--rood);transform:rotate(45deg)}.ctrl .v-mm{border:2px solid var(--messing-tekst)}
+.zinnen{display:grid;gap:8px;font-size:15.5px;max-width:68ch}.zinnen li{padding-left:16px;position:relative}.zinnen li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;background:var(--messing);transform:rotate(45deg)}
+.vwform{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px;border:1px solid var(--lijn2);background:#fffdf8;padding:16px 18px 18px;margin-top:14px}
+.vwform .breed{grid-column:1/-1}
+.logboek li{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--lijn);font-size:14.5px;overflow-wrap:anywhere}
+.logboek time{color:var(--mut);white-space:nowrap}
+.gevaar{border-top:1px solid var(--lijn2);padding-top:16px;display:grid;gap:12px}
+.gevaar>div{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}.gevaar p{flex:1 1 280px;font-size:14px;color:var(--mut)}
+.gevaar>.zeker{border:1px solid var(--rood);border-left-width:3px;background:#fbeee9;padding:14px 16px;display:grid;gap:10px}.gevaar>.zeker p{font-size:15px;color:var(--inkt)}
+.archiefband{background:var(--inkt);color:#fbf3e2;padding:10px 28px;font-size:14.5px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.archiefband button{margin-left:auto}
+#toast{z-index:90}
+
+@media (max-width:1320px){:root{--lk:226px;--rk:138px}}
+@media (max-width:1020px){
+ :root{--lk:0px;--rk:0px}
+ .kop .titel{margin-right:0;flex:1}.zoek{flex:1 1 100%;order:3}
+ .intro{grid-template-columns:1fr;padding:24px 0 16px}.intro .peil{text-align:left;max-width:none}
+ .jaar-kop{padding:12px 14px}.jaar-kop h2{flex-basis:100%}
+ .mndrij{display:block}.mndrij>span{display:none}.mnds{height:48px}.mnds .vlag{transform:translateX(-1px);border-radius:0 2px 2px 0}.mnds .vlag::after{left:0;transform:none}.mnds b{display:none}.mnds i{font-size:11.5px;padding-left:2px}
+ .baan{grid-template-columns:1fr auto;grid-template-areas:"k g" "s s"}
+ .bn-k{grid-area:k;padding:12px 8px 4px 14px}.bn-geld{grid-area:g;padding:12px 14px 4px 4px;align-content:start}.spoor{grid-area:s;height:66px}
+ .bn-naam{font-size:19px}
+ .spoor .ct,.spoor .rg{top:18px}.spoor .stop{top:12px}.spoor .cm{top:19.5px}.spoor .cm.wk{top:20.5px}.spoor .cm.gw{top:22.5px}.spoor .pr{top:19px}.spoor .dt{top:42px;font-size:11px}.spoor .ko{top:1px;width:9px;height:9px}.spoor .uzl{top:10px}.spoor .uzv,.spoor .uzs{top:0}.buiten{top:16px}
+ .cform{grid-template-columns:1fr 1fr;padding:14px}.cform .veld:first-child{grid-column:1/-1}
+ .jaar-voet{padding:12px 14px}.jaar-voet .sp{margin-left:0}
+ .sectie{padding-top:34px}.sectie>h2{font-size:25px}
+ .groep{display:block}.groep h3+small{margin-bottom:6px}
+ .regel,.d-lijf .regel{grid-template-columns:20px 1fr;gap:0 10px}.regel .dag{grid-column:2;grid-row:1;display:flex;gap:6px;align-items:baseline}.regel .dag b{display:inline}.regel .tk{grid-row:1;grid-column:1}.regel .wat{grid-column:2}.regel>.btn{grid-column:2;margin-top:8px;justify-self:start}.regel>span:empty{display:none}
+ .punt-open{grid-column:1/-1;padding:14px}
+ .afg li,.dossier .afg li{grid-template-columns:1fr}.afg li .btn{justify-self:start}
+ .uitleg ul{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+ .jaar{margin-inline:calc(-1*max(2.4vw,14px));border-inline:0}
+ .kop .rechts{margin-left:auto}
+ .d-kop{padding:16px 16px 0}.d-kop h2{font-size:25px}.d-spoor{margin-inline:-16px}
+ .d-kop .sub{font-size:13.5px}.d-feiten{grid-template-columns:repeat(3,auto);gap:8px 20px;margin-top:10px}.d-feiten dd{font-size:16px}.d-feiten div:nth-child(2){display:none}.d-feiten small{display:block}
+ .tabs button{padding-inline:10px}
+ .d-lijf{padding:20px 16px 60px}
+ .ledenkop{display:none}
+ .lidrij{grid-template-columns:1fr auto auto;grid-template-areas:"nm sp rek" "vs vs pg";gap:4px 12px}
+ .lidrij .nm{grid-area:nm}.lidrij .spk{grid-area:sp}.lidrij .rek{grid-area:rek}.lidrij .vsw{grid-area:vs;text-align:left!important}.lidrij .pgw{grid-area:pg}.lidrij .mdw{display:none}
+ .feiten{grid-template-columns:1fr}
+ .uzform{grid-template-columns:1fr 1fr}.uzform .veld:nth-of-type(3){grid-column:1/-1}
+ .vwform{grid-template-columns:1fr 1fr}
+ .logboek li{grid-template-columns:1fr;gap:0}
+ .archiefband{padding:10px 16px}
+ .lnk2{min-height:40px}
+}
+</style>
+</head>
+<body data-omg="quaestor" data-schil="commissies">
+<header class="kop"><div class="wrap">
+ <img class="zegel" src="zegel-ivoor.svg" alt="" width="42" height="42">
+ <div class="titel"><b>De Kluis · Quaestor</b><span>Commissies</span></div>
+ <div class="zoek"><label class="sr" for="q">Zoek een lid of commissie</label><input id="q" type="search" placeholder="Zoek lid of commissie" autocomplete="off"><ul id="zl" hidden></ul></div>
+ <div class="rechts"><span id="opslag" aria-live="polite"></span><button class="btn licht" data-a="nieuw" data-k="nieuw">Nieuwe commissie</button></div>
+</div></header>
+<div class="band"></div>
+<main class="wrap" id="main"><p class="leeg">Laden…</p></main>
+<div class="sluier" id="sluier" data-a="sluit"></div>
+<aside class="dossier" id="dossier" role="dialog" aria-modal="true" aria-labelledby="d-titel"></aside>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+const K=Commissie,{T,dagen,plusD,plusM,isDatum}=K;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'],WD=['zo','ma','di','wo','do','vr','za'];
+const dk=(s,jr)=>{if(!isDatum(s))return 'onbekend';const a=s.split('-').map(Number);return a[2]+' '+MND[a[1]-1]+(jr===false?'':' '+a[0]);},dkk=s=>dk(s,false);
+const wd=s=>WD[new Date(T(s)).getUTCDay()];
+/* hele euro's zonder centen; is het geen heel bedrag, dan met centen (anders staat er "€ 0" bij 40 cent) */
+const E=n=>{if(n==null||!isFinite(n))return 'onbekend';const a=Math.abs(n),heel=Math.abs(a-Math.round(a))<0.005;return(n<-0.004?'−\u00a0':'')+'€\u00a0'+a.toLocaleString('nl-NL',heel?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2});};
+const Ec=c=>'€\u00a0'+((Number(c)||0)/100).toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const Ev=n=>(n>0.004?'+\u00a0':n<-0.004?'−\u00a0':'')+E(Math.abs(n));
+const mv=(n,een,meer)=>n+' '+(n===1?een:meer);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),4200);}
+
+let store=null,S=null,NU=K.vandaag(),CC=[],LL=[],PP=[];
+const ui={open:null,tab:'leden',lid:null,punt:null,archief:false,venster:0,bulk:null,nieuw:false,vw:false,zeker:null,afg:false,uitleg:false,fout:{}};
+/* wat getypt is maar nog niet opgeslagen: blijft staan bij wisselen van commissie, tabblad of lid, en bij verversen vanaf de server */
+const drafts=new Map();
+const dv=(key,naam,bewaard)=>{const d=drafts.get(key);return d&&naam in d?d[naam]:(bewaard==null?'':String(bewaard));};
+const fout=(key,naam)=>{const f=ui.fout[key];return f&&f[naam]?`<small class="fout">${esc(f[naam])}</small>`:'';};
+const inv=(key,naam)=>ui.fout[key]&&ui.fout[key][naam]?' aria-invalid="true"':'';
+
+/* ---------- gegevens ---------- */
+const schoon=o=>{const x=Object.assign({},o);delete x._pad;delete x._id;return x;};
+const arch=K.isArchief;
+const comm=id=>CC.find(c=>c.id===id)||null;
+const actief=()=>CC.filter(c=>!arch(c));
+const ledenVan=cid=>LL.filter(l=>l.cid===cid);
+const lidOp=pad=>LL.find(l=>l._pad===pad)||null;
+const naamVan=l=>l.naam||S.naam.get(l.nr)||'Debiteur '+l.nr;
+const saldo=nr=>S.nu.has(nr)?S.nu.get(nr):null;
+/* de andere lopende commissies waar dit lid ook in zit */
+const ookIn=l=>[...new Set(LL.filter(x=>x.nr===l.nr&&x.cid!==l.cid).map(x=>comm(x.cid)).filter(c=>c&&!arch(c)))];
+const totaal=cid=>{const L=ledenVan(cid),inE=L.filter(l=>saldo(l.nr)!=null);return{som:inE.reduce((a,l)=>a+saldo(l.nr),0),n:inE.length,van:L.length};};
+const totProg=c=>ledenVan(c.id).reduce((a,l)=>a+(K.feiten(l,c,S,NU).rekensom||0),0);
+const wie=()=>((store.get('hub/meta')||{}).naam)||'';
+const exportOud=()=>S.peil?dagen(S.peil,NU):0;
+function herreken(){NU=K.vandaag();S=K.standen(store.get('ouderdom/laatste'),store.list('ouderdom/lid/'));
+ CC=store.list('commissie/c/').filter(c=>c&&c.id&&c.naam);
+ LL=store.list('commissie/lid/').filter(l=>l&&l.nr&&l.cid).map(l=>Object.assign(l,{nr:String(l.nr).trim()}));
+ PP=K.signalen(CC,LL,S,NU).map(p=>{const doc=store.get('commissie/punt/'+p.sleutel),st=K.puntStatus(p,doc);return Object.assign(p,st,{notitie:(doc&&doc.notitie)||'',op:doc&&doc.status==='klaar'?doc.op:''});});}
+/* De afgeleide lijst volgt altijd de brongegevens, ook als een ander tabblad of apparaat iets wijzigde. Pas schrijven als de
+   gegevens vers van de server komen: een oude lokale kopie mag de lijst niet terugzetten. */
+function sync(){if(!store||!store.vers)return;const nrs=K.afgeleid(CC,LL,NU),oud=store.get('bel/commissie')||{};
+ if(JSON.stringify(oud.nrs||{})!==JSON.stringify(nrs))store.set('bel/commissie',{nrs,bij:Date.now()},0);}
+const logId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function log(cid,soort,tekst,extra){const id=logId(),w=wie();store.set('commissie/log/'+cid+'/'+id,Object.assign({id,ts:Date.now(),datum:NU,soort,tekst},w?{wie:w}:{},extra||{}),0);}
+function doe(tekst,fn){store.metUndo(tekst,fn);herreken();sync();render();}
+const logVan=cid=>store.list('commissie/log/'+cid+'/').filter(x=>x&&x.soort).sort((a,b)=>(b.ts||0)-(a.ts||0));
+function incassoVan(nr){const D=store.list('bel/incasso/').filter(d=>d&&d.leden&&typeof d.leden==='object').sort((a,b)=>String(a.datum||a._id)<String(b.datum||b._id)?1:-1)[0];
+ if(!D||!D.leden[nr])return null;return{datum:isDatum(D.datum)?D.datum:D._id,inc:D.leden[nr].inc,terug:Array.isArray(D.leden[nr].terug)?D.leden[nr].terug:[]};}
+
+/* ---------- aandachtspunten in woorden ---------- */
+function puntTekst(p){const n=p.leden.length,nl=mv(n,'lid','leden');
+ if(p.soort==='afgelopen'){const b=p.leden.filter(x=>x.boven).length;return{type:'actie',soort:'Besluit nodig',dag:'afgelopen',titel:'Regeling afgelopen op '+dk(p.datum)+' ('+nl+')',
+  tekst:'Voor '+(n===1?'dit lid':'deze leden')+' geldt de gewone grens van '+E(S.grens)+' weer. '+(b?mv(b,'lid staat','leden staan')+' in de export van '+dk(S.peil)+' boven de grens. ':'')+'Haal '+(n===1?'het lid':'ze')+' uit de commissie, leg een nieuwe einddatum vast of archiveer de commissie.'};}
+ const wat=p.soort==='korting'?'het einde van de commissietijd':'het einde van de regeling',som=p.leden.reduce((a,x)=>a+x.rest,0);
+ return{type:'fin',soort:'Aandachtspunt, prognose',dag:'deadline',titel:'Nog een '+p.fase+' tot '+wat+' ('+nl+')',
+  tekst:(p.soort==='korting'?'Volgens de rekensom staat de rekening van '+nl+' op '+dk(p.datum)+' niet op nul: samen blijft er '+E(som)+' open. De korting van '+E(p.korting)+' geldt alleen als de hele rekening dan op nul staat.'
+   :'Volgens de rekensom blijft er bij '+nl+' op '+dk(p.datum)+' samen '+E(som)+' open. Daarna geldt de gewone grens van '+E(S.grens)+' weer.'+(p.korting?' Dit is ook de kortingsdatum ('+E(p.korting)+').':''))
+   +' Prognose zonder nieuwe consumpties: komt er nog iets bij, dan wordt dit hoger.'};}
+const openP=cid=>PP.filter(p=>p.status==='open'&&(!cid||p.cid===cid));
+/* de komende 31 dagen per commissie: aandachtspunten, vaste datums en geplande meldmomenten */
+function agenda(){const tot=plusD(NU,31),uit=[];
+ actief().forEach(c=>{const r=[],L=ledenVan(c.id),ko=Number(c.korting)>0;
+  openP(c.id).forEach(p=>r.push({k:'m',p,d:p.datum,v:0}));
+  const feit=(d,t,tx)=>{if(isDatum(d)&&d>=NU&&d<=tot)r.push({k:'d',d,t,tx,v:1});},plan=(d,t)=>{if(d>NU&&d<=tot)r.push({k:'p',d,t,v:2});};
+  if(c.eindeCommissie!==c.eindeRegeling)feit(c.eindeCommissie,'Einde commissietijd'+(ko?', tevens kortingsdatum':''),ko?'Wie dan op nul staat, krijgt '+E(Number(c.korting))+' korting.':'De regeling loopt door tot en met '+dk(c.eindeRegeling)+'.');
+  feit(c.eindeRegeling,'Einde regeling'+(c.eindeCommissie===c.eindeRegeling?' en einde commissietijd':''),'Vanaf de dag erna geldt de gewone grens van '+E(S.grens)+' weer voor '+mv(L.filter(l=>!K.heeftEinde(l)).length,'lid','leden')+'.');
+  L.filter(K.heeftEinde).forEach(l=>feit(l.eindeRegeling,'Einde regeling van '+naamVan(l)+' (uitzondering)',l.eindeReden?'Reden: '+l.eindeReden:''));
+  const dl=[];if(isDatum(c.eindeRegeling))dl.push([c.eindeRegeling,'het einde van de regeling']);if(ko&&isDatum(c.eindeCommissie)&&c.eindeCommissie!==c.eindeRegeling)dl.push([c.eindeCommissie,'het einde van de commissietijd']);
+  L.filter(K.heeftEinde).forEach(l=>dl.push([l.eindeRegeling,'het einde van de regeling van '+naamVan(l)]));
+  dl.forEach(([d,w])=>{plan(plusD(d,-31),'Meldmoment: een maand voor '+w);plan(plusD(d,-7),'Meldmoment: een week voor '+w);});
+  /* binnen een commissie eerst wat om een besluit vraagt, daarna de datums op volgorde */
+  if(r.length){r.sort((a,b)=>(a.k==='m'?0:1)-(b.k==='m'?0:1)||(a.d<b.d?-1:a.d>b.d?1:a.v-b.v));uit.push({c,r});}});
+ /* wat het eerst speelt staat bovenaan; een commissie met een open aandachtspunt gaat voor */
+ const eerst=g=>(g.r.find(x=>x.k==='m')||g.r[0]).d,heeft=g=>g.r.some(x=>x.k==='m')?0:1;
+ uit.sort((a,b)=>heeft(a)-heeft(b)||(eerst(a)<eerst(b)?-1:eerst(a)>eerst(b)?1:a.c.naam.localeCompare(b.c.naam,'nl')));
+ return uit;}
+
+/* ---------- tijdas ---------- */
+const smal=()=>window.innerWidth<=1020,telefoon=()=>window.innerWidth<=760;
+function as(){const m=smal()?13:15,a0=plusM(NU.slice(0,8)+'01',(smal()?-2:-4)+ui.venster*3);return{a0,a1:plusM(a0,m)};}
+function spoor(c,opt={}){const A=opt.as||as(),span=T(A.a1)-T(A.a0),p=d=>(T(d)-T(A.a0))/span*100,in_=d=>isDatum(d)&&d>=A.a0&&d<=A.a1,kl=x=>Math.max(0,Math.min(100,x));
+ let h='';const eC=isDatum(c.eindeCommissie)?c.eindeCommissie:'',eR=isDatum(c.eindeRegeling)?c.eindeRegeling:'',st=isDatum(c.start)?c.start:'';
+ for(let d=A.a0;d<A.a1;d=plusM(d,1))if(d>A.a0)h+=`<i class="ml${d.slice(5,7)==='01'?' jr':''}" style="left:${p(d)}%"></i>`;
+ if(!opt.kaal){const v0=kl(p(NU)),v1=kl(p(plusD(NU,31)));if(v1>v0)h+=`<i class="vier" style="left:${v0}%;width:${v1-v0}%"></i>`;}
+ if(!eC||!eR||eR<eC){if(in_(NU))h+=`<i class="nu" style="left:${p(NU)}%"></i>`;return h;}
+ const balk=(a,b,k)=>{if(b<A.a0||a>A.a1||b<=a)return'';const x0=kl(p(a)),x1=kl(p(b));return`<i class="${k}" style="left:${x0}%;width:${x1-x0}%"></i>`;};
+ if(eR<A.a0)h+=`<span class="buiten" style="left:0">eindigde op ${dk(eR)}</span>`;else if(st&&st>A.a1)h+=`<span class="buiten" style="right:0">begint op ${dk(st)}</span>`;
+ /* zonder vastgelegd begin loopt de balk vaag het beeld in: het begin is dan niet bekend */
+ h+=balk(st||A.a0,eC,st?'ct':'ct vaag')+balk(eC,eR,'rg');
+ if(in_(eR))h+=`<i class="stop" style="left:${p(eR)}%"></i>`;
+ const L=opt.concept?[]:ledenVan(c.id),ko=Number(c.korting)>0;
+ if(!opt.concept&&!arch(c)){const dl=[eR];if(ko&&eC!==eR)dl.push(eC);
+  dl.forEach(d=>[[31,''],[7,' wk']].forEach(([n,k])=>{const x=plusD(d,-n);if(in_(x))h+=`<i class="cm${x<=NU?' gw':k}" style="left:${p(x)}%"></i>`;}));}
+ if(ko&&in_(eC))h+=`<i class="ko" style="left:${p(eC)}%"></i>`;
+ L.filter(K.heeftEinde).forEach(l=>{const e=l.eindeRegeling;if(e>eR){h+=balk(eR,e,'uzl');if(in_(e))h+=`<i class="uzv" style="left:${p(e)}%"></i>`;}else if(in_(e))h+=`<i class="uzs" style="left:${p(e)}%"></i><i class="uzv" style="left:${p(e)}%"></i>`;});
+ if(!opt.concept&&!arch(c)&&eR>=NU&&totProg(c)>0&&in_(eR))h+=`<i class="pr" style="left:${p(eR)}%"></i>`;
+ const tC=in_(eC)&&p(eC)>9&&eC!==eR&&p(eR)-p(eC)>9;
+ if(tC)h+=`<span class="dt" style="left:${p(eC)}%">${dkk(eC)}</span>`;
+ if(in_(eR)&&p(eR)>9)h+=`<span class="dt" style="left:${p(eR)}%">${dkk(eR)}</span>`;
+ if(in_(NU))h+=`<i class="nu" style="left:${p(NU)}%"></i>`;
+ return h;}
+function maandkop(){const A=as(),span=T(A.a1)-T(A.a0),p=d=>(T(d)-T(A.a0))/span*100;let h='';
+ for(let d=A.a0,i=0;d<A.a1;d=plusM(d,1),i++){const m=+d.slice(5,7);h+=`<i style="left:${p(d)}%">${smal()&&m===1?d.slice(0,4):MND[m-1]}</i>`;if(i===0||m===1)h+=`<b style="left:${p(d)}%">${d.slice(0,4)}</b>`;}
+ if(NU>=A.a0&&NU<=A.a1)h+=`<span class="vlag" style="left:${p(NU)}%">vandaag, ${dk(NU)}</span>`;
+ return h;}
+const metaC=(c,n)=>mv(n,'lid','leden')+', '+E(Number(c.maand)||0)+' per maand'+(Number(c.korting)>0?', korting '+E(Number(c.korting)):'');
+function baan(c){const L=ledenVan(c.id),n=openP(c.id).length,u=L.filter(K.heeftUitzondering).length,ook=L.filter(l=>ookIn(l).length),pg=totProg(c),t=totaal(c.id),af=!arch(c)&&c.eindeRegeling<NU;
+ const lab=c.naam+', '+mv(L.length,'lid','leden')+', commissietijd'+(isDatum(c.start)?' van '+dk(c.start):'')+' tot en met '+dk(c.eindeCommissie)+', regeling tot en met '+dk(c.eindeRegeling)+', rekening samen '+E(t.som)+'. Open het dossier.';
+ return`<li class="baan${arch(c)?' arch':''}${ui.open===c.id?' open':''}" data-a="open" data-id="${esc(c.id)}">
+  <button class="bn-k" data-a="open" data-id="${esc(c.id)}" data-k="baan-${esc(c.id)}" aria-label="${esc(lab)}">
+   <span class="bn-naam">${esc(c.naam)}</span><span class="bn-meta">${metaC(c,L.length)}</span>
+   ${arch(c)?`<span class="bn-sig"><span class="mut">Gearchiveerd op ${dk(c.archiefOp)}</span></span>`:(n||u||ook.length||af)?`<span class="bn-sig">${n?`<span class="aan"><i class="stip"></i>${mv(n,'aandachtspunt','aandachtspunten')}</span>`:''}${af&&!n?'<span class="mut">regeling afgelopen</span>':''}${u?`<span class="uz"><i class="t t-ui"></i>${mv(u,'uitzondering','uitzonderingen')}</span>`:''}${ook.length?`<span class="mut ookc" title="${esc(ook.map(l=>naamVan(l)+': ook in '+ookIn(l).map(x=>x.naam).join(' en ')).join('; '))}">${mv(ook.length,'lid','leden')} ook in een andere commissie</span>`:''}</span>`:''}
+  </button>
+  <div class="spoor" aria-hidden="true">${spoor(c)}</div>
+  <div class="bn-geld"><b>${E(t.som)}</b>${t.n<t.van?`<span>${t.n} van ${t.van} leden in de export</span>`:''}${arch(c)||c.eindeRegeling<NU?'<span>rekening samen</span>':pg>0?`<span class="prog">${E(pg)}</span><span>prognose bij afloop</span>`:'<span>prognose bij afloop: € 0</span>'}</div>
+ </li>`;}
+
+/* ---------- nieuwe commissie en voorwaarden ---------- */
+const VELD={naam:'Naam',start:'Begin commissietijd',eindeCommissie:'Einde commissietijd',eindeRegeling:'Regeling loopt tot en met',maand:'Bedrag per maand',korting:'Korting',toelichting:'Toelichting'};
+/* een bedrag lezen: 350, 350,50 en 1.500 kunnen; iets anders is een fout en wordt nooit stil iets anders */
+function geld(v){let s=String(v==null?'':v).replace(/[\s€]/g,'');if(s==='')return null;if(/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s))s=s.replace(/\./g,'');s=s.replace(',','.');if(!/^\d{1,6}(\.\d{1,2})?$/.test(s))return NaN;return K.r2(Number(s));}
+function leesVw(key,oud){const g=n=>dv(key,n,oud?oud[n]:(n==='maand'?350:n==='korting'?0:'')).trim(),f={},d={naam:g('naam').slice(0,60),start:g('start'),eindeCommissie:g('eindeCommissie'),eindeRegeling:g('eindeRegeling'),maand:geld(g('maand')),korting:geld(g('korting'))};
+ if(oud||(drafts.get(key)&&'toelichting' in drafts.get(key)))d.toelichting=g('toelichting').slice(0,600);
+ if(!d.naam)f.naam='Geef de commissie een naam.';
+ const jaar=x=>+x.slice(0,4)>=2000&&+x.slice(0,4)<=2100;
+ if(d.start&&(!isDatum(d.start)||!jaar(d.start)))f.start='Controleer deze datum.';
+ if(!isDatum(d.eindeCommissie)||!jaar(d.eindeCommissie))f.eindeCommissie=d.eindeCommissie?'Controleer het jaartal.':'Vul het einde van de commissietijd in.';
+ if(!isDatum(d.eindeRegeling)||!jaar(d.eindeRegeling))f.eindeRegeling=d.eindeRegeling?'Controleer het jaartal.':'Vul in tot en met wanneer de regeling loopt.';
+ if(!f.eindeCommissie&&!f.eindeRegeling&&d.eindeRegeling<d.eindeCommissie)f.eindeRegeling='De regeling kan niet eerder aflopen dan de commissietijd.';
+ if(d.start&&!f.start&&!f.eindeCommissie&&d.start>d.eindeCommissie)f.start='Het begin ligt na het einde van de commissietijd.';
+ if(d.maand==null||isNaN(d.maand))f.maand='Vul een bedrag in, bijvoorbeeld 350.';
+ if(d.korting==null)d.korting=0;if(isNaN(d.korting))f.korting='Vul een bedrag in, of 0 voor geen korting.';
+ return{d,f};}
+/* waarschuwingen die niet tegenhouden: datum in het verleden, naam bestaat al, leden die hun uitzondering verliezen */
+function letOp(key,oud){const{d}=leesVw(key,oud),u=[];
+ if(d.naam&&actief().some(c=>c.id!==(oud&&oud.id)&&c.naam.toLowerCase()===d.naam.toLowerCase()))u.push('Er is al een lopende commissie met deze naam.');
+ if(isDatum(d.eindeRegeling)&&d.eindeRegeling<NU){const n=oud?ledenVan(oud.id).filter(l=>!K.heeftEinde(l)).length:0;u.push('Let op: deze einddatum ligt in het verleden.'+(oud&&oud.eindeRegeling>=NU&&n?' Met deze datum eindigt de uitzondering op de geschorstenlijst direct voor '+mv(n,'lid','leden')+'.':' De leden zijn dan niet uitgezonderd.'));}
+ return u.join(' ');}
+const conceptC=d=>({id:'__nieuw',start:d.start,eindeCommissie:d.eindeCommissie,eindeRegeling:d.eindeRegeling,korting:d.korting,maand:d.maand});
+function conceptBlok(){const k='nieuw',{d}=leesVw(k),van=ui.nieuw&&ui.nieuw.van?comm(ui.nieuw.van):null;
+ const v=(n,lbl,attr)=>`<label class="veld">${lbl}<input data-d="${k}" name="${n}" data-k="n-${n}" ${attr} value="${esc(dv(k,n,n==='maand'?350:n==='korting'?0:''))}"${inv(k,n)}>${fout(k,n)}</label>`;
+ return`<li class="baan concept"><div class="bn-k"><span class="bn-naam" id="c-naam-t">${esc(d.naam||'Nieuwe commissie')}</span><span class="bn-meta">${van?'Kopie van '+esc(van.naam)+', zonder leden':'Vul hieronder de naam en de twee datums in'}</span></div>
+  <div class="spoor" id="c-spoor" aria-hidden="true">${spoor(conceptC(d),{concept:1})}</div><div class="bn-geld"><span>nog niet opgeslagen</span></div></li>
+ <li><form class="cform" data-f="nieuw-ok" novalidate>
+  ${v('naam','Naam van de commissie','maxlength="60" autocomplete="off" placeholder="Bijvoorbeeld: Lustrumcommissie"')}
+  ${v('start','Begin commissietijd (mag leeg)','type="date"')}
+  ${v('eindeCommissie','Einde commissietijd','type="date"')}
+  ${v('eindeRegeling','Regeling loopt tot en met','type="date"')}
+  ${v('maand','Per maand (€)','inputmode="decimal" autocomplete="off"')}
+  ${v('korting','Korting (€)','inputmode="decimal" autocomplete="off"')}
+  <p class="hulp">Tot en met de einddatum van de regeling staan de leden niet op de lijst financieel geschorst. Korting 0 betekent: geen korting. De korting geldt als de hele rekening op nul staat vóór het einde van de commissietijd.</p>
+  <p class="hulp let" data-let="${k}" aria-live="polite">${esc(letOp(k))}</p>
+  <div class="acties"><button class="btn pri" data-k="n-ok">Commissie aanmaken</button><button type="button" class="btn" data-a="nieuw-weg" data-k="n-weg">Annuleren</button><span class="mut klein">Daarna plak je de leden erin.</span></div></form></li>`;}
+
+/* ---------- hoofdscherm ---------- */
+const TEKEN={d:'<i class="t t-dl"></i>',p:'<i class="t t-cm"></i>',fin:'<i class="t t-pr"></i>',actie:'<i class="t t-dl" style="border-radius:50%"></i>'};
+const oudTekst=()=>'Stand van '+dk(S.peil)+', '+exportOud()+' dagen oud. Laad een nieuwe export in voordat je hierop handelt.';
+function regel(r){if(r.k==='m')return puntRegel(r.p,'');
+ return`<div class="regel"><div class="dag"><b>${dkk(r.d)}</b>${wd(r.d)}</div><div class="tk">${TEKEN[r.k]}</div><div class="wat"><span class="soort">${r.k==='d'?'Vaste datum':'Gepland'}</span><b>${esc(r.t)}</b>${r.tx?`<p>${esc(r.tx)}</p>`:r.k==='p'?'<p>De Kluis kijkt dan opnieuw en meldt zich alleen als de rekensom daar reden voor geeft.</p>':''}</div><span></span></div>`;}
+function puntRegel(p,pre){const c=comm(p.cid),t=puntTekst(p),k=pre+p.sleutel,o=ui.punt===k,dkey='punt:'+p.sleutel,nm=nr=>{const l=ledenVan(c.id).find(x=>x.nr===nr);return l?naamVan(l):S.naam.get(nr)||'Debiteur '+nr;};
+ return`<div class="regel ${t.type}" data-punt="${esc(p.sleutel)}"><div class="dag"><b>${dkk(p.datum)}</b>${t.dag}</div><div class="tk">${TEKEN[t.type]}</div>
+  <div class="wat"><span class="soort">${t.soort}</span><b>${esc(t.titel)}</b><p>${esc(t.tekst)}</p>${p.nieuw.length?`<p class="mut">Eerder afgehandeld op ${dk(p.op)}. Sindsdien erbij: ${esc(p.nieuw.map(nm).join(', '))}.</p>`:''}${p.notitie&&!o?`<p class="mut">Notitie: ${esc(p.notitie)}</p>`:''}${drafts.has(dkey)&&!o?'<p class="let">Je notitie is nog niet opgeslagen.</p>':''}</div>
+  <button class="btn sm" data-a="punt" data-id="${esc(k)}" data-k="p-${esc(k)}" aria-expanded="${o}">${o?'Sluiten':'Openen'}</button>
+  ${o?`<div class="punt-open">
+   ${exportOud()>K.EXPORT_OUD_DAGEN?`<p class="melding" data-m="punt-oud">${esc(oudTekst())}</p>`:''}
+   <ul class="punt-leden">${p.leden.map(x=>`<li><b>${esc(nm(x.nr))}</b> <span class="mut">${esc(x.nr)}</span><p>${p.soort==='afgelopen'?(x.saldo==null?'Niet in de export van '+dk(S.peil)+'.':'Rekening '+E(x.saldo)+' op '+dkk(S.peil)+(x.boven?', boven de grens van '+E(S.grens)+'.':', niet boven de grens.'))
+    :'Rekening '+E(x.saldo)+' op '+dkk(S.peil)+'. Tot '+dkk(p.datum)+' '+(x.termijnen===1?'staat er nog ongeveer 1 termijn':'staan er nog ongeveer '+x.termijnen+' termijnen')+' van '+E(x.maand)+'. Zonder nieuwe consumpties blijft er dan <span class="prog">'+E(x.rest)+'</span> open.'}</p></li>`).join('')}</ul>
+   <label class="veld">Notitie of besluit<textarea data-d="${esc(dkey)}" name="notitie" data-k="pn-${esc(k)}" maxlength="1000" placeholder="Wat is er afgesproken of besloten, met wie en wanneer?">${esc(dv(dkey,'notitie',p.notitie))}</textarea></label>
+   <div class="rijknop"><button class="btn pri" data-a="punt-af" data-id="${esc(p.sleutel)}" data-k="pa-${esc(k)}">Afhandelen</button><button class="btn" data-a="punt-bewaar" data-id="${esc(p.sleutel)}" data-k="pb-${esc(k)}">Alleen notitie bewaren</button>${pre?'':`<button class="lnk2" data-a="open" data-id="${esc(c.id)}">Open het dossier</button>`}</div>
+   <p class="mut klein">Afgehandeld blijft afgehandeld zolang de situatie dezelfde is. Het punt komt terug bij het volgende meldmoment, bij een andere einddatum of als er een lid bij komt.</p></div>`:''}</div>`;}
+function afgehandeld(cid){return store.list('commissie/punt/').filter(d=>d&&d.status==='klaar'&&d.sleutel&&(!cid||d.cid===cid)&&!PP.some(p=>p.sleutel===d.sleutel&&p.status==='open')).sort((a,b)=>(b.ts||0)-(a.ts||0));}
+function afgLijst(L,pre){return`<ul>${L.map(o=>`<li><div><b>${esc((comm(o.cid)||{}).naam||'Commissie bestaat niet meer')}</b><br><span class="mut">afgehandeld op ${dk(o.op)}</span></div><div><b>${esc(o.titel||'Aandachtspunt')}</b>${o.notitie?`<p>${esc(o.notitie)}</p>`:'<p>Zonder notitie.</p>'}</div><button class="btn sm" data-a="punt-her" data-id="${esc(o.sleutel)}" data-k="${pre}her-${esc(o.sleutel)}">Heropenen</button></li>`).join('')}</ul>`;}
+function renderMain(){const A=actief(),AR=CC.filter(arch),uniek=new Set(),dubbel=new Set();A.forEach(c=>new Set(ledenVan(c.id).map(l=>l.nr)).forEach(nr=>{if(uniek.has(nr))dubbel.add(nr);uniek.add(nr);}));
+ const tot=[...uniek].reduce((a,nr)=>a+(saldo(nr)||0),0),nP=openP().length,dgO=exportOud();
+ const sorteer=x=>x.slice().sort((a,b)=>String(a.eindeRegeling)<String(b.eindeRegeling)?-1:String(a.eindeRegeling)>String(b.eindeRegeling)?1:a.naam.localeCompare(b.naam,'nl'));
+ const wees=LL.filter(l=>!comm(l.cid));
+ let h='';
+ if(store.fout)h+=`<div class="melding" role="alert">Geen verbinding met de server: ${esc(store.fout)}</div>`;
+ if(!S.peil)h+='<div class="melding" data-m="geen-export">Er is nog geen ouderdomsanalyse ingeladen: de rekeningen zijn nog niet bekend. <a href="ouderdom.html">Naar de ouderdomsanalyse</a></div>';
+ else if(dgO>K.EXPORT_OUD_DAGEN)h+=`<div class="melding" data-m="export-oud">De laatste export is van ${dk(S.peil)} en dus ${dgO} dagen oud. Laad een nieuwe export in voordat je op deze cijfers handelt. <a href="ouderdom.html">Naar de ouderdomsanalyse</a></div>`;
+ h+=`<section class="intro"><div><h1>Het commissiejaar</h1>
+  <p>${A.length?`<b>${mv(A.length,'lopende commissie','lopende commissies')}</b> met ${mv(uniek.size,'lid','leden')}, samen <b>${E(tot)}</b> op de rekening. `:''}${nP?`<b>${mv(nP,'aandachtspunt vraagt','aandachtspunten vragen')}</b> om opvolging.`:A.length?'Er staat nu niets open.':'Hier houd je bij wie welke commissie doet en tot wanneer de regeling loopt.'}${dubbel.size?`<span class="dubbel" data-m="dubbel">${mv(dubbel.size,'lid zit','leden zitten')} in meer dan één commissie en ${dubbel.size===1?'is':'zijn'} in dit totaal één keer geteld. Per commissie telt de rekening van zo'n lid in elke commissie mee.</span>`:''}</p></div>
+  <p class="peil">${S.peil?'Rekeningen volgens de ouderdomsanalyse van '+dk(S.peil)+'. Een incasso die onderweg is telt daarin nog mee als open.':''}</p></section>
+ <section class="jaar" aria-label="Tijdlijn van alle commissies">
+  <div class="jaar-kop"><h2>Commissietijd en uitloop van de regeling</h2>
+   <div class="legenda" aria-label="Legenda">
+    <span><i class="t t-ct"></i>commissietijd</span><span><i class="t t-rg"></i>uitloop regeling</span><span><i class="t t-ko"></i>kortingsdatum</span>
+    <span><i class="t t-cm"></i>meldmoment dat nog komt</span><span><i class="t t-gw"></i>meldmoment geweest</span><span><i class="t t-pr"></i>prognose</span><span><i class="t t-ui"></i>uitzondering</span></div>
+   <div class="venster"><button data-a="venster" data-n="-1" data-k="v-1" aria-label="Drie maanden eerder">‹</button><button class="breed" data-a="venster" data-n="0" data-k="v0">Vandaag</button><button data-a="venster" data-n="1" data-k="v1" aria-label="Drie maanden later">›</button></div></div>
+  <div class="mndrij"><span>Commissie</span><div class="mnds" aria-hidden="true">${maandkop()}</div><span>Rekening samen</span></div>
+  <ul id="banen">${sorteer(A).map(baan).join('')}${ui.archief?sorteer(AR).map(baan).join(''):''}${ui.nieuw?conceptBlok():''}</ul>
+  ${!A.length&&!ui.nieuw?`<div class="leeg-blok" style="padding-inline:20px"><b>Nog geen lopende commissies</b>Maak de eerste aan: een naam en twee datums zijn genoeg. <button class="btn pri" style="margin-top:12px;display:flex" data-a="nieuw" data-k="nieuw2">Nieuwe commissie</button></div>`:''}
+  <div class="jaar-voet"><span>${A.length?'Op volgorde van het einde van de regeling. Klik een baan voor het dossier.':''}</span>
+   <span class="sp">${AR.length?`<button class="lnk2" data-a="toonarchief" data-k="arch" aria-pressed="${ui.archief}">${ui.archief?'Verberg archief':'Toon archief ('+AR.length+')'}</button>`:'Het archief is leeg'}</span></div>
+ </section>`;
+ if(wees.length)h+=`<div class="melding" data-m="wees">${mv(wees.length,'lid hoort','leden horen')} bij een commissie die niet meer bestaat en ${wees.length===1?'is':'zijn'} daardoor niet uitgezonderd: ${wees.map(l=>esc(naamVan(l))+' ('+esc(l.nr)+') <button class="lnk2" data-a="wees-weg" data-id="'+esc(l._pad)+'">Verwijderen</button>').join(', ')}</div>`;
+ const Ag=agenda();
+ h+=`<section class="sectie" aria-labelledby="dm"><h2 id="dm">Deze maand</h2><p>Alles wat tot en met ${dk(plusD(NU,31))} speelt, per commissie. Wat het eerst speelt staat bovenaan.</p>`;
+ h+=Ag.length?Ag.map(g=>{const t=totaal(g.c.id);return`<div class="groep" data-groep="${esc(g.c.id)}"><div><h3><button data-a="open" data-id="${esc(g.c.id)}" data-k="g-${esc(g.c.id)}">${esc(g.c.naam)}</button></h3><small>${mv(t.van,'lid','leden')}, ${E(t.som)}</small></div><div>${g.r.map(regel).join('')}</div></div>`;}).join(''):`<div class="leeg-blok"><b>Een rustige maand</b>${A.length?'In de komende 31 dagen loopt er niets af en staat er niets open.':'Zodra er commissies zijn, staat hier wat er de komende weken speelt.'}</div>`;
+ const af=afgehandeld();
+ if(af.length)h+=`<details class="afg" data-det="afg"${ui.afg?' open':''}><summary data-k="afg">Afgehandeld (${af.length})</summary>${afgLijst(af,'')}</details>`;
+ h+=`</section>
+ <details class="uitleg" data-det="uitleg"${ui.uitleg?' open':''}><summary data-k="uitleg">Wat De Kluis bij commissieleden in de gaten houdt</summary><ul>
+  <li><b>Niet op de lijst financieel geschorst.</b> Tot en met de einddatum van de regeling staat een commissielid niet in de Excel met geschorsten, niet bij de acties en niet op de bellijst van de administratie. Heeft de administratie al een lopende afspraak met het lid, dan blijft die wel zichtbaar. Na de einddatum, of als je de commissie archiveert, geldt de gewone grens weer.</li>
+  <li><b>Een maand en een week vooraf.</b> 31 en 7 dagen voor het einde van de regeling, en bij een commissie met korting ook voor het einde van de commissietijd, kijkt De Kluis of de rekening volgens de rekensom op tijd op nul komt. Zo niet, dan staat er één aandachtspunt per commissie en per moment.</li>
+  <li><b>De rekensom.</b> De rekening uit de laatste export, min het maandbedrag voor elke termijn die nog komt. Termijnen zijn geteld in hele maanden vanaf de datum van de export; de incassodag is niet vastgelegd. Nieuwe consumpties zitten er niet in: het is een prognose.</li>
+  <li><b>De rekening.</b> Je ziet de rekening uit de laatste ouderdomsanalyse en het verschil met ongeveer een maand eerder. Consumpties, incasso's en correcties lopen daarin door elkaar. Het verschil zegt niet of het maandbedrag is voldaan.</li>
+  <li><b>Geen oordeel over betalen.</b> Uit de wekelijkse export is niet met zekerheid te zien of een maandbedrag is voldaan. De Kluis zegt daar dus niets over.</li>
+  <li><b>Meerdere commissies.</b> Een lid kan in meer dan één commissie zitten. De uitzondering loopt dan tot en met de laatste einddatum van de lopende regelingen.</li></ul></details>`;
+ $('#main').innerHTML=h;}
+
+/* ---------- grafieken ---------- */
+function grafiek(P,o){const W=o.W,H=o.H||190,pl=46,pr=14,pt=14,pb=26,x0=T(P[0][0]),x1=Math.max(T(o.einde||NU),T(NU)+30*864e5,T(P[P.length-1][0])+1),mx=Math.max(...P.map(p=>p[1]),o.grens||0,o.prog||0,100)*1.08;
+ const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-Math.max(0,v)/mx)*(H-pt-pb),lst=P[P.length-1];
+ let g=`<svg class="grafiek" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">`;
+ g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="rgba(36,21,18,.3)"/><text x="${pl-8}" y="${Y(0)+4}" text-anchor="end">€ 0</text><text x="${pl-8}" y="${Y(mx/1.08)+4}" text-anchor="end">${Math.round(mx/1.08).toLocaleString('nl-NL')}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(mx/1.08)}" y2="${Y(mx/1.08)}" stroke="rgba(36,21,18,.08)"/>`;
+ if(o.grens&&o.grens<mx)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(o.grens)}" y2="${Y(o.grens)}" stroke="rgba(36,21,18,.35)" stroke-dasharray="1 4"/><text x="${pl+6}" y="${Y(o.grens)<pt+34?Y(o.grens)+15:Y(o.grens)-5}">gewone grens ${E(o.grens)}</text>`;
+ (o.merk||[]).forEach(([d,t],i)=>{if(!isDatum(d))return;const x=X(T(d));if(x<pl||x>W-pr+1)return;g+=`<line x1="${x}" x2="${x}" y1="${pt}" y2="${Y(0)}" stroke="rgba(138,16,2,.45)"/><text x="${x-5}" y="${i?pt+16:H-8}" text-anchor="end">${t}</text>`;});
+ g+=`<line x1="${X(T(NU))}" x2="${X(T(NU))}" y1="${pt-6}" y2="${Y(0)}" stroke="#241512" stroke-width="1.5"/><text x="${X(T(NU))-5}" y="${pt+2}" text-anchor="end" fill="#241512">vandaag</text>`;
+ g+=`<polyline fill="none" stroke="#8a1002" stroke-width="2.2" stroke-linejoin="round" points="${P.map(p=>X(T(p[0])).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/><circle cx="${X(T(lst[0]))}" cy="${Y(lst[1])}" r="4" fill="#8a1002"/>`;
+ if(o.einde&&o.einde>NU&&o.prog!=null){const ex=X(T(o.einde)),ey=Y(o.prog);g+=`<line x1="${X(T(lst[0]))}" y1="${Y(lst[1])}" x2="${ex}" y2="${ey}" stroke="#241512" stroke-width="1.6" stroke-dasharray="5 5"/><rect x="${ex-5}" y="${ey-5}" width="10" height="10" fill="#fffaf1" stroke="#241512" stroke-width="1.6" stroke-dasharray="3 2" transform="rotate(45 ${ex} ${ey})"/><text x="${ex-10}" y="${ey-14}" text-anchor="end" fill="#241512" font-style="italic">prognose ${E(o.prog)}</text>`;}
+ return g+'</svg>';}
+function vonk(P){if(P.length<2)return'';const W=92,H=26,v=P.map(p=>p[1]),mx=Math.max(...v,1),mn=Math.min(...v),sp=Math.max(mx-mn,1),t0=T(P[0][0]),t1=T(P[P.length-1][0]),X=p=>2+(T(p[0])-t0)/Math.max(1,t1-t0)*(W-6),Y=p=>3+(1-(p[1]-mn)/sp)*(H-6);
+ return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline fill="none" stroke="#8a1002" stroke-width="1.5" points="${P.map(p=>X(p).toFixed(1)+','+Y(p).toFixed(1)).join(' ')}"/><circle cx="${X(P[P.length-1])}" cy="${Y(P[P.length-1])}" r="2.4" fill="#8a1002"/></svg>`;}
+const dW=()=>Math.min(820,window.innerWidth)-(telefoon()?32:59);
+
+/* ---------- dossier ---------- */
+function renderDossier(){const el=$('#dossier'),c=ui.open&&comm(ui.open);el.classList.toggle('aan',!!c);$('#sluier').classList.toggle('aan',!!c);document.body.style.overflow=c?'hidden':'';
+ if(!c){el.innerHTML='';ui.open=null;return;}
+ const L=ledenVan(c.id),P=openP(c.id),pg=totProg(c),lop=c.eindeRegeling>=NU&&!arch(c),t=totaal(c.id),nT=K.termijnen(S.peil||NU,c.eindeRegeling);
+ const eerste=[c.start,c.gemaakt&&K.iso(c.gemaakt),...L.map(l=>l.sinds),NU].filter(isDatum).sort()[0],laatste=[c.eindeRegeling,NU,...L.map(l=>l.eindeRegeling||'')].filter(isDatum).sort().pop();
+ const A={a0:plusM(eerste.slice(0,8)+'01',-1),a1:plusM(laatste.slice(0,8)+'01',2)};
+ const tabs=[['leden',telefoon()?'Leden':'Leden en rekening'],['notities',telefoon()?'Notities':'Notities en besluiten'],['voorwaarden','Voorwaarden']];
+ el.innerHTML=`${arch(c)?`<div class="archiefband"><span>Gearchiveerd op ${dk(c.archiefOp)}. Leden, notities en geschiedenis blijven bewaard. De leden zijn door deze commissie niet meer uitgezonderd.</span><button class="btn sm licht" data-a="herstel" data-id="${esc(c.id)}" data-k="herstel">Terugzetten</button></div>`:''}
+ <div class="d-kop"><div class="boven"><div style="margin-right:auto"><h2 id="d-titel">${esc(c.naam)}</h2><p class="sub">${arch(c)?'Regeling liep tot en met '+dk(c.eindeRegeling):lop?(c.eindeCommissie>=NU?'Commissietijd loopt nog '+mv(dagen(NU,c.eindeCommissie),'dag','dagen')+', regeling':'Commissietijd voorbij, regeling loopt')+' nog ongeveer '+mv(nT,'termijn','termijnen')+', tot en met '+dk(c.eindeRegeling):'Regeling afgelopen op '+dk(c.eindeRegeling)}</p></div><button class="x" data-a="sluit" data-k="d-sluit" aria-label="Dossier sluiten">×</button></div>
+  <dl class="d-feiten"><div><dt>Rekening samen</dt><dd>${E(t.som)}${t.n<t.van?` <small>bij ${t.n} van ${t.van} leden</small>`:''}</dd></div><div><dt>Leden</dt><dd>${L.length}</dd></div><div><dt>Per maand</dt><dd>${E(Number(c.maand)||0)}${Number(c.korting)>0?' <small>korting '+E(Number(c.korting))+'</small>':''}</dd></div>${lop?`<div><dt>Prognose bij afloop</dt><dd class="prog">${E(pg)}</dd></div>`:''}</dl>
+  <div class="d-spoor" aria-hidden="true"><div class="spoor">${spoor(c,{as:A,kaal:1})}</div></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,tx])=>`<button role="tab" aria-selected="${ui.tab===k}" data-a="tab" data-id="${k}" data-k="tab-${k}">${tx}${k==='notities'&&P.length?`<span class="tel">${P.length}</span>`:''}</button>`).join('')}</div></div>
+ <div class="d-lijf" role="tabpanel">${({leden:tabLeden,notities:tabNotities,voorwaarden:tabVoorwaarden})[ui.tab](c,L)}</div>`;}
+function tabLeden(c,L){const W=dW(),lop=c.eindeRegeling>=NU&&!arch(c);let h='';
+ if(!arch(c))h+=ui.bulk?bulkBlok(c):`<div class="rijknop" style="margin-bottom:20px"><button class="btn pri" data-a="bulk" data-k="bulk">Leden toevoegen</button><span class="mut klein">Plak namen of debiteurennummers, één of een hele rij. Je ziet eerst wie herkend is.</span></div>`;
+ if(!L.length)return h+`<div class="leeg-blok"><b>Nog geen leden in deze commissie</b>${arch(c)?'':'Plak hierboven de namen of nummers uit de commissielijst.'}</div>`;
+ /* de rekening van de huidige leden samen, per export */
+ const uL=[...new Set(L.map(l=>l.nr))],datums=[...new Set(S.H.map(x=>x.datum).concat(S.peil?[S.peil]:[]))].sort(),som=datums.map(d=>{const hd=S.H.find(x=>x.datum===d);return[d,uL.reduce((a,nr)=>{const v=hd?hd.s[nr]:null;return a+(v!=null?Number(Array.isArray(v)?v[0]:v)||0:(d===S.peil?saldo(nr)||0:0));},0)];});
+ if(som.length>=2)h+=`<div class="blok"><h3>Rekening van de leden samen</h3><p>Eén punt per export, voor de leden die nu in de commissie zitten. ${lop?'De stippellijn is de prognose zonder nieuwe consumpties.':''}</p>
+  ${grafiek(som,{W,H:telefoon()?170:200,einde:lop?c.eindeRegeling:null,prog:lop?totProg(c):null,label:'Rekening van de leden samen per export',merk:[[c.eindeCommissie,'einde commissietijd'],[c.eindeRegeling,'einde regeling']]})}
+  <p class="bij">De lijn laat de stand zien. Een lagere rekening is geen bewijs van een voldaan maandbedrag en een hogere geen bewijs van het tegendeel: consumpties komen erbij en een incasso die onderweg is staat nog open.</p></div>`;
+ const verK=S.eerder?'Sinds '+dkk(S.eerder.datum):'Verschil';
+ h+=`<div class="blok"><h3>Leden</h3><p>Klik een lid voor het verloop, de incasso en om een uitzondering vast te leggen. <span class="vlagje" style="margin-left:4px"></span>markeert een afwijking van de commissieafspraak.</p>
+  <div class="ledenkop"><span>Lid</span><span>Verloop</span><span>Rekening</span><span>${verK}</span><span>Per maand</span><span>Prognose bij afloop</span></div>
+  ${L.slice().sort((a,b)=>(saldo(b.nr)||0)-(saldo(a.nr)||0)||naamVan(a).localeCompare(naamVan(b),'nl')).map(l=>lidRij(l,c,W)).join('')}
+  <p class="bij">${S.eerder?'Het verschil is de rekening van nu min die in de export van '+dk(S.eerder.datum)+'. Consumpties, incasso\'s en correcties lopen hierin door elkaar. Dit zegt niet of het maandbedrag is voldaan.':'Er is geen export van ongeveer een maand eerder, dus geen vergelijking.'} De prognose bij afloop is de rekening van nu min de afgesproken termijnen, zonder nieuwe consumpties.</p></div>`;
+ return h;}
+function lidRij(l,c,W){const F=K.feiten(l,c,S,NU),o=ui.lid===l._pad,R=K.reeks(S,l.nr),ook=ookIn(l),k='uz:'+l._pad,v=F.verschil,inc=o?incassoVan(l.nr):null,pk=esc(l._pad);
+ const vs=F.saldo==null?'':!v?'':v.ontbreekt?'niet in de export van '+dkk(v.datum):Math.abs(v.bedrag)<0.005?'gelijk':Ev(v.bedrag)+(telefoon()?' sinds '+dkk(v.datum):'');
+ return`<div class="lid${o?' open':''}" data-lid="${esc(l.nr)}"><button class="lidrij" data-a="lid" data-id="${pk}" data-k="lid-${pk}" aria-expanded="${o}">
+  <span class="nm"><b>${K.heeftUitzondering(l)?'<i class="vlagje" title="Uitzondering"></i>':''}${esc(naamVan(l))}</b><small>${esc(l.nr)}${F.eigenMaand?', '+E(F.maand)+' per maand':''}${F.eigenEinde?', regeling tot en met '+dk(F.einde):''}</small>${ook.length?`<small class="ook">Zit ook in ${esc(ook.map(x=>x.naam).join(' en '))}</small>`:''}</span>
+  <span class="spk">${vonk(R)}</span><span class="rek">${F.saldo==null?'<span class="mut" style="font-weight:400;white-space:normal">niet in de export</span>':E(F.saldo)}</span><span class="vs vsw">${vs}</span>
+  <span class="mdw${F.eigenMaand?' afw':''}">${E(F.maand)}</span><span class="pgw">${!F.loopt?'<span class="mut">'+(arch(c)?'archief':'afgelopen')+'</span>':F.rekensom==null?'':`<span class="prog">${E(F.rekensom)}</span>`}</span></button>
+  ${o?`<div class="lid-open">
+   ${R.length>=2?grafiek(R,{W:W-16,H:telefoon()?170:190,einde:F.loopt?F.einde:null,prog:F.loopt?F.rekensom:null,grens:S.grens,label:'Rekening van '+naamVan(l)+' per export',merk:[[c.eindeCommissie,'einde commissietijd'],[F.einde,'einde regeling']]})+'<p class="bij" style="margin-top:-8px">Verloop van de rekening. Eén punt per export. De lijn laat de stand zien, niet wat er is voldaan.</p>':'<p class="bij" style="margin:0">Verloop van de rekening: er zijn nog geen twee exports met dit lid.</p>'}
+   <dl class="feiten">
+    ${F.saldo==null?`<div><dt>Rekening</dt><dd>Niet in de export van ${dk(S.peil)}</dd><dd>Geen open posten, of het debiteurennummer klopt niet. Controleer het nummer.</dd></div>`:`<div><dt>Rekening</dt><dd>${E(F.saldo)}</dd><dd>Open posten in de export van ${dk(S.peil)}. Een incasso die onderweg is telt nog mee.</dd></div>`}
+    ${F.saldo==null?'':!v?'<div><dt>Verschil</dt><dd>Geen vergelijking</dd><dd>Er is geen export van ongeveer een maand eerder.</dd></div>':v.ontbreekt?`<div><dt>Verschil met ${dk(v.datum)}</dt><dd>Geen vergelijking</dd><dd>Het lid stond niet in de export van ${dk(v.datum)}.</dd></div>`:`<div><dt>Verschil met ${dk(v.datum)}</dt><dd>${Math.abs(v.bedrag)<0.005?'Gelijk':Ev(v.bedrag)}</dd><dd>Consumpties, incasso's en correcties lopen hierin door elkaar. Dit zegt niet of het maandbedrag is voldaan.</dd></div>`}
+    ${F.loopt?`<div><dt>Nog ongeveer ${mv(F.termijnen,'termijn','termijnen')}</dt><dd>${F.termijnen} × ${E(F.maand)} = ${E(F.afgesproken)}</dd><dd>Geteld in hele maanden van ${dkk(S.peil||NU)} tot en met ${dk(F.einde)}; de incassodag is niet vastgelegd. Dit is de afspraak, niet wat er binnenkomt.${F.eigenMaand?' Eigen bedrag; de commissie heeft '+E(Number(c.maand)||0)+' per maand.':''}</dd></div>
+    ${F.rekensom==null?'':`<div data-prognose><dt>Prognose bij afloop</dt><dd class="prog">${E(F.rekensom)}</dd><dd>${F.rekensom>0?'Op '+dk(F.einde)+'. Prognose zonder nieuwe consumpties: rekening van nu min de afgesproken termijnen. Komt er nog iets bij, dan wordt dit hoger.':'De afgesproken termijnen dekken de rekening van nu. Nieuwe consumpties zijn niet meegeteld.'}${F.bovenGrens?' In deze rekensom staat de rekening op '+dk(F.einde)+' boven '+E(S.grens)+'. Daarna geldt de gewone grens weer.':''}</dd></div>`}`:`<div><dt>Regeling</dt><dd>${arch(c)?'Gearchiveerd':'Afgelopen op '+dk(F.einde)}</dd><dd>${ook.length?'Het lid zit nog in '+esc(ook.map(x=>x.naam).join(' en '))+'.':'De gewone grens van '+E(S.grens)+' geldt weer.'}</dd></div>`}
+   </dl>
+   ${inc?`<div class="incasso" data-incasso="${esc(l.nr)}"><h4>Incasso</h4>${inc.inc!=null?`<p>In de incasso van ${dk(inc.datum)}: ${Ec(inc.inc)}</p>`:''}${inc.terug.map(x=>`<p>Staat opnieuw open sinds ${dk(x.sinds)}: ${Ec(x.bedrag)}</p>`).join('')}</div>`:''}
+   ${K.heeftUitzondering(l)?`<p class="klein" data-uz-tekst><i class="vlagje"></i>${[F.eigenMaand?E(F.maand)+' per maand in plaats van '+E(Number(c.maand)||0)+'. Reden: '+esc(l.maandReden||'niet vastgelegd')+(l.maandOp?' ('+dk(l.maandOp)+')':'')+'.':'',F.eigenEinde?'Regeling tot en met '+dk(F.einde)+' in plaats van '+dk(c.eindeRegeling)+'. Reden: '+esc(l.eindeReden||'niet vastgelegd')+(l.eindeOp?' ('+dk(l.eindeOp)+')':'')+'.':''].filter(Boolean).join(' ')}</p>`:''}
+   ${arch(c)?'':`<form class="uzform" data-f="uz-bewaar" data-id="${pk}" novalidate><h4><i class="vlagje"></i>${K.heeftUitzondering(l)?'Uitzondering voor dit lid':'Uitzondering vastleggen'}</h4>
+    <label class="veld">Afwijkend maandbedrag (€)<input data-d="${esc(k)}" name="maand" data-k="uzm-${pk}" inputmode="decimal" autocomplete="off" value="${esc(dv(k,'maand',K.heeftMaand(l)?l.maand:''))}" placeholder="${esc(Number(c.maand)||0)} (commissie)"${inv(k,'maand')}>${fout(k,'maand')}</label>
+    <label class="veld">Afwijkende einddatum<input data-d="${esc(k)}" name="einde" data-k="uze-${pk}" type="date" value="${esc(dv(k,'einde',K.heeftEinde(l)?l.eindeRegeling:''))}"${inv(k,'einde')}>${fout(k,'einde')}</label>
+    <label class="veld">Reden<input data-d="${esc(k)}" name="reden" data-k="uzr-${pk}" maxlength="200" autocomplete="off" value="${esc(dv(k,'reden',l.maandReden||l.eindeReden||''))}" placeholder="Zodat je opvolger weet waarom"${inv(k,'reden')}>${fout(k,'reden')}</label>
+    <p>Leeg betekent: de commissieafspraak geldt (${E(Number(c.maand)||0)} per maand, tot en met ${dk(c.eindeRegeling)}). Een bedrag van 0 telt als € 0 per maand. De uitzondering blijft staan als je de commissieafspraak later wijzigt.${drafts.has(k)?' <span class="let">Nog niet opgeslagen.</span>':''}</p>
+    <div class="rijknop"><button class="btn pri sm" data-k="uzb-${pk}">Uitzondering vastleggen</button>${K.heeftUitzondering(l)?`<button type="button" class="btn sm" data-a="uz-weg" data-id="${pk}" data-k="uzw-${pk}">Uitzondering intrekken</button>`:''}<button type="button" class="lnk2" style="margin-left:auto" data-a="lid-weg" data-id="${pk}" data-k="lw-${pk}">Uit de commissie halen</button></div></form>`}
+  </div>`:''}</div>`;}
+
+/* leden plakken, met een controlestap */
+function bulkBlok(c){const b=ui.bulk,k='bulk:'+c.id;
+ if(b.stap==='invoer')return`<div class="toevoeg"><h4>Leden toevoegen aan ${esc(c.naam)}</h4><p>Plak namen of debiteurennummers, één per regel. Nummers mogen ook met komma's achter elkaar. Er wordt nog niets vastgelegd: eerst zie je wie herkend is.</p>
+  <label class="veld">Namen of debiteurennummers<textarea data-d="${esc(k)}" name="tekst" id="bulk-t" data-k="bulk-t" rows="5" placeholder="260036&#10;Voorbeeld, A.&#10;B. Proef">${esc(dv(k,'tekst',''))}</textarea></label>
+  <div class="rijknop"><button class="btn pri" data-a="bulk-controle" data-k="bulk-c">Controleren</button><button class="lnk2" data-a="bulk-weg" data-k="bulk-w">Annuleren</button></div></div>`;
+ const R=b.regels,g=st=>R.map((r,i)=>[r,i]).filter(([r])=>r.st===st),n=R.filter(r=>r.aan&&r.nr&&r.st!=='hier'&&r.st!=='nv').length;
+ const ook=r=>r.ook&&r.ook.length?`<small class="ook">Zit ook in ${esc(r.ook.map(id=>(comm(id)||{}).naam).filter(Boolean).join(' en '))}. Dat mag: het lid komt er hier bij.</small>`:'';
+ const nm=nr=>esc(S.naam.get(nr)||(LL.find(l=>l.nr===nr)||{}).naam||'Debiteur '+nr);
+ const blok=(st,vorm,titel,fn)=>g(st).length?`<h5><i class="vorm ${vorm}"></i>${titel} (${g(st).length})</h5><ul data-groep="${st}">${g(st).map(fn).join('')}</ul>`:'';
+ return`<div class="toevoeg ctrl"><h4>Controle: ${mv(R.length,'regel','regels')} gelezen</h4>
+  ${blok('ok','v-ok','Herkend',([r,i])=>`<li><input type="checkbox" data-bi="${i}" data-k="bi-${i}" id="bi${i}"${r.aan?' checked':''}><label for="bi${i}">${nm(r.nr)}<small>${esc(r.nr)}${saldo(r.nr)!=null?', rekening '+E(saldo(r.nr)):''}. Geplakt: ${esc(r.ruw)}</small>${ook(r)}</label></li>`)}
+  ${blok('mm','v-mm','Meerdere mogelijkheden: kies wie je bedoelt',([r,i])=>`<li><i></i><span><label for="bs${i}">Geplakt: ${esc(r.ruw)}</label><br><select id="bs${i}" data-bs="${i}" data-k="bs-${i}"><option value="">Overslaan</option>${r.kand.map(x=>`<option value="${esc(x)}"${r.nr===x?' selected':''}>${nm(x)} (${esc(x)})</option>`).join('')}</select>${ook(r)}</span></li>`)}
+  ${blok('nr','v-nv','Nummer staat niet in de laatste export',([r,i])=>`<li><input type="checkbox" data-bi="${i}" data-k="bi-${i}" id="bi${i}"${r.aan?' checked':''}><label for="bi${i}">Debiteur ${esc(r.nr)}<small>Geen open posten, of het nummer klopt niet. Controleer het nummer. Aanvinken voegt het lid toe op nummer.</small>${ook(r)}</label></li>`)}
+  ${blok('hier','v-al','Zit al in deze commissie: overgeslagen',([r])=>`<li><i></i><span>${nm(r.nr)}<small>${esc(r.nr)}</small></span></li>`)}
+  ${blok('nv','v-nv','Niet gevonden',([r])=>`<li><i></i><span>${esc(r.ruw)}<small>Geen lid met deze naam in de laatste ouderdomsanalyse. Controleer de spelling of gebruik het debiteurennummer.</small></span></li>`)}
+  <div class="rijknop"><button class="btn pri" data-a="bulk-ok" data-k="bulk-ok"${n?'':' disabled'}>${n?mv(n,'lid','leden')+' toevoegen':'Niets om toe te voegen'}</button><button class="btn" data-a="bulk-terug" data-k="bulk-terug">Terug naar de invoer</button><button class="lnk2" data-a="bulk-weg" data-k="bulk-w">Annuleren</button></div></div>`;}
+
+const SOORT={notitie:'Notitie',besluit:'Besluit',voorwaarde:'Voorwaarden gewijzigd',uitzondering:'Uitzondering','lid-erbij':'Lid erbij','lid-eraf':'Lid eraf',archief:'Gearchiveerd',terug:'Teruggezet',kopie:'Kopie',aangemaakt:'Aangemaakt'};
+const logRij=x=>`<li><time datetime="${esc(x.datum)}">${dk(x.datum)}</time><div><b>${esc(SOORT[x.soort]||x.soort)}</b>${x.wie?` <span class="mut">${esc(x.wie)}</span>`:''}<br>${esc(x.tekst||'')}</div></li>`;
+function tabNotities(c){const P=openP(c.id),Lg=logVan(c.id).filter(x=>x.soort==='notitie'||x.soort==='besluit'),af=afgehandeld(c.id),k='nt:'+c.id;
+ return`<div class="blok"><h3>Open aandachtspunten</h3>${P.length?`<p>Leg een notitie of besluit vast en handel af.</p>${P.map(p=>puntRegel(p,'d:')).join('')}`:`<div class="leeg-blok" style="padding:8px 0 0"><b>Niets open</b>${arch(c)?'Deze commissie is gearchiveerd.':'De Kluis meldt zich een maand en een week voor elke deadline, en alleen als de rekensom daar reden voor geeft.'}</div>`}</div>
+ <div class="blok"><h3>Notities en besluiten</h3><p>Voor jezelf en voor je opvolger. Elke regel krijgt de datum van vandaag.</p>
+  <form data-f="nt-bewaar" data-id="${esc(c.id)}" style="display:grid;gap:10px;margin-bottom:14px"><label class="veld">Nieuwe notitie<textarea data-d="${esc(k)}" name="tekst" data-k="nt-t" maxlength="1000" placeholder="Bijvoorbeeld: met de praeses afgesproken dat de herinnering in week 2 uitgaat">${esc(dv(k,'tekst',''))}</textarea>${fout(k,'tekst')}</label>
+   <div class="rijknop"><button class="btn pri sm" data-k="nt-ok">Notitie bewaren</button>${drafts.has(k)?'<span class="let">Nog niet opgeslagen.</span>':''}</div></form>
+  ${Lg.length?`<ul class="logboek" data-log="notities">${Lg.map(logRij).join('')}</ul>`:'<p class="mut klein">Nog geen notities of besluiten.</p>'}</div>
+ ${af.length?`<div class="blok"><h3>Afgehandelde aandachtspunten</h3><div class="afg" style="margin:0;border:0;padding:0">${afgLijst(af,'d')}</div></div>`:''}`;}
+function tabVoorwaarden(c,L){const k='vw:'+c.id,ko=Number(c.korting)>0,U=L.filter(K.heeftUitzondering),Lg=logVan(c.id).filter(x=>x.soort!=='notitie'&&x.soort!=='besluit'),n=L.length,lop=c.eindeRegeling>=NU&&!arch(c);
+ const mm=[];if(!arch(c)){const dl=[[c.eindeRegeling,'het einde van de regeling']];if(ko&&c.eindeCommissie!==c.eindeRegeling)dl.push([c.eindeCommissie,'het einde van de commissietijd']);dl.forEach(([d,w])=>{if(isDatum(d))mm.push(dk(plusD(d,-31))+' en '+dk(plusD(d,-7))+' (voor '+w+')');});}
+ const v=(nm,lbl,attr,breed)=>`<label class="veld${breed?' breed':''}">${lbl}<input data-d="${esc(k)}" name="${nm}" data-k="vw-${nm}" ${attr} value="${esc(dv(k,nm,c[nm]))}"${inv(k,nm)}>${fout(k,nm)}</label>`;
+ return`<div class="blok"><h3>De afspraak in gewone woorden</h3><ul class="zinnen" data-zinnen>
+   <li>De commissietijd loopt ${isDatum(c.start)?'van '+dk(c.start)+' ':''}tot en met ${dk(c.eindeCommissie)}.${isDatum(c.start)?'':' Het begin is niet vastgelegd.'}</li>
+   <li>De regeling loopt tot en met ${dk(c.eindeRegeling)}. Tot en met die dag staan de leden niet op de lijst financieel geschorst${arch(c)?'; omdat de commissie is gearchiveerd, geldt dat nu niet meer':''}.</li>
+   <li>Het afgesproken bedrag is ${E(Number(c.maand)||0)} per lid per maand, los van wat een lid consumeert.</li>
+   <li>${ko?'Staat de hele rekening op nul vóór het einde van de commissietijd, dan krijgt het lid '+E(Number(c.korting))+' korting.':'Deze commissie heeft geen korting.'}</li>
+   ${mm.length?`<li>De Kluis kijkt op ${esc(mm.join(', en op '))} of de rekening volgens de rekensom op tijd op nul komt.</li>`:''}
+   <li>Na ${dk(c.eindeRegeling)} geldt de gewone grens van ${E(S.grens)} weer.</li>
+   ${c.toelichting?`<li>Toelichting: ${esc(c.toelichting)}</li>`:''}</ul>
+  ${arch(c)?'':ui.vw?`<form class="vwform" data-f="vw-bewaar" data-id="${esc(c.id)}" novalidate>
+   ${v('naam','Naam','maxlength="60" autocomplete="off"',1)}${v('start','Begin commissietijd (mag leeg)','type="date"')}${v('eindeCommissie','Einde commissietijd','type="date"')}${v('eindeRegeling','Regeling loopt tot en met','type="date"')}
+   ${v('maand','Per maand (€)','inputmode="decimal" autocomplete="off"')}${v('korting','Korting (€)','inputmode="decimal" autocomplete="off"')}<span></span>
+   <label class="veld breed">Toelichting voor je opvolger<textarea data-d="${esc(k)}" name="toelichting" data-k="vw-toel" maxlength="600">${esc(dv(k,'toelichting',c.toelichting))}</textarea></label>
+   <p class="breed let" data-let="${esc(k)}" aria-live="polite">${esc(letOp(k,c))}</p>
+   <div class="breed rijknop"><button class="btn pri" data-k="vw-ok">Wijziging opslaan</button><button type="button" class="btn" data-a="vw-weg" data-k="vw-weg">Annuleren</button><span class="mut klein">Een andere einddatum verandert direct wie is uitgezonderd. Je kunt het 15 seconden ongedaan maken.</span></div></form>`
+   :`<div class="rijknop" style="margin-top:14px"><button class="btn" data-a="vw" data-k="vw-open">Voorwaarden wijzigen</button>${drafts.has(k)?'<span class="let">Je hebt wijzigingen getypt die nog niet zijn opgeslagen.</span>':''}</div>`}</div>
+ <div class="blok"><h3>Uitzonderingen</h3>${U.length?`<ul class="logboek" data-uz-lijst>${U.map(l=>`<li><span><i class="vlagje"></i>${esc(naamVan(l))}</span><div>${[K.heeftMaand(l)?E(K.maandVan(l,c))+' per maand in plaats van '+E(Number(c.maand)||0)+'. Reden: '+esc(l.maandReden||'niet vastgelegd')+'.':'',K.heeftEinde(l)?'Regeling tot en met '+dk(l.eindeRegeling)+' in plaats van '+dk(c.eindeRegeling)+'. Reden: '+esc(l.eindeReden||'niet vastgelegd')+'.':''].filter(Boolean).join('<br>')}</div></li>`).join('')}</ul>`:'<p class="mut klein">Geen. Alle leden volgen de commissieafspraak.</p>'}</div>
+ <div class="blok"><h3>Geschiedenis</h3><p>Wat er aan de voorwaarden en de leden is gewijzigd, met datum.</p>${Lg.length?`<ul class="logboek" data-log="geschiedenis">${Lg.map(logRij).join('')}</ul>`:'<p class="mut klein">Nog niets vastgelegd. Wijzigingen van vóór deze versie van de pagina zijn niet bewaard.</p>'}</div>
+ <div class="gevaar">
+  <div><p>Dezelfde voorwaarden voor een nieuw jaar. De leden, uitzonderingen en notities gaan niet mee; de datums vul je opnieuw in.</p><button class="btn" data-a="dup" data-id="${esc(c.id)}" data-k="dup">Dupliceren zonder leden</button></div>
+  ${arch(c)?'':ui.zeker==='arch'?`<div class="zeker" data-zeker="arch" role="alertdialog" aria-label="Archiveren bevestigen"><p><b>${esc(c.naam)} archiveren?</b> Leden, notities en geschiedenis blijven bewaard en terug te vinden onder Toon archief. ${lop&&n?'De uitzondering op de geschorstenlijst eindigt nu voor '+mv(n,'lid','leden')+': voor hen geldt de gewone grens van '+E(S.grens)+' weer, tenzij ze nog in een andere lopende commissie zitten.':'De uitzondering op de geschorstenlijst eindigt hiermee.'} Je kunt de commissie later terugzetten.</p><div class="rijknop"><button class="btn pri" data-a="arch-ja" data-id="${esc(c.id)}" data-k="arch-ja">Ja, archiveren</button><button class="btn" data-a="zeker-weg" data-k="zeker-weg">Annuleren</button></div></div>`
+   :`<div><p>Klaar met deze commissie? Archiveren bewaart alles. De uitzondering op de geschorstenlijst eindigt dan.</p><button class="btn" data-a="arch" data-k="arch-b">Archiveren</button></div>`}
+  ${!n&&!arch(c)?`<div><p>Per ongeluk aangemaakt? Een commissie zonder leden kun je verwijderen.</p><button class="lnk2" data-a="verwijder" data-id="${esc(c.id)}" data-k="verw">Verwijderen</button></div>`:''}
+ </div>`;}
+
+/* ---------- tekenen, met behoud van cursor en schuifstand ---------- */
+function render(){if(!store||!S)return;const a=document.activeElement,k=a&&a.dataset?a.dataset.k:null,sel=a&&k&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='date'&&a.type!=='checkbox'?[a.selectionStart,a.selectionEnd]:null,sc=$('.d-lijf')?$('.d-lijf').scrollTop:0;
+ renderMain();renderDossier();
+ if($('.d-lijf'))$('.d-lijf').scrollTop=sc;
+ if(k){const n=$$('[data-k]').find(x=>x.dataset.k===k);if(n){n.focus({preventScroll:true});if(sel)try{n.setSelectionRange(sel[0],sel[1]);}catch(e){}}}
+ if(window.Schil)Schil.tel('com',openP().length);
+ const u=ui.open?'?c='+encodeURIComponent(ui.open):location.pathname;if((location.search||location.pathname)!==u)try{history.replaceState(null,'',u);}catch(e){}}
+function focusK(k){const n=$$('[data-k]').find(x=>x.dataset.k===k);if(n)n.focus();return n;}
+
+/* ---------- zoeken ---------- */
+function zoek(){if(!S)return;const z=K.norm($('#q').value),el=$('#zl');if(z.replace(/\s/g,'').length<2){el.hidden=true;return;}const tk=z.split(' '),past=s=>{const n=K.norm(s);return tk.every(t=>n.includes(t));};
+ const r=[];CC.filter(c=>past(c.naam)).forEach(c=>r.push(`<li><button data-a="open" data-id="${esc(c.id)}"><b>${esc(c.naam)}</b><small>Commissie${arch(c)?', gearchiveerd':''}</small></button></li>`));
+ LL.filter(l=>comm(l.cid)&&past(naamVan(l)+' '+l.nr)).forEach(l=>{const c=comm(l.cid);r.push(`<li><button data-a="open" data-id="${esc(c.id)}" data-lid="${esc(l._pad)}"><b>${esc(naamVan(l))}</b><small>${esc(l.nr)}, ${esc(c.naam)}${arch(c)?' (archief)':''}</small></button></li>`);});
+ el.innerHTML=r.slice(0,12).join('')+(r.length>12?`<li class="leeg">${r.length-12} meer. Typ verder om te verfijnen.</li>`:'')||'<li class="leeg">Geen commissie of commissielid gevonden. Een lid toevoegen doe je in het dossier van de commissie.</li>';el.hidden=false;}
+
+/* ---------- handelingen ---------- */
+let terug=null;
+function openD(id,lidPad){if(!comm(id))return;if(ui.open!==id){ui.bulk=null;ui.vw=drafts.has('vw:'+id);ui.zeker=null;ui.punt=null;ui.lid=null;ui.tab='leden';}ui.open=id;if(lidPad){ui.lid=lidPad;ui.tab='leden';}
+ if(arch(comm(id)))ui.archief=true;render();focusK('d-sluit');if(lidPad){const n=$$('[data-k]').find(x=>x.dataset.k==='lid-'+lidPad);if(n)n.scrollIntoView({block:'center'});}}
+function sluit(){ui.open=null;ui.lid=null;ui.bulk=null;ui.zeker=null;ui.punt=null;render();if(terug)focusK(terug);terug=null;}
+function maakCommissie(){const{d,f}=leesVw('nieuw');ui.fout.nieuw=f;if(Object.keys(f).length){render();focusK('n-'+Object.keys(f)[0]);return;}
+ const id='c'+Date.now().toString(36),van=ui.nieuw&&ui.nieuw.van?comm(ui.nieuw.van):null,doc=Object.assign({id},d,{gemaakt:Date.now()});if(!d.start)delete doc.start;if(!doc.toelichting)delete doc.toelichting;
+ if(van)doc.kopieVan=van.id;
+ drafts.delete('nieuw');ui.nieuw=false;ui.fout.nieuw=null;ui.open=id;ui.tab='leden';ui.lid=null;ui.vw=false;ui.bulk={stap:'invoer'};
+ doe('Commissie '+d.naam+' aangemaakt',()=>{store.set('commissie/c/'+id,doc,0);log(id,van?'kopie':'aangemaakt',(van?'Kopie van '+van.naam+', zonder leden. ':'')+'Commissietijd tot en met '+dk(d.eindeCommissie)+', regeling tot en met '+dk(d.eindeRegeling)+', '+E(d.maand)+' per maand'+(d.korting?', korting '+E(d.korting):'')+'.');});
+ toast('Commissie aangemaakt. Plak nu de leden erin.');focusK('bulk-t');}
+const toon=(veld,v)=>veld==='maand'||veld==='korting'?E(Number(v)||0):/^(start|einde)/.test(veld)?(v?dk(v):'leeg'):(v===''||v==null?'leeg':String(v));
+function bewaarVw(id){const c=comm(id);if(!c)return;const k='vw:'+id,{d,f}=leesVw(k,c);ui.fout[k]=f;if(Object.keys(f).length){render();focusK('vw-'+Object.keys(f)[0]);return;}
+ const wijz=Object.keys(d).filter(v=>String(c[v]==null?'':c[v])!==String(d[v]==null?'':d[v])).map(v=>({veld:v,oud:c[v]==null?'':c[v],nieuw:d[v]}));
+ drafts.delete(k);ui.vw=false;ui.fout[k]=null;if(!wijz.length){toast('Er is niets gewijzigd.');render();return;}
+ doe('Voorwaarden van '+d.naam+' gewijzigd',()=>{store.set('commissie/c/'+id,Object.assign(schoon(c),d),0);log(id,'voorwaarde',wijz.map(w=>VELD[w.veld]+': '+toon(w.veld,w.oud)+' wordt '+toon(w.veld,w.nieuw)).join('. ')+'.',{wijz});});
+ toast('Wijziging opgeslagen.');}
+function bewaarUz(pad,intrek){const l=lidOp(pad),c=l&&comm(l.cid);if(!c)return;const k='uz:'+pad,f={},mR=intrek?'':dv(k,'maand',K.heeftMaand(l)?l.maand:'').trim(),e=intrek?'':dv(k,'einde',K.heeftEinde(l)?l.eindeRegeling:'').trim(),reden=dv(k,'reden',l.maandReden||l.eindeReden||'').trim().slice(0,200),m=geld(mR);
+ if(m!==null&&isNaN(m))f.maand='Vul een bedrag in, bijvoorbeeld 250. Leeg betekent het bedrag van de commissie.';
+ if(e&&(!isDatum(e)||+e.slice(0,4)<2000||+e.slice(0,4)>2100))f.einde='Controleer deze datum.';
+ if(!intrek&&m===null&&!e&&!K.heeftUitzondering(l))f.maand='Vul een afwijkend bedrag of een afwijkende einddatum in.';
+ if((m!==null||e)&&!reden)f.reden='Schrijf kort op waarom, zodat het herleidbaar blijft.';
+ ui.fout[k]=f;if(Object.keys(f).length){render();focusK(({maand:'uzm-',einde:'uze-',reden:'uzr-'})[Object.keys(f)[0]]+pad);return;}
+ const nw=schoon(l),wijz=[];
+ const oudM=K.heeftMaand(l)?Number(l.maand):'',nwM=m===null?'':m;if(String(oudM)!==String(nwM))wijz.push({veld:'maand',oud:oudM,nieuw:nwM});
+ const oudE=K.heeftEinde(l)?l.eindeRegeling:'';if(oudE!==e)wijz.push({veld:'eindeRegeling',oud:oudE,nieuw:e});
+ nw.maand=nwM;if(nwM===''){delete nw.maandReden;delete nw.maandOp;}else{if(nw.maandReden!==reden||String(oudM)!==String(nwM))nw.maandOp=NU;nw.maandReden=reden;}
+ if(!e){delete nw.eindeRegeling;delete nw.eindeReden;delete nw.eindeOp;}else{if(nw.eindeReden!==reden||oudE!==e)nw.eindeOp=NU;nw.eindeRegeling=e;nw.eindeReden=reden;}
+ drafts.delete(k);ui.fout[k]=null;if(JSON.stringify(nw)===JSON.stringify(schoon(l))){toast('Er is niets gewijzigd.');render();return;}
+ const zin=wijz.map(w=>w.veld==='maand'?'maandbedrag '+(w.nieuw===''?'weer dat van de commissie ('+E(Number(c.maand)||0)+')':E(w.nieuw)+' in plaats van '+E(Number(c.maand)||0)):'einddatum '+(w.nieuw?dk(w.nieuw)+' in plaats van '+dk(c.eindeRegeling):'weer die van de commissie ('+dk(c.eindeRegeling)+')')).join(', ')||'reden aangepast';
+ doe(intrek?'Uitzondering van '+naamVan(l)+' ingetrokken':'Uitzondering voor '+naamVan(l)+' vastgelegd',()=>{store.set(pad,nw,0);log(c.id,'uitzondering',naamVan(l)+' ('+l.nr+'): '+zin+'.'+(reden&&!intrek?' Reden: '+reden+'.':''),{nr:l.nr,wijz});});
+ toast(intrek?'Uitzondering ingetrokken. De commissieafspraak geldt weer.':'Uitzondering vastgelegd.'+(e&&e<NU?' Let op: deze einddatum is al voorbij. Het lid is door deze commissie niet meer uitgezonderd.':''));}
+function voegToe(c){const R=ui.bulk.regels.filter(r=>r.aan&&r.nr&&r.st!=='hier'&&r.st!=='nv');if(!R.length)return;const namen=[];
+ drafts.delete('bulk:'+c.id);ui.bulk=null;
+ doe(mv(R.length,'lid','leden')+' toegevoegd aan '+c.naam,()=>{R.forEach(r=>{const nr=r.nr,naam=S.naam.get(nr)||(LL.find(l=>l.nr===nr)||{}).naam||'';namen.push((naam||'Debiteur '+nr)+' ('+nr+')');
+   store.set(K.lidPad(nr,c.id),{nr,naam,cid:c.id,maand:'',sinds:NU},0);});
+  log(c.id,'lid-erbij',mv(R.length,'lid','leden')+' toegevoegd: '+namen.join(', ')+'.',{nrs:R.map(r=>r.nr)});});
+ toast(mv(R.length,'lid','leden')+' toegevoegd. '+(c.eindeRegeling>=NU?'Niet op de geschorstenlijst tot en met '+dk(c.eindeRegeling)+'.':'Let op: de regeling van deze commissie is al afgelopen.'));focusK('bulk');}
+function puntDoc(p,status){const t=puntTekst(p),k='punt:'+p.sleutel,not=dv(k,'notitie',p.notitie).trim().slice(0,1000);drafts.delete(k);
+ const doc={sleutel:p.sleutel,cid:p.cid,soort:p.soort,datum:p.datum,fase:p.fase,status,notitie:not,titel:t.titel,leden:p.leden.map(x=>x.nr),ts:Date.now()};if(status==='klaar')doc.op=NU;return doc;}
+const naarConcept=()=>{const n=focusK('n-naam');if(n&&n.scrollIntoView)n.scrollIntoView({block:'center'});};
+
+const ACT={
+ nieuw(){ui.nieuw=ui.nieuw||{};ui.fout.nieuw=null;terug=null;if(ui.open)sluit();else render();naarConcept();},
+ 'nieuw-weg'(){ui.nieuw=false;drafts.delete('nieuw');ui.fout.nieuw=null;render();focusK('nieuw');},
+ 'nieuw-ok':maakCommissie,
+ open(b){if(!ui.open)terug=b.dataset.k||null;$('#zl').hidden=true;$('#q').value='';openD(b.dataset.id,b.dataset.lid);},
+ sluit,
+ tab(b){ui.tab=b.dataset.id;ui.zeker=null;render();if($('.d-lijf'))$('.d-lijf').scrollTop=0;},
+ venster(b){ui.venster=+b.dataset.n?ui.venster+(+b.dataset.n):0;render();},
+ toonarchief(){ui.archief=!ui.archief;render();},
+ punt(b){ui.punt=ui.punt===b.dataset.id?null:b.dataset.id;render();},
+ 'punt-af'(b){const p=PP.find(x=>x.sleutel===b.dataset.id);if(!p)return;const doc=puntDoc(p,'klaar');ui.punt=null;
+  doe('Aandachtspunt afgehandeld',()=>{store.set('commissie/punt/'+p.sleutel,doc,0);log(p.cid,'besluit','Afgehandeld: '+doc.titel+'.'+(doc.notitie?' '+doc.notitie:''),{punt:p.sleutel});});toast('Afgehandeld. Het punt komt niet terug zolang de situatie dezelfde is.');},
+ 'punt-bewaar'(b){const p=PP.find(x=>x.sleutel===b.dataset.id);if(!p)return;const k='punt:'+p.sleutel;if(!dv(k,'notitie',p.notitie).trim()){toast('Typ eerst een notitie.');return;}const doc=puntDoc(p,'open');
+  doe('Notitie bewaard',()=>{store.set('commissie/punt/'+p.sleutel,doc,0);log(p.cid,'notitie',doc.titel+': '+doc.notitie,{punt:p.sleutel});});toast('Notitie bewaard. Het punt blijft open.');},
+ 'punt-her'(b){const d=store.get('commissie/punt/'+b.dataset.id);if(!d)return;doe('Aandachtspunt heropend',()=>{store.set('commissie/punt/'+b.dataset.id,Object.assign(schoon(d),{status:'open',ts:Date.now()}),0);log(d.cid,'notitie','Heropend: '+(d.titel||'aandachtspunt')+'.',{punt:d.sleutel});});
+  toast(PP.some(p=>p.sleutel===d.sleutel)?'Heropend.':'Heropend. De situatie speelt nu niet meer, dus het punt staat niet in de lijst.');},
+ lid(b){ui.lid=ui.lid===b.dataset.id?null:b.dataset.id;render();},
+ 'uz-bewaar'(b){bewaarUz(b.dataset.id,false);},
+ 'uz-weg'(b){bewaarUz(b.dataset.id,true);},
+ 'lid-weg'(b){const l=lidOp(b.dataset.id),c=l&&comm(l.cid);if(!c)return;const ook=ookIn(l);ui.lid=null;drafts.delete('uz:'+l._pad);
+  doe(naamVan(l)+' uit '+c.naam+' gehaald',()=>{store.del(l._pad);log(c.id,'lid-eraf',naamVan(l)+' ('+l.nr+') uit de commissie gehaald.'+(K.heeftUitzondering(l)?' Had een uitzondering: '+[K.heeftMaand(l)?E(Number(l.maand))+' per maand':'',K.heeftEinde(l)?'tot en met '+dk(l.eindeRegeling):''].filter(Boolean).join(', ')+'.':''),{nr:l.nr,oud:schoon(l)});});
+  toast(naamVan(l)+' is uit '+c.naam+' gehaald.'+(ook.length?' Blijft uitgezonderd door '+ook.map(x=>x.naam).join(' en ')+'.':''));},
+ 'wees-weg'(b){const l=lidOp(b.dataset.id);if(!l)return;doe(naamVan(l)+' verwijderd',()=>store.del(l._pad));},
+ bulk(){ui.bulk={stap:'invoer'};render();focusK('bulk-t');},
+ 'bulk-controle'(){const c=comm(ui.open),t=dv('bulk:'+c.id,'tekst','');if(!t.trim()){toast('Plak eerst namen of nummers.');focusK('bulk-t');return;}ui.bulk={stap:'controle',regels:K.ontleed(t,c.id,S,LL,CC)};render();focusK('bulk-ok');},
+ 'bulk-terug'(){ui.bulk={stap:'invoer'};render();focusK('bulk-t');},
+ 'bulk-weg'(){drafts.delete('bulk:'+ui.open);ui.bulk=null;render();focusK('bulk');},
+ 'bulk-ok'(){voegToe(comm(ui.open));},
+ 'nt-bewaar'(b){const id=b.dataset.id,k='nt:'+id,t=dv(k,'tekst','').trim().slice(0,1000);if(!t){ui.fout[k]={tekst:'Typ eerst een notitie.'};render();focusK('nt-t');return;}ui.fout[k]=null;drafts.delete(k);
+  doe('Notitie bewaard',()=>log(id,'notitie',t));toast('Notitie bewaard.');},
+ vw(){ui.vw=true;render();focusK('vw-naam');},
+ 'vw-weg'(){drafts.delete('vw:'+ui.open);ui.fout['vw:'+ui.open]=null;ui.vw=false;render();focusK('vw-open');},
+ 'vw-bewaar'(b){bewaarVw(b.dataset.id);},
+ dup(b){const c=comm(b.dataset.id);if(!c)return;drafts.set('nieuw',Object.assign({naam:c.naam,maand:String(c.maand==null?350:c.maand),korting:String(c.korting||0)},c.toelichting?{toelichting:c.toelichting}:{}));ui.nieuw={van:c.id};ui.fout.nieuw=null;terug=null;sluit();naarConcept();toast('Kopie klaargezet zonder leden. Pas de naam aan en vul de datums in.');},
+ arch(){ui.zeker='arch';render();focusK('arch-ja');},
+ 'zeker-weg'(){ui.zeker=null;render();focusK('arch-b');},
+ 'arch-ja'(b){const c=comm(b.dataset.id);if(!c)return;const n=ledenVan(c.id).length;ui.zeker=null;ui.archief=true;
+  doe(c.naam+' gearchiveerd',()=>{store.set('commissie/c/'+c.id,Object.assign(schoon(c),{status:'archief',archiefOp:NU}),0);log(c.id,'archief','Gearchiveerd met '+mv(n,'lid','leden')+'. De uitzondering op de geschorstenlijst door deze commissie is hiermee geëindigd.');});
+  toast('Gearchiveerd. Terug te vinden onder Toon archief.');},
+ herstel(b){const c=comm(b.dataset.id);if(!c)return;const nw=schoon(c);delete nw.status;delete nw.archiefOp;const n=ledenVan(c.id).length;
+  doe(c.naam+' teruggezet',()=>{store.set('commissie/c/'+c.id,nw,0);log(c.id,'terug','Teruggezet uit het archief met '+mv(n,'lid','leden')+'.');});
+  toast('Teruggezet.'+(c.eindeRegeling>=NU?' De leden zijn weer uitgezonderd tot en met '+dk(c.eindeRegeling)+'.':' De regeling is al afgelopen, dus de leden zijn niet uitgezonderd.'));},
+ verwijder(b){const c=comm(b.dataset.id);if(!c)return;if(ledenVan(c.id).length){toast('Deze commissie heeft leden. Archiveer haar in plaats van verwijderen.');return;}ui.open=null;doe('Commissie '+c.naam+' verwijderd',()=>store.del('commissie/c/'+c.id));}
+};
+document.addEventListener('click',e=>{if(!e.target.closest('.zoek'))$('#zl').hidden=true;const b=e.target.closest('[data-a]');if(!b||b.disabled||!store||!S)return;const f=ACT[b.dataset.a];if(f){e.preventDefault();f(b);}});
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();if(store&&S&&ACT[f.dataset.f])ACT[f.dataset.f](f);});
+document.addEventListener('input',e=>{const i=e.target;if(i.id==='q'){zoek();return;}if(!i.dataset||!i.dataset.d)return;const k=i.dataset.d;if(!drafts.has(k))drafts.set(k,{});drafts.get(k)[i.name]=i.value;
+ if(ui.fout[k]&&ui.fout[k][i.name]){delete ui.fout[k][i.name];i.removeAttribute('aria-invalid');const s=i.parentNode.querySelector('small.fout');if(s)s.remove();}
+ const le=$$('[data-let]').find(x=>x.dataset.let===k);if(le)le.textContent=k==='nieuw'?letOp(k):letOp(k,comm(k.slice(3)));
+ if(k==='nieuw'){const{d}=leesVw(k);if(i.name==='naam')$('#c-naam-t').textContent=d.naam||'Nieuwe commissie';else $('#c-spoor').innerHTML=spoor(conceptC(d),{concept:1});}});
+document.addEventListener('change',e=>{const i=e.target;if(!ui.bulk||!ui.bulk.regels||!i.dataset)return;
+ if(i.dataset.bi!=null){ui.bulk.regels[+i.dataset.bi].aan=i.checked;render();}
+ else if(i.dataset.bs!=null){const r=ui.bulk.regels[+i.dataset.bs];r.nr=i.value;r.aan=!!i.value;K.zetOok(r,ui.open,LL,new Map(CC.map(c=>[c.id,c])));if(r.st==='hier'){r.st='mm';r.aan=false;r.nr='';toast('Dit lid zit al in deze commissie.');}render();}});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.det)ui[d.dataset.det]=d.open;},true);
+$('#q').addEventListener('focus',zoek);
+$('#q').addEventListener('keydown',e=>{const b=$$('#zl button');if(e.key==='ArrowDown'&&b.length){e.preventDefault();b[0].focus();}else if(e.key==='Enter'&&b.length&&!$('#zl').hidden){e.preventDefault();b[0].click();}});
+$('#zl').addEventListener('keydown',e=>{const b=$$('#zl button'),i=b.indexOf(document.activeElement);if(e.key==='ArrowDown'&&b[i+1]){e.preventDefault();b[i+1].focus();}else if(e.key==='ArrowUp'){e.preventDefault();(b[i-1]||$('#q')).focus();}});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if(!$('#zl').hidden){$('#zl').hidden=true;return;}if(ui.zeker){ACT['zeker-weg']();return;}if(ui.open){sluit();return;}}
+ /* de focus blijft in het dossier zolang het open is */
+ if(e.key==='Tab'&&ui.open){const f=$$('#dossier button:not([disabled]),#dossier input,#dossier select,#dossier textarea,#dossier a[href],#dossier summary').filter(x=>x.offsetParent!==null);if(!f.length)return;
+  if(!$('#dossier').contains(document.activeElement)){e.preventDefault();f[0].focus();}else if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus();}}});
+window.addEventListener('beforeunload',e=>{if(drafts.size){e.preventDefault();e.returnValue='';}});
+let rs;window.addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(render,120);});
+
+(async function(){
+ const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=Kluis.thuis(rol);return;}
+ store=Kluis.Store(['commissie/','ouderdom/laatste','ouderdom/lid/','bel/commissie','bel/incasso/','hub/meta'],{interval:15000,onStatus:s=>{$('#opslag').textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen':'';},onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+ /* een adres met ?c=<id> opent meteen dat dossier */
+ let start=new URLSearchParams(location.search).get('c');
+ const eerst=()=>{if(start&&comm(start)){ui.open=start;if(arch(comm(start)))ui.archief=true;}if(CC.length||store.vers)start=null;};
+ store.on(()=>{herreken();eerst();sync();render();});
+ await store.start();herreken();eerst();sync();render();
+})();
+})();
+</script>
+</body>
+</html>

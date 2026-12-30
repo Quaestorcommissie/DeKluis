@@ -107,8 +107,16 @@ function laad(){D=store.get('ouderdom/laatste');
  $('#oud').hidden=dg<14;$('#oud').textContent=`Let op: deze stand is ${dg} dagen oud. Betalingen daarna staan er alleen in als ze hier of door de Quaestor zijn ingevoerd.`;
  return true;}
 const betaald=nr=>Betaling.som(store,nr,D.datum);
+/* Lopende commissieregeling (bel/commissie): zo'n lid telt tot en met de einddatum niet als geschorst (besluit Quaestor, 30 dec 2026).
+   Het document wordt los opgevraagd. Weigert de server het (oudere versie), ontbreekt het of klopt het niet, dan is er gewoon
+   geen commissie bekend en werkt het scherm zoals altijd. */
+let comm=null,commUit=false;
+async function haalComm(){if(commUit)return;try{const j=await Kluis.call('changes',{prefixes:['bel/commissie'],since:0}),d=(j&&Array.isArray(j.docs)?j.docs:[]).find(x=>x&&x.pad==='bel/commissie');
+  const n=d&&d.data&&d.data.nrs;comm=n&&typeof n==='object'&&!Array.isArray(n)?n:null;}catch(e){comm=null;if(e&&e.message==='Geen toegang')commUit=true;/* oudere server: niet opnieuw vragen */}}
+function vrijC(nr){try{const v=comm&&comm[nr];return v&&typeof v.tot==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v.tot)&&v.tot>=iso(new Date())?{c:String(v.c||'').trim(),tot:v.tot}:null;}catch(e){return null;}}
 function stat(l){const b=betaald(l.nr),na=Math.round((l.saldo-b)*100)/100;
  if(l.saldo<=grens)return {k:'groen',na,b,t:'Niet geschorst'};
+ const vc=vrijC(l.nr);if(vc)return {k:'groen',na,b,t:'Niet geschorst',vrij:`Boven de grens, ${vc.c?'doet '+vc.c:'heeft een commissieregeling'}, loopt ${dagTxt(vc.tot)} af`};
  if(na<=grens)return {k:'amber',na,b,t:'Onder de grens na afbetaling'};
  return {k:'rood',na,b,t:'Financieel geschorst'};}
 const dotK={groen:'d-groen',amber:'d-amber',rood:'d-rood'};
@@ -146,7 +154,7 @@ function teken(){const nr=open;if(!nr||!D){$('#kaart').innerHTML='';return;}
  let s,naam;
  if(l){s=stat(l);naam=l.naam;}else{s={k:'groen',na:0,b:bets.reduce((t,b)=>t+(+b.bedrag||0),0),t:'Geen openstaand saldo bekend'};naam='Nummer '+nr;}
  const g=l?Gedrag.bereken(l,{grens}):null;
- const uitleg=s.k==='rood'?`Saldo boven ${E0.format(grens)}: geen toegang tot de Sociëteit.`:s.k==='amber'?`Na de tussentijdse afbetaling onder ${E0.format(grens)}. Of het lid weer naar binnen mag, beslist de Quaestor.`:l?`Saldo onder ${E0.format(grens)}.`:'Dit nummer staat niet in de laatste ouderdomsanalyse: er stond niets open.';
+ const uitleg=s.vrij?s.vrij+'.':s.k==='rood'?`Saldo boven ${E0.format(grens)}: geen toegang tot de Sociëteit.`:s.k==='amber'?`Na de tussentijdse afbetaling onder ${E0.format(grens)}. Of het lid weer naar binnen mag, beslist de Quaestor.`:l?`Saldo onder ${E0.format(grens)}.`:'Dit nummer staat niet in de laatste ouderdomsanalyse: er stond niets open.';
  $('#kaart').innerHTML=`<div class="kaart">
   <div class="status ${s.k}"><small>${esc(nr)}</small><b>${esc(s.t)}</b><p>${esc(uitleg)}</p></div>
   <div class="blok" style="border-top:0"><p class="nam">${esc(naam)}${g?`<span class="ged g-${g.cat}">${g.catNaam}</span>`:''}</p></div>
@@ -158,12 +166,12 @@ function teken(){const nr=open;if(!nr||!D){$('#kaart').innerHTML='';return;}
    <label>Notitie (optioneel)<input name="notitie" autocomplete="off" placeholder="Pin aan de bar"></label>
    <button class="btn pri groot" type="submit">Afbetaling opslaan</button><button class="btn groot" type="button" id="betX">Annuleren</button></form>`
    :`<button class="btn pri groot" id="betOpen">Afbetaling invoeren</button>`}</div>
-  ${g?`<div class="blok"><h3>Betaalgedrag (uit de ouderdomsanalyse)</h3>${g.redenen.slice(0,4).map(r=>`<div class="rij"><span>${esc(r.t)}</span></div>`).join('')}</div>`:''}
+  ${g?`<div class="blok"><h3>Betaalgedrag (uit de ouderdomsanalyse)</h3>${g.redenen.slice(0,4).map(r=>`<div class="rij"><span>${esc(s.vrij?String(r.t).replace(/^Nu financieel geschorst/,'Nu boven de grens'):r.t)}</span></div>`).join('')}</div>`:''}
  </div>`;
  if(formOpen)setTimeout(()=>{const i=$('#betF input[name=bedrag]');if(i)i.focus();},50);}
 
 function lijst(){if(!D)return;const q=$('#q2').value.trim().toLowerCase();
- const g=[...leden.values()].filter(l=>l.saldo>grens).map(l=>({l,s:stat(l)}));
+ const g=[...leden.values()].filter(l=>l.saldo>grens&&!vrijC(l.nr)).map(l=>({l,s:stat(l)}));
  $('#tabL').textContent=`Geschorsten (${g.filter(x=>x.s.k==='rood').length})`;
  const v=g.filter(x=>!q||x.l.nr.includes(q)||String(x.l.naam).toLowerCase().includes(q)).sort((a,b)=>String(a.l.naam).localeCompare(String(b.l.naam),'nl'));
  $('#lSub').textContent=`${v.length} van ${g.length} leden boven de grens in de laatste ouderdomsanalyse · oranje = onder de grens na afbetaling`;
@@ -194,6 +202,8 @@ $('#uit').addEventListener('click',()=>Kluis.uitloggen());
  try{await Kluis.call('changes',{prefix:'afspraak/',since:9e15});}catch(e){if(e&&e.code==='auth')return;if(e&&e.message==='Geen toegang')afsFout=true;}
  store=Kluis.Store(afsFout?['ouderdom/laatste','betaling/']:['ouderdom/laatste','betaling/','afspraak/'],{onStatus:t=>{if(t==='fout')toast('Niet opgeslagen, De Kluis probeert het opnieuw');}});
  store.on(()=>{if(!laad())return;if(open&&!formOpen)teken();if(!$('#pLijst').hidden)lijst();else zoek();});
+ const naComm=()=>{if(D){if(open&&!formOpen)teken();lijst();if($('#pLijst').hidden)zoek();}};
+ haalComm().then(naComm);setInterval(()=>{if(!document.hidden)haalComm().then(naComm);},300000);
  await store.start();if(laad()){lijst();tab('zoek');}})();
 }
 </script>

@@ -116,10 +116,12 @@ function bereken(){
  const D=store.get('ouderdom/laatste');
  if(!D||!D.L){items=[];$('#bron').innerHTML='Er is nog geen ouderdomsanalyse bewaard. <a href="ouderdom.html" style="color:var(--rood)">Laad eerst de export in</a>; daarna verschijnen hier de acties.';return;}
  const grens=Number(D.grens)||1500,peil=D.datum;
- $('#bron').innerHTML=`Op basis van de ouderdomsanalyse van <b>${DF.format(pd(peil))}</b> · schorsingsgrens ${E0.format(grens)} · <a href="ouderdom.html" style="color:var(--rood)">nieuwe export inladen</a>`;
+ /* leden met een lopende commissieregeling staan niet bij de acties */
+ const COMM=(store.get('bel/commissie')||{}).nrs||{},NU_ISO=new Date().toLocaleDateString('sv-SE'),nComm=D.L.filter(x=>x[2]>grens&&COMM[String(x[0])]&&COMM[String(x[0])].tot>=NU_ISO).length;
+ $('#bron').innerHTML=`Op basis van de ouderdomsanalyse van <b>${DF.format(pd(peil))}</b> · schorsingsgrens ${E0.format(grens)} · <a href="ouderdom.html" style="color:var(--rood)">nieuwe export inladen</a>${nComm?` · ${nComm} met commissieregeling niet opgenomen (<a href="commissies.html" style="color:var(--rood)">commissies</a>)`:''}`;
  const docs=store.list('ouderdom/lid/').filter(d=>d&&d.datum&&d.s&&d.datum<=peil).sort((a,b)=>a.datum<b.datum?-1:1);
  const afs=store.list('afspraak/');
- items=D.L.map(x=>({nr:x[0],naam:x[1],saldo:x[2],a:[x[3],x[4],x[5],x[6]],consN:x[10]})).filter(p=>p.saldo>grens).map(p=>{
+ items=D.L.map(x=>({nr:x[0],naam:x[1],saldo:x[2],a:[x[3],x[4],x[5],x[6]],consN:x[10]})).filter(p=>p.saldo>grens&&!(COMM[String(p.nr)]&&COMM[String(p.nr)].tot>=NU_ISO)).map(p=>{
   let sinds=peil;for(let i=docs.length-1;i>=0;i--){const v=docs[i].s[p.nr];if(v&&v[0]>grens)sinds=docs[i].datum<sinds?docs[i].datum:sinds;else if(docs[i].datum<peil)break;}
   const ac=store.get('actie/'+p.nr)||{},log=(ac.log||[]).slice().sort((a,b)=>a.datum<b.datum?-1:1);
   const mijn=afs.filter(a=>a&&String(a.nr||'').trim()===p.nr);
@@ -209,7 +211,7 @@ await Kluis.lib('ExcelJS');
  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Bellijst geschorsten ${today()}.xlsx`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('Bellijst gedownload');});
 
 (async()=>{const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=Kluis.thuis(rol);return;}
- store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','betaling/','hub/acties'],{onStatus:t=>$('#bijgewerkt').textContent={opslaan:'Opslaan…',fout:'Niet opgeslagen, probeert opnieuw',ok:'✓ Opgeslagen'}[t]||''});
+ store=Kluis.Store(['ouderdom/laatste','ouderdom/lid/','afspraak/','actie/','betaling/','hub/acties','bel/commissie'],{onStatus:t=>$('#bijgewerkt').textContent={opslaan:'Opslaan…',fout:'Niet opgeslagen, probeert opnieuw',ok:'✓ Opgeslagen'}[t]||''});
  store.on(()=>{if(store.geladen&&$('#ov').hidden)bereken();});await store.start();bereken();})();
 }
 </script>

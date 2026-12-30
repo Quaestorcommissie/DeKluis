@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incasso terug · De Kluis</title>
+<meta name="theme-color" content="#8a1002">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-64.png" type="image/png">
+<link rel="preload" href="outfit-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="kluis2.css">
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="incasso.js"></script>
+<script src="schil.js" defer></script>
+<style>
+/* Incasso terug: per maand de leden met een regeling bij wie een incassopost opnieuw open staat. Alleen feiten uit de export. */
+main{display:grid;gap:18px;padding-block:18px 60px}
+.wat{border-left:3px solid var(--messing);padding:2px 0 2px 14px;display:grid;gap:4px;max-width:78ch}
+.pn{background:var(--papier);border:1px solid var(--lijn);border-radius:14px;box-shadow:var(--schaduw);overflow:hidden}
+.pn>h2{font:400 22px/1.2 var(--kap);padding:14px 18px 12px;border-bottom:1px solid var(--lijn);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pn>h2 small{font:400 13.5px/1.3 var(--font);color:var(--mut);margin-left:auto}
+.leeg{padding:26px 18px;color:var(--mut);font-size:15px}
+.rg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) minmax(0,1.4fr);gap:6px 18px;padding:13px 18px;border-bottom:1px solid var(--lijn);align-items:start}
+.rg:last-child{border-bottom:0}
+.rg .wie b{font-weight:600}.rg .wie a{color:inherit;text-decoration:none}.rg .wie a:hover{color:var(--hoofd);text-decoration:underline}
+.rg small{display:block;color:var(--mut);font-size:13.5px}
+.rg .feit b{font-weight:600}
+.rg .bek{display:grid;gap:6px}
+.rg .bek label{display:inline-flex;align-items:center;gap:8px;min-height:32px;cursor:pointer;font-size:14.5px}
+.rg .bek input[type=checkbox]{width:19px;height:19px;accent-color:var(--inkt)}
+.rg .bek input[type=text]{min-height:38px;padding:6px 10px;border:1px solid var(--lijn2);border-radius:8px;background:#fff;font-size:14.5px;width:100%}
+.rg.gez{background:rgba(36,21,18,.025)}.rg.gez .wie,.rg.gez .feit{color:var(--mut)}.rg.gez .wie b,.rg.gez .feit b{font-weight:500}
+.tus{padding:8px 18px;font:400 11.5px/1.3 var(--kap);letter-spacing:.14em;text-transform:uppercase;color:var(--messing-tekst);border-bottom:1px solid var(--lijn);background:rgba(176,138,74,.07)}
+.melding{padding:10px 14px;border-radius:10px;background:var(--waarsch-zacht);color:#6d4704}
+@media (max-width:860px){.rg{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-omg="quaestor" data-schil="incasso">
+<header class="kop"><div class="wrap">
+ <img class="zegel" src="zegel-ivoor.svg" alt="" width="42" height="42">
+ <div class="titel"><b>De Kluis · Quaestor</b><span>Incasso terug</span></div>
+ <nav aria-label="Navigatie"><a href="index.html">← De Kluis</a><a href="incasso.html" aria-current="page">Incasso terug</a><a href="ouderdom.html">Ouderdomsanalyse</a></nav>
+ <div class="rechts"><span id="opslag" aria-live="polite"></span></div>
+</div></header>
+<div class="band"></div>
+<main class="wrap">
+ <div class="melding" id="note" hidden></div>
+ <div class="wat">
+  <p>Hier staan leden met een regeling bij wie een post eerst in een incasso-opdracht zat en daarna opnieuw open stond in de export. Dat is alles wat de export laat zien: het kan een stornering zijn, maar het zegt niet of en waarom iets niet is betaald. Kijk daarvoor in Exact.</p>
+  <p class="klein mut" id="peilT"></p>
+ </div>
+ <div id="maanden"></div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const E2=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}),DK=new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'long',year:'numeric'}),MD=new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric'});
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c||1);},dk=s=>s?DK.format(pd(s)):'–',maandNaam=m=>{const t=MD.format(pd(m+'-01'));return t[0].toUpperCase()+t.slice(1);};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),NU=()=>iso(new Date()).slice(0,7);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200);}
+let store=null;
+const I=window.Incasso;
+const namen=()=>{const m=new Map(),D=store.get('ouderdom/laatste');if(D&&Array.isArray(D.L))D.L.forEach(x=>m.set(String(x[0]).trim(),x[1]));return m;};
+const bek=()=>{const d=store.get(I.BEKEKEN);return d&&d.r&&typeof d.r==='object'?d:{r:{}};};
+function rij(r,N,B){const gez=I.isBekeken(r,B),b=B.r[r.sleutel]||{},naam=N.get(r.nr);
+ return `<div class="rg${gez?' gez':''}" data-s="${esc(r.sleutel)}">
+  <div class="wie"><b><a href="lid.html?nr=${encodeURIComponent(r.nr)}">${esc(naam||'Debiteur '+r.nr)}</a></b><small>debiteur ${esc(r.nr)} · ${esc(r.groep.map(g=>I.GROEP[g]).join(' · ')||'Groep onbekend')}</small><small><a href="lid.html?nr=${encodeURIComponent(r.nr)}">Naar het ledendossier</a></small></div>
+  <div class="feit"><b>${E2.format(r.bedrag/100)}</b> opnieuw open sinds ${dk(r.sinds)}<small>factuur ${esc(r.refs.join(', '))}</small><small>${r.nu?'Staat in de laatste export nog open.':'Stond open tot en met de export van '+dk(r.tot)+'. In de laatste export staat deze post niet meer open.'}</small></div>
+  <div class="bek"><label><input type="checkbox" data-bek${gez?' checked':''}> Bekeken${gez&&b.t?` <span class="mut klein">op ${dk(iso(new Date(b.t)))}</span>`:''}</label><input type="text" data-not maxlength="200" autocomplete="off" placeholder="Notitie (mag leeg)" aria-label="Notitie bij ${esc(naam||r.nr)}" value="${esc(b.n||'')}"></div></div>`;}
+function render(){
+ const L=I.laatste(store),M=I.maandlijst(store),N=namen(),B=bek(),nu=NU();
+ $('#peilT').textContent=L?`Laatste export: ${dk(L.datum)}.${L.metAfgeletterd?'':' Deze export bevat geen incasso-opdracht.'} De lijst wordt bijgewerkt als je een nieuwe export inleest bij de ouderdomsanalyse.`:'Er is nog geen export met incassogegevens bewaard. Lees een export in bij de ouderdomsanalyse; vanaf de tweede export kan hier iets verschijnen.';
+ const alle=M.slice();if(!alle.some(m=>m.maand===nu))alle.unshift({maand:nu,regels:[]});alle.sort((a,b)=>a.maand<b.maand?1:-1);
+ $('#maanden').innerHTML=alle.map(m=>{const open=m.regels.filter(r=>!I.isBekeken(r,B)),gez=m.regels.filter(r=>I.isBekeken(r,B));
+  return `<section class="pn" data-m="${m.maand}" style="margin-bottom:18px"><h2>${esc(maandNaam(m.maand))}<small>${m.regels.length?`${open.length} niet bekeken · ${gez.length} bekeken`:''}</small></h2>${
+   m.regels.length?open.map(r=>rij(r,N,B)).join('')+(gez.length?`<div class="tus">Bekeken</div>`+gez.map(r=>rij(r,N,B)).join(''):'')
+   :`<div class="leeg">In ${esc(maandNaam(m.maand).toLowerCase())} is bij geen lid met een regeling een incassopost opnieuw open komen te staan.</div>`}</section>`;}).join('');
+ const n=I.telBij(store,nu);if(window.Schil)Schil.tel('inc',n,'m');}
+function regelVan(s){for(const m of I.maandlijst(store)){const r=m.regels.find(x=>x.sleutel===s);if(r)return r;}return null;}
+function zet(s,fn){const d=JSON.parse(JSON.stringify(bek())),b=d.r[s]||{};fn(b);if(!b.t&&!b.n)delete d.r[s];else d.r[s]=b;d.bij=Date.now();store.set(I.BEKEKEN,d,0);}
+$('#maanden').addEventListener('change',e=>{const el=e.target.closest('.rg');if(!el)return;const s=el.dataset.s,r=regelVan(s);if(!r)return;
+ if(e.target.matches('[data-bek]')){const aan=e.target.checked;
+  store.metUndo(aan?'Als bekeken gemarkeerd':'Weer op niet bekeken gezet',()=>zet(s,b=>{if(aan){b.t=Date.now();b.refs=r.refs.slice();}else{delete b.t;delete b.refs;}}));render();}
+ else if(e.target.matches('[data-not]')){zet(s,b=>{b.n=e.target.value.trim().slice(0,200);});toast('Notitie bewaard');}});
+(async function(){
+ const rol=await Kluis.ingelogd();if(rol!=='beheer'){location.href=Kluis.thuis(rol);return;}
+ store=Kluis.Store(['bel/incasso/','incasso/','hub/incasso','ouderdom/laatste'],{interval:15000,onStatus:s=>{$('#opslag').textContent=s==='opslaan'?'Opslaan…':s==='fout'?'Niet opgeslagen':'';},onFout:e=>toast('Opslaan lukte niet: '+e.message)});
+ store.on(p=>{if(p[0]==='!'){$('#note').hidden=false;$('#note').textContent='Geen verbinding met de server: '+store.fout;return;}$('#note').hidden=true;const a=document.activeElement;if(a&&a.matches&&a.matches('[data-not]'))return;render();});
+ await store.start();render();
+})();
+})();
+</script>
+</body>
+</html>
